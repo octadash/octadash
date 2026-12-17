@@ -49,13 +49,6 @@ const PAID = `
   ) AS s ON p.connection_id = s.connection_id AND p.subscription_id = s.id
   LEFT JOIN (${CUSTOMER_COUNTRY}) AS c ON p.connection_id = c.connection_id AND p.customer = c.customer`
 
-/** What a breakdown groups by. A plan id is only unique within its account. */
-const KEY: Record<BreakdownDimension, { key: string; connection: string }> = {
-  plan: { key: 'plan', connection: 'toString(connection_id)' },
-  country: { key: 'country', connection: "''" },
-  channel: { key: 'channel', connection: "''" },
-}
-
 /** Paid and given back for one value of a dimension, on one day, in one currency. */
 export interface BreakdownDay {
   /** The plan id, country code or channel; '' when not known. */
@@ -77,31 +70,43 @@ export interface BreakdownCustomers {
   customers: number
 }
 
+export type RevenueBreakdown = { days: BreakdownDay[]; customers: BreakdownCustomers[] }
+
 /**
- * Revenue in the period for each plan, country or channel, per day and
+ * Revenue in the period for each plan, country and channel, per day and
  * currency (so the panel converts each day at its rate), and how many
- * customers paid under each.
+ * customers paid under each. One read of the period's payments feeds the three
+ * dimensions: each payment counts once in each.
  */
-export async function revenueBreakdown(
+export async function revenueBreakdowns(
   client: ClickHouseClient,
   scope: MoneyScope,
   timeZone: string,
-  dimension: BreakdownDimension,
-): Promise<{ days: BreakdownDay[]; customers: BreakdownCustomers[] }> {
-  if (scope.projectIds.length === 0) return { days: [], customers: [] }
-  const { key, connection } = KEY[dimension]
+): Promise<Record<BreakdownDimension, RevenueBreakdown>> {
+  const out: Record<BreakdownDimension, RevenueBreakdown> = {
+    plan: { days: [], customers: [] },
+    country: { days: [], customers: [] },
+    channel: { days: [], customers: [] },
+  }
+  if (scope.projectIds.length === 0) return out
   const result = await client.query({
     query: `
       SELECT
-        ${key} AS key,
-        ${connection} AS connection,
+        d.1 AS dimension,
+        d.2 AS key,
+        -- A plan id is only unique within its account.
+        if(dimension = 'plan', toString(connection_id), '') AS connection,
         day,
         currency,
         sum(paid) AS paid,
         sum(refunded) AS refunded,
         uniqExactIf(customer, customer != '') AS customers
       FROM (${PAID})
-      GROUP BY GROUPING SETS ((key, connection, day, currency), (key, connection))`,
+      ARRAY JOIN [('plan', plan), ('country', country), ('channel', channel)] AS d
+      GROUP BY GROUPING SETS (
+        (dimension, key, connection, day, currency),
+        (dimension, key, connection)
+      )`,
     query_params: {
       org: scope.orgId,
       projects: scope.projectIds,
@@ -112,6 +117,7 @@ export async function revenueBreakdown(
     format: 'JSONEachRow',
   })
   const rows = await result.json<{
+    dimension: BreakdownDimension
     key: string
     connection: string
     day: string
@@ -120,14 +126,18 @@ export async function revenueBreakdown(
     refunded: string
     customers: string
   }>()
-  const days: BreakdownDay[] = []
-  const customers: BreakdownCustomers[] = []
   for (const r of rows) {
+    const into = out[r.dimension]
+    if (!into) continue
     // The second grouping set leaves day and currency empty: the customers row.
     if (r.day === '')
-      customers.push({ key: r.key, connectionId: r.connection, customers: Number(r.customers) })
+      into.customers.push({
+        key: r.key,
+        connectionId: r.connection,
+        customers: Number(r.customers),
+      })
     else
-      days.push({
+      into.days.push({
         key: r.key,
         connectionId: r.connection,
         day: r.day,
@@ -136,7 +146,17 @@ export async function revenueBreakdown(
         refunded: Number(r.refunded),
       })
   }
-  return { days, customers }
+  return out
+}
+
+/** Revenue for one dimension: see `revenueBreakdowns`, which reads all three at once. */
+export async function revenueBreakdown(
+  client: ClickHouseClient,
+  scope: MoneyScope,
+  timeZone: string,
+  dimension: BreakdownDimension,
+): Promise<RevenueBreakdown> {
+  return (await revenueBreakdowns(client, scope, timeZone))[dimension]
 }
 
 /** MRR at a moment for one plan, country and channel, in one currency. */

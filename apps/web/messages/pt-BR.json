@@ -3079,19 +3079,24 @@
     "close": "Fechar",
     "history": {
       "heading": "Histórico de outra ferramenta",
-      "intro": "Traga os números que o Plausible contou antes do Octadash: visitantes, visualizações, páginas, origens, países e aparelhos por dia. Eles somam no Tráfego nos dias antes da primeira visualização deste produto aqui, então nada conta duas vezes.",
+      "intro": "Traga os números que o Plausible, o Umami ou o Google Analytics contaram antes do Octadash: visitantes, visualizações, páginas, origens, países e aparelhos por dia. Eles somam no Tráfego nos dias antes da primeira visualização deste produto aqui, então nada conta duas vezes.",
       "empty": "Nada importado. O Tráfego começa no dia em que chegou a primeira visualização.",
       "button": "Importar histórico",
-      "title": "Importar do Plausible",
-      "body": "No Plausible, abra as configurações do site, depois Imports & Exports, e escolha Export data. O Plausible manda um zip por e-mail. Envie aqui do jeito que veio, ou os arquivos CSV que estão dentro dele.",
+      "title": "Importar histórico",
       "file": "Arquivo exportado",
-      "fileHint": "O zip ou os arquivos CSV dele (imported_visitors é obrigatório). Até 50 MB.",
+      "fileHint": {
+        "plausible": "O zip ou os arquivos CSV dele (imported_visitors é obrigatório). Até 50 MB.",
+        "umami": "Os arquivos CSV, com gzip ou não, ou um zip com eles. Até 50 MB."
+      },
       "fileInfoLabel": "Sobre o arquivo exportado",
-      "fileInfo": "Cada CSV guarda uma tabela por dia: visitantes, origens, páginas, páginas de entrada e de saída, países, aparelhos, navegadores, sistemas e eventos. O Octadash guarda cada linha como veio; os dias a partir da primeira visualização que o Octadash recebeu ficam de fora.",
+      "fileInfo": {
+        "plausible": "Cada CSV guarda uma tabela por dia: visitantes, origens, páginas, páginas de entrada e de saída, países, aparelhos, navegadores, sistemas e eventos. O Octadash guarda cada linha como veio; os dias a partir da primeira visualização que o Octadash recebeu ficam de fora.",
+        "umami": "Uma linha por visualização ou evento. O Octadash conta do mesmo jeito que conta os dele: uma visita é um visitante em um dia, rejeição é a visita que viu uma página só. Títulos, regiões, cidades, telas e idiomas ficam guardados por dia; parâmetros da URL não (podem ter dado pessoal)."
+      },
       "submit": "Importar",
       "importing": "Importando…",
       "cancel": "Cancelar",
-      "row": "Plausible, de {from} a {to}",
+      "row": "{tool}, de {from} a {to}",
       "details": "{pageviews} visualizações · por {by} {when}",
       "delete": "Apagar",
       "errors": {
@@ -3105,8 +3110,33 @@
         "measured": "O Octadash conta este produto desde {since}, e a exportação não tem nenhum dia antes disso.",
         "overlap": "Outra importação já trouxe os dias de {from} a {to}. Apague ela antes, ou exporte os outros dias.",
         "empty": "A exportação não tem nenhum dia para trazer.",
-        "failed": "A importação não terminou. Tente de novo daqui a pouco."
-      }
+        "failed": "A importação não terminou. Tente de novo daqui a pouco.",
+        "umamiColumns": "{file} não tem a coluna {column}. Envie os eventos como o Umami exportou, ou com a consulta dos docs.",
+        "umamiLine": "A linha {line} de {file} não tem horário ou sessão.",
+        "property": "Isso não é um ID de propriedade. É um número, como 123456789.",
+        "key": "Escolha o arquivo JSON da chave da conta de serviço, o que o Google Cloud baixa em Chaves.",
+        "google": "O Google Analytics não respondeu: {message}"
+      },
+      "lead": "O Octadash soma os dias antes da primeira visualização deste produto aqui e guarda cada linha que lê.",
+      "tool": "Importar de",
+      "tools": {
+        "plausible": "Plausible",
+        "umami": "Umami",
+        "ga": "Google Analytics"
+      },
+      "how": {
+        "plausible": "No Plausible, abra as configurações do site, depois Imports & Exports, e escolha Export data. O Plausible manda um zip por e-mail. Envie aqui do jeito que veio, ou os arquivos CSV que estão dentro dele.",
+        "umami": "No Umami Cloud, abra Settings, depois Data, e escolha Export. O Umami manda por e-mail os eventos do site em arquivos CSV com gzip, que vêm aqui do jeito que chegaram. No Umami instalado por você, exporte os eventos com a consulta que está nos docs.",
+        "ga": "O Octadash lê a propriedade do Google Analytics 4 por dia pela Data API, como uma conta de serviço que você adiciona à propriedade como Leitor. A chave serve só para esta importação e não fica guardada."
+      },
+      "property": "ID da propriedade",
+      "propertyHint": "No Google Analytics, Administrador › Detalhes da propriedade: o número em ID da propriedade (ou o endereço da propriedade).",
+      "key": "Chave da conta de serviço",
+      "keyHint": "O arquivo JSON de uma conta de serviço adicionada à propriedade como Leitor.",
+      "keyInfoLabel": "Sobre a conta de serviço",
+      "keyInfo": "No Google Cloud › IAM › Contas de serviço, crie uma (não precisa de papel) e depois Chaves › Adicionar chave › JSON. Ative a Google Analytics Data API no mesmo projeto. No Google Analytics › Administrador › Gerenciamento de acesso à propriedade, adicione o e-mail da conta como Leitor. Serve a mesma conta do Search Console ou do Google Play.",
+      "since": "A partir de",
+      "sinceHint": "Opcional. Vazio traz tudo o que a propriedade tem."
     }
   },
   "platforms": {

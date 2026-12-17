@@ -607,20 +607,20 @@ request comes next.
 
 ### Web analytics (beyond step 3)
 
-| Item                                                               | Seen in               | Priority |
-| ------------------------------------------------------------------ | --------------------- | -------- |
-| Exit pages, time on page, bounce rate (done 2026-12-16)            | GA, Umami             | high     |
-| Bot traffic kept apart                                             | Cloudflare, Plausible | high     |
-| Traffic from AI assistants (done 2026-12-16)                       | Umami, Plausible      | high     |
-| Goals and conversion events on the site (done 2026-12-16)          | Plausible, Umami      | high     |
-| Import history from Plausible (done 2026-12-16; GA and Umami next) | Plausible             | high     |
-| Outbound clicks and downloads                                      | Plausible, Umami      | medium   |
-| Scroll depth                                                       | Plausible, PostHog    | medium   |
-| Site search terms                                                  | GA, Matomo            | medium   |
-| Real-user Core Web Vitals (done 2026-12-16)                        | Vercel, Sentry        | medium   |
-| Public dashboard or share link                                     | Plausible, Umami      | medium   |
-| Chart annotations ("launched here") (done 2026-12-16)              | GA, PostHog           | medium   |
-| Cross-domain journeys                                              | GA                    | low      |
+| Item                                                                          | Seen in               | Priority |
+| ----------------------------------------------------------------------------- | --------------------- | -------- |
+| Exit pages, time on page, bounce rate (done 2026-12-16)                       | GA, Umami             | high     |
+| Bot traffic kept apart                                                        | Cloudflare, Plausible | high     |
+| Traffic from AI assistants (done 2026-12-16)                                  | Umami, Plausible      | high     |
+| Goals and conversion events on the site (done 2026-12-16)                     | Plausible, Umami      | high     |
+| Import history from Plausible, Umami and Google Analytics 4 (done 2026-12-16) | Plausible             | high     |
+| Outbound clicks and downloads                                                 | Plausible, Umami      | medium   |
+| Scroll depth                                                                  | Plausible, PostHog    | medium   |
+| Site search terms                                                             | GA, Matomo            | medium   |
+| Real-user Core Web Vitals (done 2026-12-16)                                   | Vercel, Sentry        | medium   |
+| Public dashboard or share link                                                | Plausible, Umami      | medium   |
+| Chart annotations ("launched here") (done 2026-12-16)                         | GA, PostHog           | medium   |
+| Cross-domain journeys                                                         | GA                    | low      |
 
 ### Product events (beyond step 5)
 

@@ -4,6 +4,7 @@
  */
 import {
   browserSupportsWebAuthn,
+  browserSupportsWebAuthnAutofill,
   startAuthentication,
   startRegistration,
   WebAuthnError,
@@ -25,6 +26,11 @@ export type PasskeyResult = { ok: true } | { ok: false; reason: PasskeyFailure }
 
 export function passkeysSupported(): boolean {
   return typeof window !== 'undefined' && browserSupportsWebAuthn()
+}
+
+/** The browser can offer passkeys among the email field's suggestions (conditional UI). */
+export async function passkeyAutofillSupported(): Promise<boolean> {
+  return passkeysSupported() && (await browserSupportsWebAuthnAutofill().catch(() => false))
 }
 
 function failure(error: unknown): PasskeyFailure {
@@ -67,13 +73,21 @@ export async function addPasskey(name: string): Promise<PasskeyResult> {
   return verified.ok ? { ok: true } : { ok: false, reason: 'failed' }
 }
 
-/** Signs in with a passkey the device offers; the session cookie comes back with the answer. */
-export async function signInWithPasskey(): Promise<PasskeyResult> {
+/**
+ * Signs in with a passkey the device offers; the session cookie comes back
+ * with the answer. With `autofill`, the passkeys wait among the suggestions of
+ * the field marked `webauthn` and the promise ends only when the person picks
+ * one (or another passkey step starts, which ends it as cancelled).
+ */
+export async function signInWithPasskey(autofill = false): Promise<PasskeyResult> {
   const options = await fetch('/api/auth/passkey/generate-authenticate-options')
   if (!options.ok) return { ok: false, reason: 'failed' }
   let response: unknown
   try {
-    response = await startAuthentication({ optionsJSON: await options.json() })
+    response = await startAuthentication({
+      optionsJSON: await options.json(),
+      useBrowserAutofill: autofill,
+    })
   } catch (error) {
     return { ok: false, reason: failure(error) }
   }

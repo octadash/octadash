@@ -3,21 +3,39 @@ import { sql } from 'kysely'
 import type { Db } from './client'
 
 /**
- * Traffic history from another tool. Today Plausible's CSV export (Site
- * settings › Imports & Exports › Export data), whose files are named
- * `imported_<table>_<first day>_<last day>.csv`. Each line becomes one row of
+ * Traffic history from another tool: Plausible's CSV export (Site settings ›
+ * Imports & Exports › Export data), whose files are named
+ * `imported_<table>_<first day>_<last day>.csv`; Umami's raw events
+ * (traffic-import-umami.ts); Google Analytics 4 reports
+ * (traffic-import-ga.ts). Each line becomes one row of
  * `imported_traffic`, by day, as Traffic reads it; the whole line stays in
  * `raw`.
  */
 
-export const IMPORT_TOOLS = ['plausible'] as const
+export const IMPORT_TOOLS = ['plausible', 'umami', 'google-analytics'] as const
 export type ImportTool = (typeof IMPORT_TOOLS)[number]
 
 /** What one import may bring at most. */
 export const MAX_IMPORT_ROWS = 2_000_000
 
 export type ImportedKind =
-  'total' | 'page' | 'entry' | 'exit' | 'source' | 'country' | 'device' | 'browser' | 'os' | 'event'
+  | 'total'
+  | 'page'
+  | 'entry'
+  | 'exit'
+  | 'source'
+  | 'country'
+  | 'device'
+  | 'browser'
+  | 'os'
+  | 'event'
+  // Kept, not read by Traffic yet (from Umami's raw events): page titles,
+  // regions, cities, screens and languages by day.
+  | 'title'
+  | 'region'
+  | 'city'
+  | 'screen'
+  | 'language'
 
 export interface ImportedTrafficRow {
   /** "2024-03-01", in the time zone the other tool counted in. */

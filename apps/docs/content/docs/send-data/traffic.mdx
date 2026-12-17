@@ -156,25 +156,74 @@ page filters the whole Traffic page. Filters apply to the card too: click
 
 ## Import history
 
-Moving from Plausible? Bring the numbers it counted before Octadash. In
-Plausible, open the site's settings, then **Imports & Exports** > **Export
-data**; it emails a zip. In Octadash, open **Set up Traffic** for the product,
-then **Import history**, and send the zip as it came (or the CSV files inside
-it; `imported_visitors` is required).
+Moving from Plausible, Umami or Google Analytics? Bring the numbers it counted
+before Octadash. In Octadash, open **Set up Traffic** for the product, then
+**Import history**, and choose where the history comes from:
+
+- **Plausible**: in Plausible, open the site's settings, then **Imports &
+  Exports** > **Export data**; it emails a zip. Send the zip as it came (or the
+  CSV files inside it; `imported_visitors` is required).
+- **Umami**: in Umami Cloud, open **Settings** > **Data** > **Export**; it
+  emails the site's events as gzip-compressed CSV files. Send them as they
+  came (or in a zip). On a self-hosted Umami, export the events with the query
+  below and send the CSV.
+- **Google Analytics**: Octadash reads the Google Analytics 4 property by day
+  through the Data API. In Google Cloud, create a service account (no role
+  needed), add a JSON key and turn on the **Google Analytics Data API** in the
+  same project; in Google Analytics, **Admin** > **Property access
+  management**, add the account's email as **Viewer**. Give the property ID
+  (Admin > Property details) and the JSON file; the key is used for that
+  import only and is not kept. **From** is optional: empty brings everything
+  the property has, up to the day before the product's first page view in
+  Octadash.
+
+```sql
+-- Self-hosted Umami (PostgreSQL): replace the website id.
+COPY (
+  SELECT e.created_at, e.session_id, e.url_path, e.url_query, e.referrer_domain,
+    e.page_title, e.event_type, e.event_name, e.hostname,
+    s.browser, s.os, s.device, s.screen, s.language, s.country, s.region, s.city
+  FROM website_event e JOIN session s ON s.session_id = e.session_id
+  WHERE e.website_id = 'YOUR_WEBSITE_ID' AND e.event_type IN (1, 2)
+) TO STDOUT WITH (FORMAT csv, HEADER true)
+```
+
+Run it with `psql "$DATABASE_URL" -c "..." > umami-events.csv`. On older Umami
+versions, write `s.subdivision1` in place of `s.region`; Octadash reads
+either.
 
 Visitors, page views, bounces, pages, entry and exit pages, sources and
 campaigns, countries, devices, browsers and systems then add to Traffic, by
 day, for the days before the product's first page view in Octadash: days
 both tools counted are left out, and days another import already brought are
 refused, so nothing counts twice. A day's visitors are added up across days,
-as the export has them per day. The history counts while no filter but
-product is on (the export has no visits to filter by source, page or goal);
+as the exports have them per day. The history counts while no filter but
+product is on (the exports have no visits to filter by source, page or goal);
 a line under the chart says when it is included or left out. Time on page
-and goals are Octadash's own. Every line of the files is kept as it came,
-regions, cities and versions included, until the import is deleted
-(**Delete** on it). Anyone but a viewer imports and deletes. Through MCP:
-`traffic_imports`, `import_traffic` (the CSV text of each file) and
-`delete_traffic_import`.
+and goals are Octadash's own.
+
+How each tool is read:
+
+- Plausible: every line of the files is kept as it came, regions, cities and
+  versions included.
+- Umami: Octadash counts the raw events the way it counts its own (in the
+  organization's time zone; Umami writes UTC). A visit is one visitor in one
+  day, a bounce a visit that saw one page, its entry the first page and its
+  exit the last. Titles, regions, cities, screens and languages are kept by
+  day. Query strings are not kept (they can carry personal data); the UTM
+  tags are read from them when the export has no `utm_` columns.
+- Google Analytics: days are the property's. Sessions count as visits, a
+  bounce is a session that was not engaged (GA4's own definition), and events
+  GA collects by itself (`page_view`, `session_start`, `first_visit`,
+  `user_engagement`) are left out of the events. GA4 has no exit page, so exit
+  pages stay Octadash's own. Titles, regions, cities, screens and languages
+  are kept by day, and each row keeps what GA answered.
+
+The history stays until the import is deleted (**Delete** on it). Anyone but
+a viewer imports and deletes. Through MCP: `traffic_imports`,
+`import_traffic` (the CSV text of each file, `tool` `plausible` or `umami`)
+and `delete_traffic_import`; Google Analytics only in the panel, since it
+needs the key.
 
 ## What is stored
 

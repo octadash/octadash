@@ -9,7 +9,8 @@ export const DEPLOYS_BEFORE_MS = 6 * 60 * 60_000
 const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
 
 /** Keys of an emergency's saved data that hold nothing the model can use, or a person's name. */
-const DROP = new Set(['checked', 'by', 'owner', 'email', 'userId', 'user_id'])
+// The runbook goes on its own, whole and current (see gatherEvidence).
+const DROP = new Set(['checked', 'by', 'owner', 'email', 'userId', 'user_id', 'runbook'])
 
 /**
  * An emergency's saved data, made short: long text cut, long lists shortened,

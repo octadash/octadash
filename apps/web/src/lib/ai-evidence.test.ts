@@ -9,11 +9,14 @@ describe('trimData', () => {
       by: 'A person',
       checked: { host: 'example.com' },
       deep: { a: { b: { c: 1 } } },
+      runbook: 'Restart the API.',
     }) as Record<string, unknown>
     expect((out.reason as string).length).toBe(400)
     expect(out.issues).toHaveLength(10)
     expect(out).not.toHaveProperty('by')
     expect(out).not.toHaveProperty('checked')
+    // The runbook goes whole and current on its own, not cut inside the data.
+    expect(out).not.toHaveProperty('runbook')
     expect(out.deep).toEqual({ a: { b: '…' } })
   })
 })

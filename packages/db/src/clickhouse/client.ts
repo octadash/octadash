@@ -31,6 +31,8 @@ export interface CreateClickHouseOptions {
   applicationName?: string
   /** Connect to another database than the URL's (the migrator uses `default` to create it). */
   database?: string
+  /** Queries in flight at once; the rest wait their turn (the client's default is 10). */
+  maxOpenConnections?: number
 }
 
 export function createClickHouse(url: string, options: CreateClickHouseOptions = {}) {
@@ -42,6 +44,7 @@ export function createClickHouse(url: string, options: CreateClickHouseOptions =
     database: options.database ?? config.database,
     application: options.applicationName ?? 'octadash',
     request_timeout: 30_000,
+    max_open_connections: options.maxOpenConnections ?? 10,
     // The client prints plain-text warnings to stdout; Octadash logs failures itself, as JSON.
     log: { level: ClickHouseLogLevel.OFF },
     clickhouse_settings: {

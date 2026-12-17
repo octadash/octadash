@@ -26,6 +26,8 @@ import { percentChange } from '@/lib/period'
 import { cn } from '@/lib/utils'
 import { loadConnectionSetup } from '@/server/connection-setup'
 import { loadMoney, type MoneyMovements } from '@/server/money'
+import { loadMoneyBreakdown } from '@/server/money-breakdown'
+import { loadMoneyCredits } from '@/server/money-credits'
 
 const GATEWAYS = { stripe: 'Stripe', asaas: 'Asaas', paddle: 'Paddle', revenuecat: 'RevenueCat' }
 
@@ -61,6 +63,12 @@ export async function MoneyView({
   group?: string
   product?: { name: string; slug: string }
 }) {
+  // The cards below the fold read on their own; start them now, next to the
+  // page's own reads, instead of after them.
+  const breakdown = loadMoneyBreakdown(orgId, projectIds, state)
+  const credits = loadMoneyCredits(orgId, projectIds, state)
+  breakdown.catch(() => {})
+  credits.catch(() => {})
   const [data, t, locale] = await Promise.all([
     loadMoney(orgId, projectIds, state),
     getTranslations('moneyArea'),
@@ -362,7 +370,13 @@ export async function MoneyView({
       />
 
       <Suspense fallback={null}>
-        <MoneyBreakdownCards orgId={orgId} projectIds={projectIds} state={state} locale={locale} />
+        <MoneyBreakdownCards
+          orgId={orgId}
+          projectIds={projectIds}
+          state={state}
+          locale={locale}
+          loading={breakdown}
+        />
       </Suspense>
 
       <Suspense fallback={null}>
@@ -372,6 +386,7 @@ export async function MoneyView({
           state={state}
           locale={locale}
           several={several}
+          loading={credits}
         />
       </Suspense>
 

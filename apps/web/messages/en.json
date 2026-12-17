@@ -3079,19 +3079,24 @@
     "close": "Close",
     "history": {
       "heading": "History from another tool",
-      "intro": "Bring the numbers Plausible counted before Octadash: visitors, page views, pages, sources, countries and devices by day. They add to Traffic for the days before this product's first page view here, so nothing counts twice.",
+      "intro": "Bring the numbers Plausible, Umami or Google Analytics counted before Octadash: visitors, page views, pages, sources, countries and devices by day. They add to Traffic for the days before this product's first page view here, so nothing counts twice.",
       "empty": "Nothing imported. Traffic starts on the day the first page view arrived.",
       "button": "Import history",
-      "title": "Import from Plausible",
-      "body": "In Plausible, open the site's settings, then Imports & Exports, and choose Export data. Plausible emails a zip: send it here as it came, or the CSV files inside it.",
+      "title": "Import history",
       "file": "Export file",
-      "fileHint": "The zip, or its CSV files (imported_visitors is required). Up to 50 MB.",
+      "fileHint": {
+        "plausible": "The zip, or its CSV files (imported_visitors is required). Up to 50 MB.",
+        "umami": "The CSV files, gzip compressed or not, or a zip with them. Up to 50 MB."
+      },
       "fileInfoLabel": "About the export file",
-      "fileInfo": "Each CSV file holds one table by day: visitors, sources, pages, entry and exit pages, countries, devices, browsers, systems and events. Octadash keeps every line as it came; days on or after the first page view Octadash received are left out.",
+      "fileInfo": {
+        "plausible": "Each CSV file holds one table by day: visitors, sources, pages, entry and exit pages, countries, devices, browsers, systems and events. Octadash keeps every line as it came; days on or after the first page view Octadash received are left out.",
+        "umami": "One line per page view or event. Octadash counts them as it counts its own: a visit is one visitor in one day, a bounce a visit that saw one page. Titles, regions, cities, screens and languages are kept by day; query strings are not (they can carry personal data)."
+      },
       "submit": "Import",
       "importing": "Importing…",
       "cancel": "Cancel",
-      "row": "Plausible, {from} to {to}",
+      "row": "{tool}, {from} to {to}",
       "details": "{pageviews} page views · by {by} {when}",
       "delete": "Delete",
       "errors": {
@@ -3105,8 +3110,33 @@
         "measured": "Octadash has counted this product since {since}, and the export has no day before that.",
         "overlap": "Another import already brought the days from {from} to {to}. Delete it first, or export the other days.",
         "empty": "The export has no day to bring.",
-        "failed": "The import did not finish. Try again in a moment."
-      }
+        "failed": "The import did not finish. Try again in a moment.",
+        "umamiColumns": "{file} has no {column} column. Send the events as Umami exported them, or with the query in the docs.",
+        "umamiLine": "Line {line} of {file} has no time or session.",
+        "property": "That is not a property ID. It is a number, as 123456789.",
+        "key": "Choose the service account's JSON key file, the one Google Cloud downloads under Keys.",
+        "google": "Google Analytics did not answer: {message}"
+      },
+      "lead": "Octadash adds the days before this product's first page view here and keeps each line it reads.",
+      "tool": "Import from",
+      "tools": {
+        "plausible": "Plausible",
+        "umami": "Umami",
+        "ga": "Google Analytics"
+      },
+      "how": {
+        "plausible": "In Plausible, open the site's settings, then Imports & Exports, and choose Export data. Plausible emails a zip: send it here as it came, or the CSV files inside it.",
+        "umami": "In Umami Cloud, open Settings, then Data, and choose Export: Umami emails the site's events as gzip CSV files, which go here as they came. On a self-hosted Umami, export the events with the query in the docs.",
+        "ga": "Octadash reads the Google Analytics 4 property by day through the Data API, as a service account you add to the property as Viewer. The key is used for this import only and is not kept."
+      },
+      "property": "Property ID",
+      "propertyHint": "In Google Analytics, Admin › Property details: the number under Property ID (or the address of the property).",
+      "key": "Service account key",
+      "keyHint": "The JSON file of a service account, added to the property as Viewer.",
+      "keyInfoLabel": "About the service account",
+      "keyInfo": "In Google Cloud › IAM › Service accounts, create one (no role needed), then Keys › Add key › JSON. Turn on the Google Analytics Data API in the same project. In Google Analytics › Admin › Property access management, add the account's email as Viewer. The same account as Search Console or Google Play works.",
+      "since": "Start date",
+      "sinceHint": "Optional. Empty brings everything the property has."
     }
   },
   "platforms": {
