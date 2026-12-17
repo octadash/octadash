@@ -17,7 +17,7 @@ export interface BackupScheduleDeps {
   db: Db
   log: Logger
   /** Throws when there is nowhere to write backups. */
-  settings: () => BackupSettings
+  settings: () => BackupSettings | Promise<BackupSettings>
   backup: (
     settings: BackupSettings,
     options: { trigger: BackupTrigger },
@@ -42,7 +42,7 @@ export function createBackupSchedule(deps: BackupScheduleDeps) {
   async function work(slot: Date, verify: boolean) {
     let settings: BackupSettings
     try {
-      settings = deps.settings()
+      settings = await deps.settings()
     } catch (error) {
       // Nothing was started, so nothing recorded it: say why here.
       const id = await startBackupRun(deps.db, {

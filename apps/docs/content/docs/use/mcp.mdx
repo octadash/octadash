@@ -278,7 +278,7 @@ the assistant sees.
 | `add_chart_note` | Product usage: write | Adds a note at a moment on the charts of a product or of every product. See [Notes on the charts](/send-data/product-usage#notes-on-the-charts). |
 | `delete_chart_note` | Product usage: write and delete | Deletes a chart note. |
 | `delete_person`    | Products: write and delete | Deletes one person's data from a product when they ask, by the id the app sends for them, as **Product settings** > **A person's data** does. Returns the rows found per table. See [Privacy](/privacy#deleting-a-persons-data). |
-| `panel_page`       | Any | The panel page for what only a person does there: paste a Money or Costs key, add a channel or change its token, members and invitations, the outside watcher, check locations, TV links, AI apps, integrations, the App Store Connect key, the Google Play service account, the source maps token, data export, on call (where each person makes their calendar link), single sign-on, the AI key for explaining emergencies. |
+| `panel_page`       | Any | The panel page for what only a person does there: paste a Money or Costs key, add a channel or change its token, members and invitations, the outside watcher, check locations, TV links, AI apps, integrations, the App Store Connect key, the Google Play service account, the source maps token, data export, on call (where each person makes their calendar link), single sign-on, the AI key for explaining emergencies, where backups go. |
 | `ai_settings` | Settings: read | The AI used to explain emergencies: whether a key is saved (never the key), provider, model, on or off, and this month's explanations and cost. |
 | `set_ai_settings`, `test_ai_settings` | Settings: write (owners and admins) | Turns Explain on or off or changes the model; asks the provider one short question to test the key. |
 | `delete_ai_settings` | Settings: write and delete (owners and admins) | Removes the AI key. |
@@ -286,7 +286,7 @@ the assistant sees.
 | `verify_sso_domains` | Settings: write (owners and admins) | Looks for the DNS record on each domain; found on all, single sign-on is on. |
 | `set_item_quota`   | Settings: write (owners) | The organization's monthly item quota; null removes it. |
 | `watcher_status`   | Any | Whether the outside watcher is set and its last ping worked. |
-| `backups`          | Any (owners) | The backups and checks this install ran: when, the result, sizes, what a check read back, the error of one that failed, and the daily schedule with its state. |
+| `backups`          | Any (owners) | The backups and checks this install ran: when, the result, sizes, what a check read back, the error of one that failed, the daily schedule with its state, and where backups go (the bucket chosen in the panel, never its secret). |
 | `set_backup_schedule` | Settings: write (owners) | Turns the worker's daily backup on at a time (organization time zone), checked right after or not, or off. |
 | `uptime_locations` | Settings: read | The places that check the monitors (this server and each probe), when each last sent a check, and how many must agree. See [Check locations](/self-hosting/check-locations). |
 | `delete_uptime_location` | Settings: write and delete | Removes a check location (owners only). Its past checks stay. |

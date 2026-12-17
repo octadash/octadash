@@ -141,6 +141,12 @@ export interface OctadashInstanceTable {
   >
   /** The scheduled moment the last scheduled backup was for. */
   backup_slot: ColumnType<Date | null, Date | null | undefined, Date | null>
+  /** Where backups go, chosen in the panel (see backup-target.ts); null: the server's settings. */
+  backup_target: ColumnType<
+    Record<string, unknown> | null,
+    string | null | undefined,
+    string | null
+  >
 }
 
 export type IssueStatus = 'unresolved' | 'resolved' | 'ignored'

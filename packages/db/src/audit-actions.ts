@@ -186,6 +186,7 @@ export const AUDIT_ACTIONS = {
   set_watcher: ['organization', 'change'],
   remove_watcher: ['organization', 'remove'],
   set_backup_schedule: ['organization', 'change'],
+  set_backup_target: ['organization', 'change'],
   set_sso: ['organization', 'change'],
   verify_sso_domains: ['organization', 'change'],
   delete_sso: ['organization', 'remove'],
