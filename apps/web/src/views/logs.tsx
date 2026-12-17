@@ -244,7 +244,6 @@ export async function LogsView({
           <Button asChild variant="outline" size="sm">
             <Link
               href={logsHref(path, state, { patterns: !state.patterns })}
-              aria-pressed={state.patterns}
             >
               <LayersIcon aria-hidden />
               {state.patterns ? t('patterns.hide') : t('patterns.show')}
