@@ -179,7 +179,7 @@ import {
   probePort,
   sourceMapFindings,
 } from './active-checks'
-import { type AlertEvent, alertLocale, alertMessage, chatLine } from './alert-text'
+import { type AlertEvent, alertLocale, alertMessage, chatLine, takeLine } from './alert-text'
 import { ACTIVATION_WEEKS, activationDropped, churnInvoluntary } from './cross-checks'
 import {
   CHECKOUT_HOURS,
@@ -858,6 +858,7 @@ export function createAlerts(deps: AlertsDeps) {
       notifiers,
       configOf: (channel) => channelConfig(channel, deps.secret),
       sendTimeoutMs: SEND_TIMEOUT_MS,
+      secret: deps.secret,
     }).catch((err: unknown) => {
       deps.log.error({ err }, 'escalation failed')
       return new Set<string>()
@@ -893,13 +894,28 @@ export function createAlerts(deps: AlertsDeps) {
         sendToPerson(
           { db, secret: deps.secret, log: deps.log, fetch: fetchFn },
           target,
-          (locale) =>
-            alertMessage(incidents, event, {
+          (locale) => {
+            const message = alertMessage(incidents, event, {
               now: at,
               locale,
               panelUrl: deps.panelUrl,
               providersDown,
-            }),
+            })
+            // Written to one person: "I'm on it" is a link that acts as them.
+            if (actionable(event, incidents)) {
+              message.take = takeLine(locale, {
+                panelUrl: deps.panelUrl,
+                secret: deps.secret,
+                orgId: target.orgId,
+                userId: target.userId,
+                incidentIds: incidents
+                  .filter((incident) => !NOTICE_KINDS.includes(incident.kind as IncidentKind))
+                  .map((incident) => incident.id),
+                at,
+              })
+            }
+            return message
+          },
           {
             event,
             incidentIds: incidents.map((incident) => incident.id),

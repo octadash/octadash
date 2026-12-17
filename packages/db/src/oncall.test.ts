@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   type Cover,
+  inHours,
   nextStep,
   onCallAt,
   type Policy,
   parseEscalationSteps,
+  parseHours,
+  parseLayers,
   policyFor,
   type Rotation,
   shiftsBetween,
@@ -211,5 +214,134 @@ describe('nextStep', () => {
       at: new Date('2026-12-16T03:10:00Z'),
     })
     expect(nextStep({ steps, repeat: 1 }, 2, 1, at)).toBeNull()
+  })
+})
+
+describe('layers', () => {
+  // 2026-12-16 is a Wednesday. Weekdays 09:00 to 18:00 in São Paulo (UTC-3).
+  const business: Rotation = {
+    timeZone: 'America/Sao_Paulo',
+    members: ['ana'],
+    shiftDays: 7,
+    startsOn: '2026-12-07',
+    handoffTime: '09:00',
+    hours: { days: [1, 2, 3, 4, 5], from: '09:00', to: '18:00' },
+  }
+
+  it('covers only its hours', () => {
+    expect(inHours(business, new Date('2026-12-16T15:00:00Z'))).toBe(true)
+    expect(inHours(business, new Date('2026-12-16T21:00:00Z'))).toBe(false)
+    expect(inHours(business, new Date('2026-12-19T15:00:00Z'))).toBe(false)
+    expect(onCallAt(business, [], new Date('2026-12-16T22:00:00Z'))).toBeNull()
+    const shift = onCallAt(business, [], new Date('2026-12-16T15:00:00Z'))
+    expect(shift?.userId).toBe('ana')
+    expect(shift?.from.toISOString()).toBe('2026-12-16T12:00:00.000Z')
+    expect(shift?.to.toISOString()).toBe('2026-12-16T21:00:00.000Z')
+  })
+
+  it('runs past midnight when the window ends before it starts', () => {
+    const nights: Rotation = {
+      ...business,
+      hours: { days: [5], from: '18:00', to: '09:00' },
+    }
+    // Friday 18 to Saturday 09, São Paulo.
+    expect(inHours(nights, new Date('2026-12-18T22:00:00Z'))).toBe(true)
+    expect(inHours(nights, new Date('2026-12-19T11:00:00Z'))).toBe(true)
+    expect(inHours(nights, new Date('2026-12-19T13:00:00Z'))).toBe(false)
+    expect(inHours(nights, new Date('2026-12-17T22:00:00Z'))).toBe(false)
+    const whole: Rotation = { ...business, hours: { days: [6, 7], from: '00:00', to: '00:00' } }
+    expect(inHours(whole, new Date('2026-12-19T03:00:00Z'))).toBe(true)
+    expect(inHours(whole, new Date('2026-12-21T02:59:00Z'))).toBe(true)
+    expect(inHours(whole, new Date('2026-12-21T03:00:00Z'))).toBe(false)
+  })
+
+  it('puts a business-hours layer over a rotation that covers every hour', () => {
+    const schedule: Rotation = {
+      ...weekly,
+      layers: [{ ...business, name: 'Office', members: ['dani'], hours: business.hours ?? null }],
+    }
+    expect(onCallAt(schedule, [], new Date('2026-12-16T15:00:00Z'))?.userId).toBe('dani')
+    const night = onCallAt(schedule, [], new Date('2026-12-16T23:00:00Z'))
+    expect(night?.userId).toBe('bruno')
+    expect(night?.from.toISOString()).toBe('2026-12-16T21:00:00.000Z')
+    expect(night?.to.toISOString()).toBe('2026-12-17T12:00:00.000Z')
+    const shifts = shiftsBetween(
+      schedule,
+      [],
+      new Date('2026-12-16T12:00:00Z'),
+      new Date('2026-12-17T12:00:00Z'),
+    )
+    expect(shifts.map((s) => s.userId)).toEqual(['dani', 'bruno'])
+  })
+
+  it('follows the sun: each region in its own office hours, nobody in the gap', () => {
+    const sun: Rotation = {
+      ...business,
+      layers: [
+        {
+          name: 'Europe',
+          timeZone: 'Europe/Lisbon',
+          members: ['eva'],
+          shiftDays: 7,
+          startsOn: '2026-12-07',
+          handoffTime: '09:00',
+          hours: { days: [1, 2, 3, 4, 5], from: '09:00', to: '18:00' },
+        },
+      ],
+    }
+    // Lisbon 09:00 = 09:00 UTC in December; São Paulo 09:00 = 12:00 UTC.
+    expect(onCallAt(sun, [], new Date('2026-12-16T10:00:00Z'))?.userId).toBe('eva')
+    // Both cover 12:00 to 18:00 UTC: the later layer wins.
+    expect(onCallAt(sun, [], new Date('2026-12-16T13:00:00Z'))?.userId).toBe('eva')
+    expect(onCallAt(sun, [], new Date('2026-12-16T19:00:00Z'))?.userId).toBe('ana')
+    expect(onCallAt(sun, [], new Date('2026-12-17T03:00:00Z'))).toBeNull()
+    const day = shiftsBetween(
+      sun,
+      [],
+      new Date('2026-12-16T00:00:00Z'),
+      new Date('2026-12-17T00:00:00Z'),
+    )
+    expect(day.map((s) => [s.userId, s.from.toISOString(), s.to.toISOString()])).toEqual([
+      ['eva', '2026-12-16T09:00:00.000Z', '2026-12-16T18:00:00.000Z'],
+      ['ana', '2026-12-16T18:00:00.000Z', '2026-12-16T21:00:00.000Z'],
+    ])
+  })
+
+  it('falls to the layer below before a layer starts and where an override covers', () => {
+    const schedule: Rotation = {
+      ...weekly,
+      layers: [
+        { ...weekly, name: 'Next year', members: ['zeca'], startsOn: '2027-01-04', hours: null },
+      ],
+    }
+    expect(onCallAt(schedule, [], new Date('2026-12-16T15:00:00Z'))?.userId).toBe('bruno')
+    expect(onCallAt(schedule, [], new Date('2027-01-05T15:00:00Z'))?.userId).toBe('zeca')
+    const cover: Cover = {
+      userId: 'carla',
+      startsAt: new Date('2027-01-05T00:00:00Z'),
+      endsAt: new Date('2027-01-06T00:00:00Z'),
+      createdAt: new Date('2026-12-16T00:00:00Z'),
+    }
+    expect(onCallAt(schedule, [cover], new Date('2027-01-05T15:00:00Z'))).toMatchObject({
+      userId: 'carla',
+      override: true,
+    })
+  })
+
+  it('cleans hours and layers as saved', () => {
+    expect(parseHours({ days: [5, 1, 9, 1], from: '09:00', to: '18:00' })).toEqual({
+      days: [1, 5],
+      from: '09:00',
+      to: '18:00',
+    })
+    expect(parseHours({ days: [], from: '09:00', to: '18:00' })).toBeNull()
+    expect(parseHours({ days: [1], from: '9h', to: '18:00' })).toBeNull()
+    expect(
+      parseLayers([
+        { ...weekly, name: 'Ok', hours: null },
+        { ...weekly, name: 'Bad zone', timeZone: 'Mars/Base' },
+        'nothing',
+      ]).map((l) => l.name),
+    ).toEqual(['Ok'])
   })
 })

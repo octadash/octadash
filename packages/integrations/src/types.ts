@@ -74,6 +74,12 @@ export interface AlertMessage {
    */
   buttons?: ChatButtonLabels & { ref?: string }
   /**
+   * "I'm on it" from an e-mail written to one person: a signed link to the
+   * panel that takes the emergencies as them. E-mails show it as a line; the
+   * other integrations leave it out.
+   */
+  take?: { label: string; url: string }
+  /**
    * Each emergency the message is about, with a key that stays the same from
    * the message that opens it to the one that resolves it, for tools that
    * track each one (PagerDuty).

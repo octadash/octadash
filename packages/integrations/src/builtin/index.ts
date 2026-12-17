@@ -36,6 +36,8 @@ export { discordMessage, verifyDiscord } from './discord'
 export {
   EMAIL_INTEGRATIONS,
   type EmailIntegration,
+  emailSubject,
+  emailText,
   isEmailIntegration,
   sendDirectEmail,
 } from './email'

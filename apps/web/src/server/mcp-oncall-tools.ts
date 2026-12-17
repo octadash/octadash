@@ -4,6 +4,7 @@ import {
   deleteOverride,
   deletePolicy,
   deleteSchedule,
+  type Hours,
   listGroups,
   MANUAL_DESCRIPTION_MAX,
   MANUAL_TITLE_MAX,
@@ -59,10 +60,21 @@ const showSchedule = (s: OnCall['schedules'][number]) => ({
   shiftDays: s.shiftDays,
   startsOn: s.startsOn,
   handoffTime: s.handoffTime,
+  hours: s.hours ? showHours(s.hours) : 'every hour',
   rotation: s.members.map((m) => (m.left ? `${m.name} (left, skipped)` : m.name)),
+  layers: s.layers.map((l) => ({
+    name: l.name,
+    timeZone: l.timeZone,
+    shiftDays: l.shiftDays,
+    startsOn: l.startsOn,
+    handoffTime: l.handoffTime,
+    hours: l.hours ? showHours(l.hours) : 'every hour',
+    rotation: l.members.map((m) => (m.left ? `${m.name} (left, skipped)` : m.name)),
+  })),
   onCallNow: s.now
     ? { person: s.now.name, until: s.now.to.toISOString(), covering: s.now.override }
     : null,
+  ...(s.nobody ? { nobodyNow: s.nobody } : {}),
   next: s.upcoming.slice(0, 6).map((shift) => ({
     person: shift.name,
     from: shift.from.toISOString(),
@@ -77,6 +89,34 @@ const showSchedule = (s: OnCall['schedules'][number]) => ({
     note: o.note,
   })),
 })
+
+const DAY_NAMES = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
+
+const showHours = (h: Hours) => ({
+  days: h.days.map((d) => DAY_NAMES[d - 1]),
+  from: h.from,
+  to: h.to,
+})
+
+const hoursInput = z
+  .object({
+    days: z
+      .array(z.enum(DAY_NAMES))
+      .min(1)
+      .describe('Days of the week the window starts on: mon, tue, wed, thu, fri, sat, sun.'),
+    from: z.string().describe('"HH:MM" in the layer\'s time zone.'),
+    to: z
+      .string()
+      .describe(
+        '"HH:MM". Before or equal to from, the window runs past midnight; "00:00" to "00:00" is the whole day.',
+      ),
+  })
+  .nullable()
+  .optional()
+  .describe('Only these hours; leave out or null for every hour.')
+
+const hoursOfInput = (h: z.infer<typeof hoursInput>) =>
+  h ? { days: h.days.map((d) => DAY_NAMES.indexOf(d) + 1), from: h.from, to: h.to } : null
 
 const showPolicy = (p: OnCall['policies'][number]) => ({
   id: p.id,
@@ -107,6 +147,16 @@ const target = z
   })
   .describe('Exactly one of on_call, person or channel.')
 
+interface LayerInput {
+  name: string
+  people: string[]
+  time_zone: string
+  shift_days: number
+  starts_on: string
+  handoff_time: string
+  hours?: z.infer<typeof hoursInput>
+}
+
 export const ONCALL_TOOLS: Tool[] = [
   {
     name: 'on_call',
@@ -134,7 +184,7 @@ export const ONCALL_TOOLS: Tool[] = [
     needs: [['alerts', 'write']],
     title: 'Create or change an on-call schedule',
     description:
-      'People take turns, in the order given, each for shift_days, handing over at handoff_time in time_zone; the first turn starts on starts_on. Give schedule to change one (every field is then replaced).',
+      'People take turns, in the order given, each for shift_days, handing over at handoff_time in time_zone; the first turn starts on starts_on. hours limits that rotation to some days and hours. layers puts more rotations over it, each with its own people, turns, time zone and hours: where a later layer covers the moment (its hours, its first turn started) it wins. Business hours over nights; or follow the sun, one layer per region in its own office hours. Outside every layer nobody is on call and the policy step is skipped. Give schedule to change one (every field is then replaced, layers included).',
     input: z.object({
       schedule: z.string().optional().describe('To change one: its name or id, from on_call.'),
       name: z.string().max(80),
@@ -143,6 +193,22 @@ export const ONCALL_TOOLS: Tool[] = [
       shift_days: z.number().int().min(1).max(28).describe('1 daily, 7 weekly.'),
       starts_on: z.string().describe('The first turn\'s day, "YYYY-MM-DD".'),
       handoff_time: z.string().default('09:00').describe('Local time of each handover, "HH:MM".'),
+      hours: hoursInput,
+      layers: z
+        .array(
+          z.object({
+            name: z.string().max(40),
+            people: z.array(z.string()).min(1).describe('Name, email or id, in turn order.'),
+            time_zone: z.string(),
+            shift_days: z.number().int().min(1).max(28),
+            starts_on: z.string(),
+            handoff_time: z.string().default('09:00'),
+            hours: hoursInput,
+          }),
+        )
+        .max(5)
+        .optional()
+        .describe('Rotations over this one, lowest first. Leave out for none.'),
     }),
     writes: true,
     async run(input, { orgId }) {
@@ -159,10 +225,24 @@ export const ONCALL_TOOLS: Tool[] = [
           shiftDays: input.shift_days,
           startsOn: input.starts_on,
           handoffTime: input.handoff_time,
+          hours: hoursOfInput(input.hours as z.infer<typeof hoursInput>),
+          layers: ((input.layers ?? []) as LayerInput[]).map((l) => ({
+            name: l.name,
+            members: l.people.map((p) => personOf(data, p).id),
+            timeZone: l.time_zone,
+            shiftDays: l.shift_days,
+            startsOn: l.starts_on,
+            handoffTime: l.handoff_time,
+            hours: hoursOfInput(l.hours),
+          })),
         },
         new Set(data.members.map((m) => m.id)),
       )
-      if ('error' in checked) throw new Error(`Not saved: ${checked.error}.`)
+      if ('error' in checked) {
+        throw new Error(
+          `Not saved: ${checked.error}${checked.layer ? ` in layer ${checked.layer}` : ''}.`,
+        )
+      }
       const id = await saveSchedule(services().db, orgId, existing?.id ?? null, checked.value)
       if (!id) throw new Error('That schedule no longer exists.')
       const saved = (await loadOnCall(orgId)).schedules.find((s) => s.id === id)

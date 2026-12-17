@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { uuidv7 } from '@octadash/core'
 import { sql } from 'kysely'
 import type { Db } from './client'
+import { isTimeZone } from './organization'
 
 /**
  * On call: schedules (people taking turns, with overrides), escalation
@@ -15,18 +16,30 @@ const DAY = 86_400_000
 // ---------------------------------------------------------------------------
 // Time in a zone
 
+const formatters = new Map<string, Intl.DateTimeFormat>()
+
+/** One formatter per zone: building them is the slow part of the rotation math. */
+function formatterOf(timeZone: string) {
+  let found = formatters.get(timeZone)
+  if (!found) {
+    found = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    })
+    formatters.set(timeZone, found)
+  }
+  return found
+}
+
 /** How far a zone is ahead of UTC at an instant, in milliseconds. */
 function offsetAt(at: number, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(new Date(at))
+  const parts = formatterOf(timeZone).formatToParts(new Date(at))
   const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0)
   const local = Date.UTC(
     get('year'),
@@ -72,6 +85,18 @@ const minutesOf = (time: string) => {
 // ---------------------------------------------------------------------------
 // Rotation
 
+/**
+ * The hours a layer covers, in its own time zone: some days of the week
+ * (1 Monday ... 7 Sunday), from one time to another. A window that ends at or
+ * before its start runs past midnight into the next day ("18:00" to "09:00"),
+ * and "00:00" to "00:00" is the whole day.
+ */
+export interface Hours {
+  days: number[]
+  from: string
+  to: string
+}
+
 export interface Rotation {
   timeZone: string
   /** User ids in turn order, without people who left the organization. */
@@ -81,6 +106,19 @@ export interface Rotation {
   startsOn: string
   /** Local time of each handover, "HH:MM". */
   handoffTime: string
+  /** Only these hours; missing or null: always. */
+  hours?: Hours | null
+  /**
+   * More rotations over this one, in the order saved. Where a later layer
+   * covers the moment (its hours, its turns started, someone in it), it wins:
+   * business hours over nights, one team per region to follow the sun.
+   */
+  layers?: Layer[]
+}
+
+export interface Layer extends Omit<Rotation, 'layers'> {
+  name: string
+  hours: Hours | null
 }
 
 export interface Cover {
@@ -99,8 +137,10 @@ export interface Shift {
   override: boolean
 }
 
+type Turns = Omit<Rotation, 'layers'>
+
 /** Which turn (0, 1, 2...) is running at an instant; negative before the first. */
-function turnAt(rotation: Rotation, at: Date): number {
+function turnAt(rotation: Turns, at: Date): number {
   const { day, minutes } = localDayOf(at, rotation.timeZone)
   let days = daysBetween(rotation.startsOn, day)
   if (minutes < minutesOf(rotation.handoffTime)) days -= 1
@@ -108,7 +148,7 @@ function turnAt(rotation: Rotation, at: Date): number {
 }
 
 /** When turn `n` starts. */
-function turnStart(rotation: Rotation, n: number): Date {
+function turnStart(rotation: Turns, n: number): Date {
   return zonedInstant(
     addDays(rotation.startsOn, n * rotation.shiftDays),
     rotation.handoffTime,
@@ -116,8 +156,8 @@ function turnStart(rotation: Rotation, n: number): Date {
   )
 }
 
-/** Whose turn it is at an instant, overrides aside. Before the first turn, nobody. */
-export function turnOwner(rotation: Rotation, at: Date): string | null {
+/** Whose turn it is at an instant in one layer, hours and overrides aside. Before the first turn, nobody. */
+export function turnOwner(rotation: Turns, at: Date): string | null {
   const n = rotation.members.length
   if (n === 0) return null
   const turn = turnAt(rotation, at)
@@ -125,27 +165,111 @@ export function turnOwner(rotation: Rotation, at: Date): string | null {
   return rotation.members[turn % n] ?? null
 }
 
-/** Who is on call at an instant: the newest override covering it, else whose turn it is. */
-export function onCallAt(rotation: Rotation, covers: Cover[], at: Date): Shift | null {
-  const cover = covers
+/** 1 Monday ... 7 Sunday, of a local day. */
+const weekday = (day: string) => ((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7) + 1
+
+/** Whether an instant falls inside a layer's hours (always, without hours). */
+export function inHours(layer: Turns, at: Date): boolean {
+  const hours = layer.hours
+  if (!hours) return true
+  const { day, minutes } = localDayOf(at, layer.timeZone)
+  const from = minutesOf(hours.from)
+  const to = minutesOf(hours.to)
+  if (from < to) return hours.days.includes(weekday(day)) && minutes >= from && minutes < to
+  return (
+    (hours.days.includes(weekday(day)) && minutes >= from) ||
+    (hours.days.includes(weekday(addDays(day, -1))) && minutes < to)
+  )
+}
+
+/** The base rotation and its layers, the one that wins first. */
+const byPrecedence = (rotation: Rotation): Turns[] => [
+  ...[...(rotation.layers ?? [])].reverse(),
+  rotation,
+]
+
+const layered = (rotation: Rotation) =>
+  Boolean(rotation.hours) || (rotation.layers?.length ?? 0) > 0
+
+/** Who is on call at an instant, without bounds: the newest cover, else the top layer that has someone. */
+function whoAt(
+  rotation: Rotation,
+  covers: Cover[],
+  at: Date,
+): { userId: string; override: boolean } | null {
+  const cover = newestCover(covers, at)
+  if (cover) return { userId: cover.userId, override: true }
+  for (const layer of byPrecedence(rotation)) {
+    if (!inHours(layer, at)) continue
+    const userId = turnOwner(layer, at)
+    if (userId) return { userId, override: false }
+  }
+  return null
+}
+
+const newestCover = (covers: Cover[], at: Date) =>
+  covers
     .filter((c) => c.startsAt <= at && c.endsAt > at)
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0]
+
+/** How far around an instant a layered schedule looks for where the shift starts and ends. */
+const LOOK_MS = 29 * DAY
+
+/**
+ * Who is on call at an instant: the newest override covering it, else whose
+ * turn it is in the top layer covering the moment. Null when nobody is (before
+ * the first turn, outside every layer's hours).
+ */
+export function onCallAt(rotation: Rotation, covers: Cover[], at: Date): Shift | null {
+  const cover = newestCover(covers, at)
   if (cover) return { userId: cover.userId, from: cover.startsAt, to: cover.endsAt, override: true }
-  const userId = turnOwner(rotation, at)
-  if (!userId) return null
-  const turn = turnAt(rotation, at)
-  return {
-    userId,
-    from: turnStart(rotation, turn),
-    to: turnStart(rotation, turn + 1),
-    override: false,
+  if (!layered(rotation)) {
+    const userId = turnOwner(rotation, at)
+    if (!userId) return null
+    const turn = turnAt(rotation, at)
+    return {
+      userId,
+      from: turnStart(rotation, turn),
+      to: turnStart(rotation, turn + 1),
+      override: false,
+    }
   }
+  if (!whoAt(rotation, covers, at)) return null
+  const around = shiftsBetween(
+    rotation,
+    covers,
+    new Date(at.getTime() - LOOK_MS),
+    new Date(at.getTime() + LOOK_MS),
+    5000,
+  )
+  return around.find((s) => s.from <= at && s.to > at) ?? null
+}
+
+/** The instants inside a stretch where a layer's hours open or close. */
+function hourEdges(layer: Turns, from: Date, to: Date): number[] {
+  const hours = layer.hours
+  if (!hours) return []
+  const edges: number[] = []
+  const first = addDays(localDayOf(from, layer.timeZone).day, -1)
+  const last = localDayOf(to, layer.timeZone).day
+  for (let day = first; day <= last; day = addDays(day, 1)) {
+    if (!hours.days.includes(weekday(day))) continue
+    const overnight = minutesOf(hours.to) <= minutesOf(hours.from)
+    for (const at of [
+      zonedInstant(day, hours.from, layer.timeZone).getTime(),
+      zonedInstant(overnight ? addDays(day, 1) : day, hours.to, layer.timeZone).getTime(),
+    ]) {
+      if (at > from.getTime() && at < to.getTime()) edges.push(at)
+    }
+  }
+  return edges
 }
 
 /**
  * Who is on call over a stretch, in order, overrides cut in: what the
  * schedule page and the calendar show. Gaps (before the first turn, nobody in
- * the rotation) are left out. At most `limit` shifts.
+ * the rotation, outside every layer's hours) are left out. At most `limit`
+ * shifts.
  */
 export function shiftsBetween(
   rotation: Rotation,
@@ -155,13 +279,16 @@ export function shiftsBetween(
   limit = 500,
 ): Shift[] {
   const edges = new Set<number>([from.getTime(), to.getTime()])
-  if (rotation.members.length > 0) {
-    let turn = Math.max(0, turnAt(rotation, from) + 1)
-    for (let i = 0; i < limit; i++, turn++) {
-      const start = turnStart(rotation, turn).getTime()
-      if (start >= to.getTime()) break
-      edges.add(start)
+  for (const layer of byPrecedence(rotation)) {
+    if (layer.members.length > 0) {
+      let turn = Math.max(0, turnAt(layer, from) + 1)
+      for (let i = 0; i < limit; i++, turn++) {
+        const start = turnStart(layer, turn).getTime()
+        if (start >= to.getTime()) break
+        edges.add(start)
+      }
     }
+    for (const edge of hourEdges(layer, from, to)) edges.add(edge)
   }
   for (const c of covers) {
     if (c.startsAt > from && c.startsAt < to) edges.add(c.startsAt.getTime())
@@ -172,7 +299,7 @@ export function shiftsBetween(
   for (let i = 0; i < points.length - 1; i++) {
     const start = new Date(points[i] as number)
     const end = new Date(points[i + 1] as number)
-    const who = onCallAt(rotation, covers, start)
+    const who = whoAt(rotation, covers, start)
     if (!who) continue
     const last = shifts.at(-1)
     if (
@@ -200,6 +327,10 @@ export interface ScheduleInput {
   shiftDays: number
   startsOn: string
   handoffTime: string
+  /** The first layer's hours; null: always. */
+  hours: Hours | null
+  /** The layers over the first, in order. */
+  layers: Layer[]
 }
 
 export interface Schedule extends Rotation {
@@ -207,6 +338,54 @@ export interface Schedule extends Rotation {
   name: string
   /** As saved, people who left included (the panel says they are skipped). */
   savedMembers: string[]
+  hours: Hours | null
+  /** Members without people who left; `savedMembers` keeps them. */
+  layers: (Layer & { savedMembers: string[] })[]
+}
+
+/** Layers over the first: at most this many. */
+export const MAX_LAYERS = 5
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
+
+/** Hours as saved, cleaned; null when missing or not hours at all. */
+export function parseHours(raw: unknown): Hours | null {
+  if (!raw || typeof raw !== 'object') return null
+  const value = raw as { days?: unknown; from?: unknown; to?: unknown }
+  const days = Array.isArray(value.days)
+    ? [...new Set(value.days.map(Number))].filter((d) => Number.isInteger(d) && d >= 1 && d <= 7)
+    : []
+  const from = String(value.from ?? '')
+  const to = String(value.to ?? '')
+  if (days.length === 0 || !TIME.test(from) || !TIME.test(to)) return null
+  return { days: days.sort((a, b) => a - b), from, to }
+}
+
+/** Layers as saved, cleaned: one that is not a layer is left out. */
+export function parseLayers(raw: unknown): Layer[] {
+  if (!Array.isArray(raw)) return []
+  return raw.slice(0, MAX_LAYERS).flatMap((item) => {
+    const value = (item ?? {}) as Record<string, unknown>
+    const shiftDays = Math.round(Number(value.shiftDays))
+    const layer: Layer = {
+      name: String(value.name ?? '').slice(0, 40),
+      timeZone: String(value.timeZone ?? ''),
+      members: Array.isArray(value.members) ? value.members.map(String) : [],
+      shiftDays,
+      startsOn: String(value.startsOn ?? ''),
+      handoffTime: String(value.handoffTime ?? ''),
+      hours: parseHours(value.hours),
+    }
+    return isTimeZone(layer.timeZone) &&
+      Number.isInteger(shiftDays) &&
+      shiftDays >= 1 &&
+      shiftDays <= 28 &&
+      DAY_RE.test(layer.startsOn) &&
+      TIME.test(layer.handoffTime)
+      ? [layer]
+      : []
+  })
 }
 
 /** The people still in the organization, by user id. */
@@ -238,6 +417,12 @@ export async function listSchedules(db: Db, orgId: string): Promise<Schedule[]> 
     shiftDays: r.shift_days,
     startsOn: r.starts_on,
     handoffTime: r.handoff_time,
+    hours: parseHours(r.hours),
+    layers: parseLayers(r.layers).map((layer) => ({
+      ...layer,
+      savedMembers: layer.members,
+      members: layer.members.filter((m) => members.has(m)),
+    })),
   }))
 }
 
@@ -255,6 +440,8 @@ export async function saveSchedule(
     shift_days: input.shiftDays,
     starts_on: input.startsOn,
     handoff_time: input.handoffTime,
+    hours: input.hours ? JSON.stringify(input.hours) : null,
+    layers: JSON.stringify(input.layers.slice(0, MAX_LAYERS)),
   }
   if (id) {
     const row = await db

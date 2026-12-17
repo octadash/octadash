@@ -1,3 +1,4 @@
+import { TAKE_LINK_TTL_MS, takeLinkUrl } from '@octadash/core'
 import { formatMoney } from '@octadash/core/money'
 import { type IncidentKind, NOTICE_KINDS, type PendingIncident } from '@octadash/db'
 import { type AlertMessage, type ChatButtonLabels, coolifyStatus } from '@octadash/integrations'
@@ -256,6 +257,8 @@ interface Words {
   chatTook: (names: string[]) => string
   chatClosedBy: (name: string) => string
   chatResolved: string
+  /** Before the "I'm on it" link in an e-mail to one person. */
+  takeByEmail: string
 }
 
 const words: Record<AlertLocale, Words> = {
@@ -576,6 +579,7 @@ const words: Record<AlertLocale, Words> = {
       `✋ ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} are` : `${names[0]} is`} on it`,
     chatClosedBy: (name) => `✅ ${name} marked it resolved`,
     chatResolved: '✅ Resolved',
+    takeByEmail: "I'm on it (stops calling the next people)",
   },
   'pt-BR': {
     down: (m) => `${m} está fora do ar`,
@@ -899,6 +903,7 @@ const words: Record<AlertLocale, Words> = {
       `✋ ${names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)} estão` : `${names[0]} está`} cuidando`,
     chatClosedBy: (name) => `✅ ${name} marcou como resolvido`,
     chatResolved: '✅ Resolvido',
+    takeByEmail: 'Estou cuidando (para de chamar as próximas pessoas)',
   },
 }
 
@@ -1857,6 +1862,33 @@ export function alertMessage(
  * person or a channel): the same as the alert, opened by why they get it.
  * `waited` is how long nobody took it, from the second step on.
  */
+/**
+ * The "I'm on it" line of an e-mail written to one person: a link signed for
+ * them and the emergencies, valid for a day. Undefined without emergencies.
+ */
+export function takeLine(
+  locale: AlertLocale,
+  input: {
+    panelUrl: string
+    secret: string
+    orgId: string
+    userId: string
+    incidentIds: string[]
+    at: Date
+  },
+): AlertMessage['take'] {
+  if (input.incidentIds.length === 0) return undefined
+  return {
+    label: words[locale].takeByEmail,
+    url: takeLinkUrl(input.panelUrl, input.secret, {
+      org: input.orgId,
+      user: input.userId,
+      incidents: input.incidentIds,
+      until: input.at.getTime() + TAKE_LINK_TTL_MS,
+    }),
+  }
+}
+
 export function pageMessage(
   incidents: PendingIncident[],
   options: {

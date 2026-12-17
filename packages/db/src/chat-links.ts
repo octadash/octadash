@@ -1,4 +1,5 @@
 import { uuidv7 } from '@octadash/core'
+import { sql } from 'kysely'
 import type { Db } from './client'
 
 /**
@@ -46,6 +47,33 @@ export async function openIncidentIds(
   if (projectIds) query = query.where('project_id', 'in', projectIds)
   const rows = await query.execute()
   return rows.map((row) => row.id)
+}
+
+/**
+ * Emergencies named by a link (an e-mail's "I'm on it"), oldest first, with
+ * their product and who took each, for the page that asks to confirm.
+ */
+export function emergenciesNamed(db: Db, orgId: string, ids: string[]) {
+  if (ids.length === 0) return Promise.resolve([])
+  return db
+    .selectFrom('incident')
+    .innerJoin('project', 'project.id', 'incident.project_id')
+    .leftJoin('auth_user', (join) =>
+      join.on(sql<boolean>`auth_user.id::text = incident.acknowledged_by::text`),
+    )
+    .select([
+      'incident.id',
+      'incident.kind',
+      'incident.data',
+      'incident.resolved_at',
+      'incident.acknowledged_by',
+      'project.name as product',
+      'auth_user.name as taker',
+    ])
+    .where('incident.org_id', '=', orgId)
+    .where('incident.id', 'in', ids)
+    .orderBy('incident.started_at')
+    .execute()
 }
 
 /**

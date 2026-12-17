@@ -1,5 +1,6 @@
 import {
   coversOf,
+  type Hours,
   listChannels,
   listGroups,
   listMembers,
@@ -10,8 +11,10 @@ import {
   onCallAt,
   orgMemberIds,
   type Policy,
+  type Schedule,
   type Shift,
   shiftsBetween,
+  zonedInstant,
 } from '@octadash/db'
 import { services } from './context'
 
@@ -26,9 +29,26 @@ export interface ScheduleView {
   shiftDays: number
   startsOn: string
   handoffTime: string
+  /** The schedule's own rotation covers only these hours; null: always. */
+  hours: Hours | null
   /** In turn order; `left` for people no longer in the organization (skipped). */
   members: { id: string; name: string; left: boolean }[]
+  /** The layers over the schedule's own rotation, in order: a later one wins where it covers. */
+  layers: {
+    name: string
+    timeZone: string
+    shiftDays: number
+    startsOn: string
+    handoffTime: string
+    hours: Hours | null
+    members: { id: string; name: string; left: boolean }[]
+  }[]
   now: (Shift & { name: string }) | null
+  /**
+   * Why nobody is on call now: the first turn is still to come, everyone in
+   * the rotation left, or the moment is outside every layer's hours.
+   */
+  nobody: 'notStarted' | 'nobodyInRotation' | 'outsideHours' | null
   /** The next turns and overrides, from now. */
   upcoming: (Shift & { name: string })[]
   overrides: {
@@ -47,6 +67,16 @@ export interface PolicyView extends Policy {
   covers: { products: string[]; groups: string[] }
   /** Each step's targets, by name. */
   stepNames: { kind: 'oncall' | 'person' | 'channel'; id: string; name: string }[][]
+}
+
+/** Why a schedule has nobody on call at an instant. */
+function nobodyWhy(schedule: Schedule, at: Date): ScheduleView['nobody'] {
+  const rotations = [schedule, ...schedule.layers]
+  if (rotations.every((r) => r.members.length === 0)) return 'nobodyInRotation'
+  const started = rotations.some(
+    (r) => r.members.length > 0 && zonedInstant(r.startsOn, r.handoffTime, r.timeZone) <= at,
+  )
+  return started ? 'outsideHours' : 'notStarted'
 }
 
 /**
@@ -81,8 +111,23 @@ export async function loadOnCall(orgId: string, now = new Date()) {
       shiftDays: s.shiftDays,
       startsOn: s.startsOn,
       handoffTime: s.handoffTime,
+      hours: s.hours,
       members: s.savedMembers.map((id) => ({ id, name: nameOf(id), left: !inOrg.has(id) })),
+      layers: s.layers.map((layer) => ({
+        name: layer.name,
+        timeZone: layer.timeZone,
+        shiftDays: layer.shiftDays,
+        startsOn: layer.startsOn,
+        handoffTime: layer.handoffTime,
+        hours: layer.hours,
+        members: layer.savedMembers.map((id) => ({
+          id,
+          name: nameOf(id),
+          left: !inOrg.has(id),
+        })),
+      })),
       now: current ? named(current) : null,
+      nobody: current ? null : nobodyWhy(s, now),
       upcoming: shiftsBetween(s, covers, now, until, 12)
         .slice(current ? 1 : 0)
         .map(named),

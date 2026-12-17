@@ -15,6 +15,8 @@ const schedule: Schedule = {
   shiftDays: 7,
   startsOn: '2026-12-14',
   handoffTime: '09:00',
+  hours: null,
+  layers: [],
 }
 
 const channel = {
