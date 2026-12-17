@@ -1555,7 +1555,7 @@
         "turnOn": "Fazer backup todo dia",
         "change": "Mudar",
         "title": "Backup diário",
-        "intro": "O worker faz o backup do Postgres, do ClickHouse e dos arquivos uma vez por dia, no bucket das variáveis OCTADASH_BACKUP_* (ou no armazenamento de arquivos). Depois da primeira cópia completa, o ClickHouse copia só o que mudou, por uma semana.",
+        "intro": "O worker faz o backup do Postgres, do ClickHouse e dos arquivos uma vez por dia, no bucket escolhido acima. Depois da primeira cópia completa, o ClickHouse copia só o que mudou, por uma semana.",
         "time": "Horário",
         "timeHint": "No fuso da organização, {zone}. Melhor uma hora tranquila.",
         "verify": "Conferir cada backup logo depois",
@@ -1565,6 +1565,49 @@
         "cancel": "Cancelar",
         "ownersOnly": "Só um dono muda os backups.",
         "badTime": "Escolha um horário, como 03:00."
+      },
+      "target": {
+        "panel": "Os backups vão para {bucket} em {host}, pasta {folder}. Escolhido aqui.",
+        "server": "Os backups vão para onde as configurações do servidor dizem (OCTADASH_BACKUP_*, senão o armazenamento de arquivos). Escolha um bucket em outro provedor para o backup sobreviver se este servidor se perder.",
+        "serverWent": "Os backups vão para onde as configurações do servidor dizem: o último foi para {where}.",
+        "choose": "Escolher para onde vão os backups",
+        "change": "Alterar",
+        "title": "Para onde vão os backups",
+        "intro": "Um bucket em outro provedor (Cloudflare R2, Amazon S3, Backblaze B2): se este servidor se perder, os backups não se perdem. O Octadash testa antes de salvar. Vale antes das configurações OCTADASH_BACKUP_* do servidor.",
+        "fields": {
+          "endpoint": "Endpoint",
+          "bucket": "Bucket",
+          "region": "Região",
+          "prefix": "Pasta",
+          "accessKeyId": "ID da chave de acesso",
+          "secretAccessKey": "Chave secreta"
+        },
+        "hints": {
+          "endpoint": "No R2: https://<account_id>.r2.cloudflarestorage.com",
+          "region": "auto no R2.",
+          "prefix": "Dentro do bucket. Cada backup é uma pasta nela.",
+          "secret": "Guardada cifrada e nunca mostrada de novo.",
+          "secretSaved": "Salva. Deixe em branco para manter."
+        },
+        "infoLabel": "Sobre {field}",
+        "info": {
+          "endpoint": "O endereço S3 do provedor. Cloudflare R2: R2 › Overview mostra o account ID; o endereço é https://<account_id>.r2.cloudflarestorage.com. Amazon S3: https://s3.<região>.amazonaws.com. O ClickHouse grava a parte dele direto lá, então precisa responder a partir do servidor.",
+          "bucket": "Um bucket vazio, só para os backups, em outro provedor que não o deste servidor.",
+          "region": "auto no Cloudflare R2. No Amazon S3 e outros, a região do bucket, como us-east-1.",
+          "prefix": "A pasta dentro do bucket onde ficam os backups. Os 7 mais novos ficam; os mais antigos saem a cada backup novo.",
+          "keys": "Uma chave que lê, grava, lista e apaga objetos só neste bucket. No R2: R2 › Manage API tokens › Create API token, permissão Object Read & Write, este bucket. Guarde as duas chaves fora do Octadash: restaurar em um servidor novo precisa delas."
+        },
+        "test": "Testar",
+        "testOk": "Funciona: o Octadash gravou, listou e apagou um arquivo de teste na pasta.",
+        "testFailed": "O bucket não funcionou: {error}",
+        "save": "Salvar",
+        "remove": "Usar as configurações do servidor",
+        "cancel": "Cancelar",
+        "ownersOnly": "Só um dono altera os backups.",
+        "errors": {
+          "fields": "Confira: {fields}.",
+          "prefix": "A pasta precisa de um nome próprio, não files/."
+        }
       }
     }
   },
