@@ -265,6 +265,28 @@ export const asaas: MoneyGateway = {
     return []
   },
 
+  async balance(config, ctx) {
+    const [b, confirmed] = await Promise.all([
+      get<{ balance: number }>(config, ctx, '/finance/balance'),
+      get<{ quantity: number; value: number; netValue: number }>(
+        config,
+        ctx,
+        '/finance/payment/statistics?status=CONFIRMED',
+      ),
+    ])
+    return {
+      available: [{ currency: 'BRL', amount: toMinor(b.balance ?? 0, 'BRL') }],
+      // Confirmed: paid by card and waiting to be credited, net of Asaas's fee.
+      incoming: [
+        {
+          currency: 'BRL',
+          amount: toMinor(confirmed.netValue ?? 0, 'BRL'),
+          count: confirmed.quantity ?? 0,
+        },
+      ],
+    }
+  },
+
   async *payments(config, ctx, since) {
     for (let offset = 0; ; offset += PAGE) {
       const list = await get<AsaasList<AsaasPayment>>(

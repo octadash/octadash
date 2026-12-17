@@ -1,6 +1,7 @@
 import { connect } from 'node:tls'
 import { assertPublicUrl, readLimited } from './net'
 import { chosenTrouble, readStatusPage, readsApi, statusDown } from './status-page'
+import { addStage, NO_STAGES, type Stages, timedFetch } from './timing'
 
 export const USER_AGENT = 'OctadashUptime/1.0 (+https://github.com/octadash/octadash)'
 
@@ -41,6 +42,8 @@ export interface CheckResult {
   status: number | null
   /** Time until the final response headers arrived, redirects included. */
   durationMs: number | null
+  /** Where that time went, redirects summed. Only measured on real connections. */
+  stages: Stages
   /** Why the check failed: a network code (ENOTFOUND, ECONNREFUSED), "timeout", "HTTP 503". */
   error: string | null
   /** The address the monitored host resolved to, before any redirect. Null when it did not resolve. */
@@ -77,29 +80,48 @@ export interface CheckOptions {
 }
 
 type Fetch = typeof fetch
+type Timed = ReturnType<typeof timedFetch>
 
 async function request(
-  doFetch: Fetch,
+  doFetch: Fetch | Timed,
+  timed: boolean,
   url: URL,
   allowPrivate: boolean,
   timeoutMs: number,
+  stages: Stages,
+  now: () => number,
   onAddress?: (ip: string | null) => void,
 ): Promise<Response> {
+  const lookupAt = now()
   const ip = await assertPublicUrl(url, allowPrivate)
+  if (!isIpHost(url.hostname)) stages.dnsMs = addStage(stages.dnsMs, now() - lookupAt)
   onAddress?.(ip)
-  return doFetch(url, {
+  const init: RequestInit = {
     redirect: 'manual',
     signal: AbortSignal.timeout(timeoutMs),
     headers: { 'user-agent': USER_AGENT, accept: '*/*' },
-  })
+  }
+  if (!timed) return (doFetch as Fetch)(url, init)
+  const answer = await (doFetch as Timed)(url, init, ip)
+  stages.connectMs = addStage(stages.connectMs, answer.connectMs)
+  stages.tlsMs = addStage(stages.tlsMs, answer.tlsMs)
+  stages.firstByteMs = addStage(stages.firstByteMs, answer.firstByteMs)
+  return answer.response
+}
+
+function isIpHost(hostname: string) {
+  return /^[\d.]+$/.test(hostname) || hostname.startsWith('[')
 }
 
 /** Follows redirects by hand so each hop goes through the address check. */
 async function follow(
-  doFetch: Fetch,
+  doFetch: Fetch | Timed,
+  timed: boolean,
   start: URL,
   allowPrivate: boolean,
   timeoutMs: number,
+  stages: Stages,
+  now: () => number,
   onAddress: (ip: string | null) => void,
 ): Promise<{ response: Response; url: URL; redirects: string[] }> {
   let url = start
@@ -107,9 +129,12 @@ async function follow(
   for (let hop = 0; ; hop++) {
     const response = await request(
       doFetch,
+      timed,
       url,
       allowPrivate,
       timeoutMs,
+      stages,
+      now,
       hop === 0 ? onAddress : undefined,
     )
     const location = response.headers.get('location')
@@ -134,9 +159,12 @@ export async function fetchHeaders(
 ): Promise<{ url: string; status: number; headers: Headers }> {
   const { response, url } = await follow(
     options.fetch ?? fetch,
+    false,
     new URL(target),
     options.allowPrivate ?? false,
     options.timeoutMs ?? 15_000,
+    { ...NO_STAGES },
+    () => performance.now(),
     () => {},
   )
   await response.body?.cancel().catch(() => {})
@@ -154,9 +182,12 @@ export async function fetchExact(
 ): Promise<{ status: number; contentType: string; body: string }> {
   const response = await request(
     options.fetch ?? fetch,
+    false,
     new URL(target),
     options.allowPrivate ?? false,
     options.timeoutMs ?? 10_000,
+    { ...NO_STAGES },
+    () => performance.now(),
   )
   const contentType = response.headers.get('content-type') ?? ''
   if (response.status !== 200) {
@@ -192,9 +223,12 @@ export async function fetchPage(
 ): Promise<PageRead> {
   const { response, url, redirects } = await follow(
     options.fetch ?? fetch,
+    false,
     new URL(target),
     options.allowPrivate ?? false,
     options.timeoutMs ?? 15_000,
+    { ...NO_STAGES },
+    () => performance.now(),
     () => {},
   )
   const max = options.maxBytes ?? 262_144
@@ -219,7 +253,15 @@ async function checkHttpsRedirect(
   allowPrivate: boolean,
 ): Promise<boolean | null> {
   try {
-    const response = await request(doFetch, new URL(`http://${host}/`), allowPrivate, 8_000)
+    const response = await request(
+      doFetch,
+      false,
+      new URL(`http://${host}/`),
+      allowPrivate,
+      8_000,
+      { ...NO_STAGES },
+      () => performance.now(),
+    )
     await response.body?.cancel().catch(() => {})
     const location = response.headers.get('location')
     return response.status >= 300 && response.status < 400 && !!location?.startsWith('https://')
@@ -256,7 +298,11 @@ export function inspectTls(host: string, port = 443): Promise<TlsInfo | null> {
 function describeError(error: unknown): string {
   if (!(error instanceof Error)) return String(error)
   if (error.name === 'TimeoutError') return 'timeout'
-  const { code, cause } = error as Error & { code?: string; cause?: { code?: string } }
+  const { code, cause } = error as Error & {
+    code?: string
+    cause?: { code?: string; name?: string; message?: string }
+  }
+  if (cause?.name === 'TimeoutError' || cause?.message === 'timeout') return 'timeout'
   return cause?.code ?? code ?? error.message
 }
 
@@ -274,16 +320,20 @@ export function isUp(kind: CheckKind, status: number, contentType: string, body:
  * few KB of the body, so checking a heavy page stays cheap.
  */
 export async function checkUrl(input: string, options: CheckOptions = {}): Promise<CheckResult> {
-  const doFetch = options.fetch ?? fetch
   const kind = options.kind ?? 'site'
   const allowPrivate = options.allowPrivate ?? false
   const now = options.now ?? (() => performance.now())
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
+  // A given fetch (tests) cannot be timed; the real one opens its own connections.
+  const timed = !options.fetch
+  const doFetch = options.fetch ?? timedFetch({ now, timeoutMs })
+  const stages: Stages = { ...NO_STAGES }
   const empty: CheckResult = {
     url: input,
     up: false,
     status: null,
     durationMs: null,
+    stages: NO_STAGES,
     error: null,
     ip: null,
     finalUrl: null,
@@ -304,11 +354,17 @@ export async function checkUrl(input: string, options: CheckOptions = {}): Promi
   let ip: string | null = null
   let page: Awaited<ReturnType<typeof follow>>
   try {
-    page = await follow(doFetch, url, allowPrivate, timeoutMs, (address) => {
+    page = await follow(doFetch, timed, url, allowPrivate, timeoutMs, stages, now, (address) => {
       ip = address
     })
   } catch (error) {
-    return { ...empty, ip, durationMs: Math.round(now() - started), error: describeError(error) }
+    return {
+      ...empty,
+      ip,
+      durationMs: Math.round(now() - started),
+      stages,
+      error: describeError(error),
+    }
   }
   const durationMs = Math.round(now() - started)
   const { status } = page.response
@@ -378,7 +434,9 @@ export async function checkUrl(input: string, options: CheckOptions = {}): Promi
 
   const [httpsRedirect, tls] = options.deep
     ? await Promise.all([
-        https ? checkHttpsRedirect(doFetch, page.url.host, allowPrivate) : Promise.resolve(false),
+        https
+          ? checkHttpsRedirect(options.fetch ?? fetch, page.url.host, allowPrivate)
+          : Promise.resolve(false),
         https
           ? (options.inspectTls ?? inspectTls)(page.url.hostname, Number(page.url.port || 443))
           : Promise.resolve(null),
@@ -390,6 +448,7 @@ export async function checkUrl(input: string, options: CheckOptions = {}): Promi
     up,
     status,
     durationMs,
+    stages,
     error: up
       ? null
       : (keywordError ??
@@ -445,9 +504,12 @@ export async function readStatusParts(
   try {
     const page = await follow(
       options.fetch ?? fetch,
+      false,
       url,
       options.allowPrivate ?? false,
       options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      { ...NO_STAGES },
+      Date.now,
       () => {},
     )
     if (page.response.status < 200 || page.response.status >= 300) return null

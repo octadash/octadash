@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { lookup } from 'node:dns/promises'
 import { decryptSecret, type Logger, uuidv7 } from '@octadash/core'
 import { loadCostsWith } from '@octadash/costs/load'
@@ -51,6 +52,7 @@ import {
   issueHeads,
   issuesFirstSeen,
   keyEventRates,
+  type LogRate,
   lastClosedByHand,
   latestCertDays,
   listActiveMonitors,
@@ -74,9 +76,12 @@ import {
   listUsagePrices,
   loginFailureHours,
   logMatches,
+  logPatterns,
+  logRates,
   markCodeHostFailing,
   markNotified,
   markSecurityRun,
+  mergeIncidentData,
   metricCrosses,
   metricValues,
   monitorUsers,
@@ -116,6 +121,7 @@ import {
   searchVisits,
   serviceNormals,
   setChatState,
+  setDnsAnswer,
   setProjectDomains,
   signupNormals,
   signupsAround,
@@ -214,7 +220,7 @@ import {
   type PageReader,
   subdomainFindings,
 } from './subdomains'
-import type { Transition } from './uptime'
+import type { DnsEvent, SlowEvent, Transition } from './uptime'
 
 /** Providers down now for the products of emergencies that opened; never stops a message. */
 async function providersDownOf(
@@ -293,6 +299,33 @@ export function broughtErrors(before: number, after: number, params: Record<stri
   const times = params.before ?? 3
   const least = params.errors ?? 10
   return after >= least && after >= times * Math.max(before, 1)
+}
+
+/** The Log volume rule looks at this many minutes. */
+export const LOG_WINDOW_MINUTES = 15
+/** Days of the last 7 with lines at this time before a product's logs have a normal. */
+export const LOG_NORMAL_DAYS = 3
+
+/**
+ * Why a product's logs left their normal (see `log_volume` in RULE_DEFAULTS):
+ * too many lines, too large a share of errors, or null when within.
+ */
+export function logsOffNormal(
+  rate: Pick<LogRate, 'count' | 'errors' | 'normal' | 'normalErrorShare' | 'days'>,
+  params: Record<string, number>,
+): 'volume' | 'errors' | null {
+  if (rate.days < LOG_NORMAL_DAYS || rate.count === 0) return null
+  const times = params.times ?? 5
+  if (rate.count >= (params.lines ?? 1000) && rate.count >= times * rate.normal) return 'volume'
+  const share = rate.errors / rate.count
+  if (
+    rate.errors >= (params.errorLines ?? 50) &&
+    share * 100 >= (params.errorShare ?? 10) &&
+    share >= times * rate.normalErrorShare
+  ) {
+    return 'errors'
+  }
+  return null
 }
 
 /** A spike: at least `events` errors and `times` the normal. */
@@ -464,6 +497,11 @@ export interface AlertsDeps {
    * addresses), so the emergency page can say what Octadash ruled out.
    */
   diagnose?: (transition: Transition) => Promise<Record<string, unknown> | null>
+  /**
+   * A ping and the route to an address, run after a monitor went down
+   * (without delaying the emergency) and kept on it as `evidence`.
+   */
+  evidence?: (address: string) => Promise<Record<string, unknown> | null>
   /** When each service last sent; without it the "service went quiet" check does nothing. */
   servicesHeard?: ServicesHeardStore
   /** When each product last sent an event; without it "Products stopped together" does nothing. */
@@ -557,7 +595,11 @@ export function incidentKindOf(kind: string) {
       : 'monitor_down'
 }
 
+/** Pings and routes gathered at the same time after monitors go down. */
+const MAX_EVIDENCE_AT_ONCE = 4
+
 export function createAlerts(deps: AlertsDeps) {
+  let evidenceRunning = 0
   const now = deps.now ?? (() => new Date())
   const fetchFn = deps.fetch ?? fetch
 
@@ -633,6 +675,9 @@ export function createAlerts(deps: AlertsDeps) {
       if (incident) {
         await wake(incident.notify_after)
         await tell([monitor.org_id], 'incidents')
+        // Only the address the check reached: a public one, already resolved.
+        if (ip && monitor.kind !== 'heartbeat' && monitor.kind !== 'dns')
+          void addEvidence(incident.id, monitor.org_id, ip)
       }
     } else if (to === 'up') {
       if (await resolveIncident(deps.db, dedupeKey, at)) {
@@ -641,6 +686,87 @@ export function createAlerts(deps: AlertsDeps) {
       }
     }
     await tell([monitor.org_id], 'monitors')
+  }
+
+  /**
+   * Pings and traces the address in the background, a few at a time: when
+   * many products fall together the first ones tell the story, the rest skip.
+   */
+  async function addEvidence(incidentId: string, orgId: string, address: string) {
+    if (!deps.evidence || evidenceRunning >= MAX_EVIDENCE_AT_ONCE) return
+    evidenceRunning++
+    try {
+      const evidence = await deps.evidence(address)
+      if (!evidence) return
+      await mergeIncidentData(deps.db, incidentId, { evidence })
+      await tell([orgId], 'incidents')
+    } catch (err) {
+      deps.log.warn({ err, incident: incidentId }, 'evidence not gathered')
+    } finally {
+      evidenceRunning--
+    }
+  }
+
+  /**
+   * The uptime scheduler calls this for each answer over a monitor's slow
+   * line, and for the first one back under it (or that failed).
+   */
+  async function onSlow(event: SlowEvent) {
+    const { monitor, at } = event
+    const dedupeKey = `monitor:${monitor.id}:slow`
+    if (event.slow) {
+      const rule = await ruleFor(deps.db, monitor.org_id, monitor.project_id, 'monitor_slow')
+      if (rule.level === 'off' || event.inARow < Math.max(1, rule.params.checks ?? 5)) return
+      const incident = await openIncident(deps.db, {
+        orgId: monitor.org_id,
+        projectId: monitor.project_id,
+        monitorId: monitor.id,
+        kind: 'monitor_slow',
+        dedupeKey,
+        data: {
+          name: monitor.name,
+          url: monitor.url,
+          ms: event.ms,
+          threshold: monitor.slow_ms,
+          checks: event.inARow,
+        },
+        at,
+      })
+      if (incident) {
+        await wake(incident.notify_after)
+        await tell([monitor.org_id], 'incidents')
+      }
+      return
+    }
+    // Down is its own emergency: "fast again" would be false, so it ends quietly.
+    if (await resolveIncident(deps.db, dedupeKey, at, { silent: event.failed })) {
+      if (!event.failed) await wake()
+      await tell([monitor.org_id], 'incidents')
+    }
+  }
+
+  /**
+   * A DNS monitor's answer changed (seen twice in a row): the new answer is
+   * kept, and a "DNS answer changed" notice goes out when its rule sends it.
+   * The first answer of a monitor is only kept.
+   */
+  async function onDnsAnswer(event: DnsEvent) {
+    const { monitor, at, before, after } = event
+    await setDnsAnswer(deps.db, monitor.id, after)
+    if (!before) return
+    const rule = await ruleFor(deps.db, monitor.org_id, monitor.project_id, 'dns_changed')
+    if (rule.level !== 'emergency') return
+    const answer = createHash('sha256').update(after.join('\n')).digest('hex').slice(0, 16)
+    const incident = await openIncident(deps.db, {
+      orgId: monitor.org_id,
+      projectId: monitor.project_id,
+      monitorId: monitor.id,
+      kind: 'dns_changed',
+      dedupeKey: `monitor:${monitor.id}:dns:${answer}`,
+      data: { name: monitor.name, url: monitor.url, dnsBefore: before, dnsAfter: after },
+      at,
+    })
+    if (incident) await wake()
   }
 
   /**
@@ -3102,6 +3228,72 @@ export function createAlerts(deps: AlertsDeps) {
   }
 
   /**
+   * Log volume, a signal: each product that logged in the last 15 minutes
+   * against the same time on the 7 days before (see `logsOffNormal`). Opens
+   * with the patterns behind it; closes when both are back within, or when the
+   * product stopped logging (Service stopped sending covers that).
+   */
+  async function checkLogVolume() {
+    const at = now()
+    const [rates, open] = await Promise.all([
+      logRates(deps.clickhouse, at, LOG_WINDOW_MINUTES),
+      listOpenIncidentKeys(deps.db, 'log_volume'),
+    ])
+    const keyOf = (projectId: string) => `logs:${projectId}:volume`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const seen = new Set<string>()
+    const changed = new Set<string>()
+    const from = new Date(at.getTime() - LOG_WINDOW_MINUTES * 60_000)
+    for (const rate of rates) {
+      const key = keyOf(rate.projectId)
+      seen.add(key)
+      const rule = await ruleFor(deps.db, rate.orgId, rate.projectId, 'log_volume')
+      const reason = rule.level === 'off' ? null : logsOffNormal(rate, rule.params)
+      if (reason && !openKeys.has(key)) {
+        const patterns = await logPatterns(
+          deps.clickhouse,
+          { orgId: rate.orgId, projectIds: [rate.projectId], from, to: at },
+          compileLogQuery(parseLogQuery(reason === 'errors' ? 'level>=error' : '')),
+          3,
+        ).catch(() => [])
+        const opened = await openIncident(deps.db, {
+          orgId: rate.orgId,
+          projectId: rate.projectId,
+          kind: 'log_volume',
+          dedupeKey: key,
+          data: {
+            reason,
+            count: rate.count,
+            normal: Math.round(rate.normal * 10) / 10,
+            errors: rate.errors,
+            share: Math.round((rate.errors / rate.count) * 1000) / 10,
+            normalShare: Math.round(rate.normalErrorShare * 1000) / 10,
+            minutes: LOG_WINDOW_MINUTES,
+            patterns: patterns.map((p) => ({
+              id: p.id,
+              count: p.count,
+              example: p.example.slice(0, 300),
+            })),
+          },
+          at,
+        })
+        if (opened) changed.add(rate.orgId)
+      } else if (!reason && openKeys.has(key)) {
+        if (await resolveIncident(deps.db, key, at)) changed.add(rate.orgId)
+      }
+    }
+    // No line in the window: the burst is over.
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
    * People going inactive, a signal: each product's people who went inactive
    * in the last 7 days against the 4 weeks before (see `inactiveRose`).
    */
@@ -3800,6 +3992,8 @@ export function createAlerts(deps: AlertsDeps) {
 
   return {
     onTransition,
+    onSlow,
+    onDnsAnswer,
     notify,
     onNewIssues,
     checkCerts,
@@ -3816,6 +4010,7 @@ export function createAlerts(deps: AlertsDeps) {
     checkKeyEvents,
     checkServices,
     checkLogAlerts,
+    checkLogVolume,
     checkEventAlerts,
     checkMetricAlerts,
     checkPaymentsFailing,
@@ -3885,6 +4080,10 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.logs, '* * * * *')
   await boss.work(ALERT_QUEUES.logs, async () => {
     await alerts.checkLogAlerts().catch((err) => log.warn({ err }, 'log alert check failed'))
+    // Every 5 minutes: it reads an hour of each of the 7 days before.
+    if (new Date().getUTCMinutes() % 5 === 0) {
+      await alerts.checkLogVolume().catch((err) => log.warn({ err }, 'log volume check failed'))
+    }
   })
   await boss.createQueue(ALERT_QUEUES.events)
   await boss.schedule(ALERT_QUEUES.events, '* * * * *')

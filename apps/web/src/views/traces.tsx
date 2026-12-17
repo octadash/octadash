@@ -25,6 +25,9 @@ import { LogsTabs } from './logs-tabs'
 import { PeriodNav, periodWords } from './period-nav'
 
 /** The address of one trace, with when it happened so the read stays narrow. */
+/** A call whose p95 reaches this is marked slow. */
+const SLOW_CALL_MS = 1000
+
 export function traceHref(slug: string, traceId: string, at?: string) {
   return `/p/${slug}/logs/traces/${traceId}${at ? `?at=${encodeURIComponent(at)}` : ''}`
 }
@@ -56,6 +59,15 @@ export async function TracesView({
   const words = await periodWords(data.period, data.timeZone)
   const number = new Intl.NumberFormat(locale)
   const duration = (ms: number) => formatDuration(ms, locale)
+  // Requests a minute over the period, to the time it covers so far.
+  const minutes = Math.max(
+    1,
+    (Math.min(data.period.to.getTime(), Date.now()) - data.period.from.getTime()) / 60_000,
+  )
+  const perMinute = (count: number) =>
+    new Intl.NumberFormat(locale, { maximumFractionDigits: count / minutes < 10 ? 2 : 0 }).format(
+      count / minutes,
+    )
   const endpoint = `${env.OCTADASH_INGEST_URL.replace(/\/$/, '')}/otlp/v1/traces`
   const picked = state.service !== null && state.name !== null
   const filtered = picked || state.min !== null || state.errors
@@ -187,6 +199,7 @@ export async function TracesView({
                 <TableRow>
                   <TableHead>{t('endpoints.endpoint')}</TableHead>
                   <TableHead className="text-right">{t('endpoints.requests')}</TableHead>
+                  <TableHead className="text-right">{t('endpoints.perMinute')}</TableHead>
                   <TableHead className="text-right">{t('endpoints.failed')}</TableHead>
                   <TableHead className="text-right">
                     <abbr title={t('endpoints.p50Long')} className="no-underline">
@@ -196,6 +209,11 @@ export async function TracesView({
                   <TableHead className="text-right">
                     <abbr title={t('endpoints.p95Long')} className="no-underline">
                       {t('endpoints.p95')}
+                    </abbr>
+                  </TableHead>
+                  <TableHead className="text-right">
+                    <abbr title={t('endpoints.p99Long')} className="no-underline">
+                      {t('endpoints.p99')}
                     </abbr>
                   </TableHead>
                   <TableHead className="text-right">{t('endpoints.slowest')}</TableHead>
@@ -229,6 +247,9 @@ export async function TracesView({
                         {number.format(e.count)}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">
+                        {perMinute(e.count)}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
                         {e.errors > 0 ? (
                           <span className="text-destructive">{number.format(e.errors)}</span>
                         ) : (
@@ -237,6 +258,7 @@ export async function TracesView({
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{duration(e.p50Ms)}</TableCell>
                       <TableCell className="text-right tabular-nums">{duration(e.p95Ms)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{duration(e.p99Ms)}</TableCell>
                       <TableCell className="text-right tabular-nums">{duration(e.maxMs)}</TableCell>
                       <TableCell className="text-right tabular-nums">
                         {duration(e.totalMs)}
@@ -250,6 +272,101 @@ export async function TracesView({
           {healthLine}
         </CardContent>
       </Card>
+
+      {data.calls.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2 className="flex items-center gap-1 font-display text-lg font-semibold">
+                {t('calls.title')}
+                <InfoTip label={t('calls.infoLabel')} title={t('calls.title')}>
+                  {t('calls.info')}
+                </InfoTip>
+              </h2>
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">{t('calls.hint', { period: words.in })}</p>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('calls.target')}</TableHead>
+                  <TableHead className="text-right">{t('calls.count')}</TableHead>
+                  <TableHead className="text-right">{t('endpoints.failed')}</TableHead>
+                  <TableHead className="text-right">
+                    <abbr title={t('endpoints.p50Long')} className="no-underline">
+                      {t('endpoints.p50')}
+                    </abbr>
+                  </TableHead>
+                  <TableHead className="text-right">
+                    <abbr title={t('endpoints.p95Long')} className="no-underline">
+                      {t('endpoints.p95')}
+                    </abbr>
+                  </TableHead>
+                  <TableHead className="text-right">
+                    <abbr title={t('endpoints.p99Long')} className="no-underline">
+                      {t('endpoints.p99')}
+                    </abbr>
+                  </TableHead>
+                  <TableHead className="text-right">{t('endpoints.slowest')}</TableHead>
+                  <TableHead className="text-right">{t('endpoints.total')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.calls.map((c) => (
+                  <TableRow key={`${c.service}|${c.target}`}>
+                    <TableCell className="max-w-[28rem]">
+                      <span className="flex min-w-0 flex-col">
+                        <span className="flex items-center gap-2">
+                          <span className="truncate font-mono text-xs">{c.target || '–'}</span>
+                          <Badge variant="secondary">{t(`calls.types.${c.type}`)}</Badge>
+                          {c.p95Ms >= SLOW_CALL_MS && (
+                            <Badge variant="outline" className="border-warn/50 text-warn">
+                              {t('calls.slow')}
+                            </Badge>
+                          )}
+                        </span>
+                        <span className="truncate text-xs text-muted-foreground">
+                          {[c.service || t('noService'), c.example !== c.target ? c.example : '']
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {number.format(c.count)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {c.errors > 0 ? (
+                        <span className="text-destructive">{number.format(c.errors)}</span>
+                      ) : (
+                        '0'
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{duration(c.p50Ms)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{duration(c.p95Ms)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{duration(c.p99Ms)}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {c.slowestTraceId ? (
+                        <Link
+                          href={traceHref(product.slug, c.slowestTraceId)}
+                          className="text-brand underline-offset-4 hover:underline"
+                          aria-label={t('calls.openSlowest', { target: c.target })}
+                        >
+                          {duration(c.maxMs)}
+                        </Link>
+                      ) : (
+                        duration(c.maxMs)
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{duration(c.totalMs)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
 
       <Card id="requests" className="scroll-mt-20">
         <CardHeader>

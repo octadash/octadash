@@ -2,7 +2,7 @@ import { NO_SOURCE, type QueuedSpan } from '@octadash/db'
 import type { IngestScope } from './keys'
 import { nanoTime } from './logs'
 import type { OtlpSpan } from './otlp-traces'
-import { redact, redactAttributes } from './redact'
+import { maskerFor, redact, redactAttributes } from './redact'
 
 /** Spans taken from one request; more are answered as rejected, so the SDK knows. */
 export const MAX_SPANS_PER_REQUEST = 10_000
@@ -42,6 +42,7 @@ export function toSpanRows(scope: IngestScope, spans: OtlpSpan[], received: Date
   const receivedNs = BigInt(received.getTime()) * 1_000_000n
   const futureNs = receivedNs + BigInt(MAX_FUTURE_MS) * 1_000_000n
   const rows: QueuedSpan[] = []
+  const own = maskerFor(scope.ingest_rules?.mask)
   for (const span of spans.slice(0, MAX_SPANS_PER_REQUEST)) {
     const traceId = validId(span.traceId, 32)
     const spanId = validId(span.spanId, 16)
@@ -58,10 +59,14 @@ export function toSpanRows(scope: IngestScope, spans: OtlpSpan[], received: Date
       dropped += cut.cut
       const out = redactAttributes(cut.values)
       masked += out.masked
-      return out.attributes
+      if (!own) return out.attributes
+      const more = own.attributes(out.attributes)
+      masked += more.masked
+      return more.attributes
     }
-    const name = redact(span.name.slice(0, 1000))
-    masked += name.masked
+    const named = redact(span.name.slice(0, 1000))
+    const name = own ? own.text(named.text) : { text: named.text, masked: 0 }
+    masked += named.masked + name.masked
     const status = redact(span.statusMessage.slice(0, MAX_VALUE_CHARS))
     masked += status.masked
     dropped +=

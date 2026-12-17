@@ -16,10 +16,14 @@ export interface MonitorInput {
   timeoutSeconds?: number
   /** TCP and UDP: what is sent (see the monitor table). */
   payload?: string | null
-  /** Sites, /health, TCP and UDP: text the answer must contain. */
+  /** Sites, /health, TCP and UDP: text the answer must contain. DNS: a record must contain it. */
   keyword?: string | null
   /** Sites and /health: the keyword must not be in the page. */
   keywordAbsent?: boolean
+  /** What to do when it goes down; null removes it, undefined keeps it. */
+  runbook?: string | null
+  /** Sites and /health: slower answers count as slow; null removes it, undefined keeps it. */
+  slowMs?: number | null
   /** Status pages: the parts the product uses ("Group › Name"); empty for the whole page. */
   statusParts?: string[]
   /** Heartbeats only: the token already shown to the owner before saving. */
@@ -41,6 +45,11 @@ export function cleanParts(parts: string[] | undefined): string[] {
 /** TCP and UDP monitors: their target is `tcp://host:port` and they may send a payload. */
 export function portKind(kind: MonitorKind): kind is 'tcp' | 'udp' {
   return kind === 'tcp' || kind === 'udp'
+}
+
+/** Kinds whose answer can be read for a keyword: a heartbeat and a ping have none. */
+export function readsAnswer(kind: MonitorKind): boolean {
+  return kind !== 'heartbeat' && kind !== 'ping'
 }
 
 /** The source id when it belongs to this product of this organization, else null. */
@@ -116,6 +125,8 @@ export async function createMonitor(db: Db, orgId: string, projectId: string, in
       'payload',
       'keyword',
       'keyword_absent',
+      'runbook',
+      'slow_ms',
       'status_parts',
     ])
     .expression((eb) =>
@@ -143,10 +154,10 @@ export async function createMonitor(db: Db, orgId: string, projectId: string, in
           eb.val(input.timeoutSeconds ?? 10).as('timeout_seconds'),
           eb.val(sourceId).as('source_id'),
           eb.val(portKind(input.kind) ? (input.payload ?? null) : null).as('payload'),
-          eb.val(heartbeat ? null : (input.keyword ?? null)).as('keyword'),
-          eb
-            .val(!heartbeat && !portKind(input.kind) && (input.keywordAbsent ?? false))
-            .as('keyword_absent'),
+          eb.val(readsAnswer(input.kind) ? (input.keyword ?? null) : null).as('keyword'),
+          eb.val(slowKind(input.kind) && (input.keywordAbsent ?? false)).as('keyword_absent'),
+          eb.val(input.runbook ?? null).as('runbook'),
+          eb.val(slowKind(input.kind) ? (input.slowMs ?? null) : null).as('slow_ms'),
           eb.val(input.kind === 'status' ? cleanParts(input.statusParts) : []).as('status_parts'),
         ])
         .where('org_id', '=', orgId)
@@ -186,18 +197,23 @@ export async function updateMonitor(
         : { payload: portKind(current.kind) ? input.payload : null }),
       ...(input.keyword === undefined
         ? {}
-        : { keyword: current.kind === 'heartbeat' ? null : input.keyword }),
+        : { keyword: readsAnswer(current.kind) ? input.keyword : null }),
       ...(input.keywordAbsent === undefined
         ? {}
         : {
-            keyword_absent:
-              current.kind !== 'heartbeat' && !portKind(current.kind) && input.keywordAbsent,
+            keyword_absent: slowKind(current.kind) && input.keywordAbsent,
           }),
       ...(input.statusParts === undefined
         ? {}
         : { status_parts: current.kind === 'status' ? cleanParts(input.statusParts) : [] }),
       ...(input.paused === undefined ? {} : { paused: input.paused }),
+      ...(input.runbook === undefined ? {} : { runbook: input.runbook }),
+      ...(input.slowMs === undefined
+        ? {}
+        : { slow_ms: slowKind(current.kind) ? input.slowMs : null }),
       ...(sourceId === undefined ? {} : { source_id: sourceId }),
+      // Another name or record type: its old answer says nothing about the new one.
+      ...(current.kind === 'dns' && input.url !== current.url ? { dns_answer: null } : {}),
       updated_at: new Date(),
     })
     .where('org_id', '=', orgId)
@@ -257,6 +273,8 @@ export function listActiveMonitors(db: Db) {
       'monitor.payload',
       'monitor.keyword',
       'monitor.keyword_absent',
+      'monitor.slow_ms',
+      'monitor.dns_answer',
       'monitor.status_parts',
       'monitor.status',
       'monitor.status_since',
@@ -312,4 +330,27 @@ export async function setMonitorStatus(
     }
     return true
   })
+}
+
+/**
+ * Keeps the answer a DNS monitor saw twice in a row, the one later answers are
+ * compared with. Null forgets it (the next answer becomes the new reference).
+ */
+export async function setDnsAnswer(db: Db, monitorId: string, records: string[] | null) {
+  await db
+    .updateTable('monitor')
+    .set({ dns_answer: records })
+    .where('id', '=', monitorId)
+    .where('kind', '=', 'dns')
+    .execute()
+}
+
+/** Only pages and /health answers have a response time worth a line. */
+export function slowKind(kind: string): boolean {
+  return kind === 'site' || kind === 'health'
+}
+
+/** A slow line in milliseconds: 100 ms to 60 s. */
+export function isSlowMs(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 100 && value <= 60_000
 }

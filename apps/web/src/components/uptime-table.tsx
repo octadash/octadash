@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from './ui/dropdown-menu'
 import { Input } from './ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table'
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
 
@@ -48,7 +49,19 @@ interface Cells {
   certWarn: boolean
 }
 
+/** Where a monitor's response time goes, for the popover on its number. */
+export interface StagesDetail {
+  /** "Where the 312 ms go, median of the period". */
+  title: string
+  /** "DNS", "12 ms". */
+  parts: { label: string; value: string }[]
+  /** Opens the popover, for screen readers: "Time per stage". */
+  open: string
+}
+
 export interface MonitorLine extends Cells {
+  /** Sites and /health with measured stages. */
+  stages?: StagesDetail
   id: string
   name: string
   /** After the name: "Health · api.pagebird.com", or just the host. */
@@ -276,7 +289,7 @@ export function UptimeTable({
                             <span className="text-xs text-muted-foreground">· {m.kind}</span>
                           )}
                         </TableCell>
-                        <Row cells={m} />
+                        <Row cells={m} stages={m.stages} />
                         <TableCell className="pr-3 text-right">
                           {m.editHref && (
                             <Menu label={`${labels.actions}: ${m.name}`}>
@@ -336,7 +349,7 @@ const ICON: Record<StateName, ReactNode> = {
 }
 
 /** The cells a product and a monitor share: now, bars and numbers. */
-function Row({ cells }: { cells: Cells }) {
+function Row({ cells, stages }: { cells: Cells; stages?: StagesDetail }) {
   return (
     <>
       <TableCell>
@@ -361,13 +374,43 @@ function Row({ cells }: { cells: Cells }) {
         <span className="sr-only">{cells.barsText}</span>
       </TableCell>
       <TableCell className="text-right tabular-nums">{cells.uptime}</TableCell>
-      <TableCell className="text-right tabular-nums">{cells.response}</TableCell>
+      <TableCell className="text-right tabular-nums">
+        {stages ? <StagesPopover response={cells.response} stages={stages} /> : cells.response}
+      </TableCell>
       <TableCell
         className={cn('text-right tabular-nums', cells.certWarn && 'font-medium text-warn')}
       >
         {cells.cert}
       </TableCell>
     </>
+  )
+}
+
+/** The response time, opening where it goes: DNS, connection, TLS, first byte. */
+function StagesPopover({ response, stages }: { response: string; stages: StagesDetail }) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="tabular-nums underline decoration-dotted underline-offset-4"
+          aria-label={`${response}, ${stages.open}`}
+        >
+          {response}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-64 p-3">
+        <p className="mb-2 text-sm font-medium">{stages.title}</p>
+        <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+          {stages.parts.map((part) => (
+            <Fragment key={part.label}>
+              <dt className="text-muted-foreground">{part.label}</dt>
+              <dd className="text-right tabular-nums">{part.value}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      </PopoverContent>
+    </Popover>
   )
 }
 

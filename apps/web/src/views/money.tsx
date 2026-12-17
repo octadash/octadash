@@ -63,6 +63,7 @@ export async function MoneyView({
     getTranslations('moneyArea'),
     getLocale(),
   ])
+  const tDepth = await getTranslations('moneyDepth')
   const money = (minor: number) => formatMoney(minor, data.currency, locale)
   const pct = (value: number | null, digits = 1) =>
     value === null
@@ -238,6 +239,9 @@ export async function MoneyView({
             href={(period) => moneyHref(path, state, { period })}
             timeZone={data.timeZone}
           />
+          <Button asChild variant="outline" size="sm">
+            <Link href={moneyHref(`${path}/depth`, state, {})}>{tDepth('open')}</Link>
+          </Button>
         </div>
       </div>
 

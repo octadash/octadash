@@ -1,7 +1,7 @@
 import { levelOf, levelOfSeverity, NO_SOURCE, type QueuedLog } from '@octadash/db'
 import type { IngestScope } from './keys'
 import type { OtlpLog } from './otlp'
-import { redact, redactAttributes } from './redact'
+import { maskerFor, redact, redactAttributes } from './redact'
 
 /** Log lines taken from one request; collectors batch up to about this many. */
 export const MAX_LOGS_PER_REQUEST = 10_000
@@ -42,11 +42,13 @@ export function nanoTime(ns: bigint): string {
 /**
  * OpenTelemetry records as rows for the `logs` stream: the level read from the
  * severity number or word, the service from the resource, and secrets and
- * personal data masked in the message and every attribute.
+ * personal data masked in the message and every attribute, with the source's
+ * own mask rules after the defaults.
  */
 export function toLogRows(scope: IngestScope, logs: OtlpLog[], received: Date): QueuedLog[] {
   const receivedNs = BigInt(received.getTime()) * 1_000_000n
   const futureNs = receivedNs + BigInt(MAX_FUTURE_MS) * 1_000_000n
+  const own = maskerFor(scope.ingest_rules?.mask)
   return logs.slice(0, MAX_LOGS_PER_REQUEST).map((log) => {
     let ns = log.timeUnixNano || log.observedTimeUnixNano || receivedNs
     if (ns > futureNs || ns < 0n) ns = receivedNs
@@ -55,9 +57,17 @@ export function toLogRows(scope: IngestScope, logs: OtlpLog[], received: Date): 
       levelOf(log.severityText) ??
       levelOf(log.attributes['log.level'] ?? log.attributes.level ?? '') ??
       'info'
-    const body = redact(log.body.slice(0, MAX_BODY_CHARS))
-    const attributes = redactAttributes(limited(log.attributes))
-    const resource = redactAttributes(limited(log.resource))
+    let body = redact(log.body.slice(0, MAX_BODY_CHARS))
+    let attributes = redactAttributes(limited(log.attributes))
+    let resource = redactAttributes(limited(log.resource))
+    if (own) {
+      const b = own.text(body.text)
+      const a = own.attributes(attributes.attributes)
+      const r = own.attributes(resource.attributes)
+      body = { text: b.text, masked: body.masked + b.masked }
+      attributes = { attributes: a.attributes, masked: attributes.masked + a.masked }
+      resource = { attributes: r.attributes, masked: resource.masked + r.masked }
+    }
     return {
       org_id: scope.org_id,
       project_id: scope.project_id,

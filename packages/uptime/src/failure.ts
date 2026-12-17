@@ -25,6 +25,11 @@ export type FailureKey =
   | 'providerCritical'
   | 'providerPart'
   | 'notStatusPage'
+  | 'noRecords'
+  | 'servfail'
+  | 'answerMissing'
+  | 'pingUnavailable'
+  | 'pingNotPermitted'
   | 'other'
 
 export interface Failure {
@@ -46,6 +51,11 @@ export function failureOf(code: string): Failure {
   if (code === 'still down when the maintenance ended') return { key: 'afterMaintenance' }
   if (code === 'no reply') return { key: 'noReply' }
   if (code === 'closed') return { key: 'closed' }
+  if (code === 'ENODATA') return { key: 'noRecords' }
+  if (code === 'ESERVFAIL' || code === 'EREFUSED') return { key: 'servfail', values: { code } }
+  if (code === 'answer missing') return { key: 'answerMissing' }
+  if (code === 'ping unavailable') return { key: 'pingUnavailable' }
+  if (code === 'not permitted') return { key: 'pingNotPermitted' }
   if (code === 'EHOSTUNREACH' || code === 'ENETUNREACH') return { key: 'unreachable' }
   if (code === 'provider major') return { key: 'providerMajor' }
   if (code === 'provider critical') return { key: 'providerCritical' }

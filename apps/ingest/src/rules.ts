@@ -1,4 +1,10 @@
-import { type DropRule, type IngestRules, type RuleKind, ruleMatches } from '@octadash/db'
+import {
+  type DropRule,
+  type IngestRules,
+  patternId,
+  type RuleKind,
+  ruleMatches,
+} from '@octadash/db'
 
 /**
  * A source's sampling and drop rules, applied after the items are read and
@@ -47,7 +53,12 @@ export function applyRules<T extends object>(
   let sampled = 0
   for (const item of rows) {
     const row = item as Record<string, unknown>
-    if (drop.length && dropped(drop, (field) => String(row[field] ?? ''))) {
+    // A line's pattern is worked out only when a rule asks for it.
+    const value = (field: string) =>
+      kind === 'logs' && field === 'pattern'
+        ? patternId(String(row.body ?? ''))
+        : String(row[field] ?? '')
+    if (drop.length && dropped(drop, value)) {
       droppedCount++
       continue
     }

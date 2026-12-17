@@ -17,6 +17,8 @@ name, a type and an address:
 | API or `/health` | GETs the endpoint and expects a 2xx answer that is not an HTML page.          |
 | Heartbeat   | Waits for your job (a cron, a backup, a worker) to call Octadash. Silence is an outage. |
 | TCP or UDP port | Connects to a TCP port, or sends a UDP message and waits for the answer. |
+| DNS record  | Asks a name for its records and tells you when they change. |
+| Ping        | Sends ICMP echoes to a server. A reply is enough. |
 
 Checks run every 30 seconds up to once a day. After a failure the next check
 comes about 20 seconds later, and a site or health monitor is down after 3
@@ -47,6 +49,22 @@ A site or `/health` monitor can also read the answer: **Must contain** a text
 answers 200 with "Maintenance" is down). Octadash reads the first 64 KB of the
 answer.
 
+### Time per stage and slow
+
+Each check of a site or `/health` monitor times where the answer's time goes,
+redirects added up: the **DNS lookup**, the **connection**, the **TLS
+handshake** and the **wait for the first byte** after the request was sent.
+Every check opens a new connection, so the numbers are what a first visitor
+pays. On the board, the response time of a monitor opens the median of each
+stage over the period: a slow DNS, a far server and a slow app look different.
+
+A monitor is marked **Slow** when its last hour is much slower than usual (at
+least 2 seconds and twice its median). To decide what slow means, set **Slow
+above** in its form (300 ms to 10 seconds; the [MCP](/use/mcp) and the API take
+any value from 100 ms to 60 s). With a line, the board uses it, and answers
+over it several checks in a row raise **Monitor slow**, a signal by default. It
+ends at the first answer under the line, and quietly when the monitor goes down.
+
 ## TCP and UDP ports
 
 For what is not a web address: a SIP server, a LiveKit or TURN port, a
@@ -64,6 +82,52 @@ database, a mail server. Give a host (a domain or an IP address) and a port.
 Line breaks in the message go out as CRLF, as text protocols expect. The
 monitor shows the time to the answer and, when it fails, the start of what the
 server answered. Private addresses are refused, as for sites.
+
+## DNS records
+
+To know a name still resolves, and to whom: give a name (`pagebird.com`,
+`mail.pagebird.com`) and a record type, **A**, **AAAA**, **CNAME**, **MX**,
+**NS** or **TXT**. Each check asks the name servers the Octadash server uses,
+with no cache of its own.
+
+- The monitor is down when the name does not exist, has no record of that type
+  or the name server fails. With **Must contain**, it is also down when no
+  record has that text: the IP your site should point to, your mail server, the
+  start of an SPF or verification TXT record.
+- When the records change, and the new ones come back on two checks in a row
+  (one stale answer says nothing), a **DNS answer changed** notice goes out
+  with the old and the new records. A change nobody made is how a hijacked
+  domain or a wrong edit at the registrar shows first. The board shows the
+  records the name answers now.
+
+A name that rotates its addresses on every answer (some load balancers do) is
+better checked with **Must contain** and the notice off. DNS monitors run from
+the Octadash server only, not from [check locations](/self-hosting/check-locations).
+
+## Ping
+
+For a server with no page or open port to check: a VPN, a router, the machine
+under a database. Give a host name or an IP address. Each check sends three
+pings 200 ms apart; the monitor is up when one comes back, and its response
+time is their average round trip. Private addresses are refused, as for sites.
+Some networks drop pings while the server is fine, so a site or port monitor
+tells more when there is one. Ping monitors run from the Octadash server only.
+
+## When a monitor goes down
+
+Right after a site, `/health`, port or ping monitor goes down, Octadash looks
+around from its own server and keeps what it saw on the emergency:
+
+- **What Octadash checked**: where the name points, the certificate, what the
+  server answered, and whether addresses that always answer do from here.
+- **Route from this server**: a ping to the address the check reached and a
+  traceroute to it, one router per hop. A server that still answers ping points
+  to the app; a route that stops before the server points to the network or a
+  firewall on the way. The emergency names the last router that answered.
+
+The route is gathered in the background (it can take half a minute), so the
+alert never waits for it. When many monitors fall at once, the first few get a
+route. A screenshot of the page is not taken yet.
 
 ## Heartbeats
 
@@ -198,6 +262,7 @@ whole organization or, under **Product settings**, for one product:
 | Rule                 | Raised when                                                                     | Seed            |
 | -------------------- | ------------------------------------------------------------------------------- | --------------- |
 | Monitor down         | a site, health or port monitor is down for some minutes                         | 2 minutes       |
+| Monitor slow         | a signal: a site or health monitor answered over its slow line some checks in a row | 5 checks |
 | Heartbeat missed     | a job did not call in time, or called `/fail`                                   | no extra wait   |
 | Provider outage      | a signal: a [provider](#providers) reports a partial or major outage            | signal          |
 | Certificate expiring | the certificate expires in some days or fewer                                   | 7 days          |
@@ -221,6 +286,7 @@ whole organization or, under **Product settings**, for one product:
 | Export failing | a signal: a [continuous export](/use/continuous-export#when-a-delivery-fails) destination could not deliver, or sending its past data failed, for some minutes | 30 minutes |
 | Products stopped together | a signal: several products that send events in most hours stopped at the same time, each for some minutes or three of its usual gaps ([data quality](/use/data-quality#products-stopped-together)) | 2 products, 30 minutes |
 | Log alert            | a saved Logs search with Alert on matched a line                                | ends after 15 minutes quiet |
+| Logs out of normal   | a signal: [log lines](/send-data/logs#logs-out-of-normal) in 15 minutes reach some times the normal for that hour, or error lines take a share several times the usual, with minimums | 5 times; 1,000 lines; errors 10% and 50 lines |
 | Event alert          | an [event alert](/send-data/product-usage#event-alerts) crossed its limit (each alert says emergency or signal) | your alerts     |
 | Metric alert         | a [metric alert](/send-data/logs#metric-alerts) crossed its limit (each alert says emergency or signal) | your alerts     |
 | Payments failing     | a share of the charges in 15 minutes failed, with a minimum                    | 20%, 10 charges |
@@ -231,6 +297,7 @@ whole organization or, under **Product settings**, for one product:
 | Free tier            | a signal: a [free tier](/send-data/costs#prices-and-free-tiers) reached its warn percent this period, or ran out | each price's percent |
 | Budget               | a signal: where the month lands reached the warning percent of a product's [budget](/use/costs), or passed it; read every hour | each budget's percent |
 | New issue            | an error is seen for the first time (a notice, off by default)                 | off             |
+| DNS answer changed   | a [DNS monitor](#dns-records)'s records changed and stayed changed for two checks (a notice) | on              |
 | Security, one per severity | the daily [security checks](/use/security#alerts) found a new problem of that severity, or one came back | critical: emergency; high and medium: signal; low: off |
 | Site hidden from search | a signal: the daily [SEO checks](/use/seo#alerts) found a site meant to be found shut to search engines (robots.txt failing or closed, `noindex`) | signal |
 | Visits from search fell | a signal: visits from search in the last 7 days fell some percent under the usual week, with a minimum ([SEO](/use/seo#visits-from-search)) | 40% under, 50 a week |
@@ -239,6 +306,9 @@ Each emergency ends on its own when the cause goes away: the site answers, the
 job calls again, the errors fall back under. During a planned
 [maintenance window](/use/maintenance) no emergency opens for what it covers,
 and a [status page](/use/status-pages) tells customers about it.
+
+A [runbook](/use/incidents#runbooks) per rule or per monitor tells whoever
+takes an emergency what to do first.
 
 For a team, [On call](/use/on-call) adds schedules and escalation policies: who
 is called when an emergency opens, and who next if nobody takes it. [Incidents](/use/incidents) shows how fast each one

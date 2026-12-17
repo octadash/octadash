@@ -1,5 +1,10 @@
 import type { ProductUptimeHistory } from '@octadash/db'
-import { describeTarget, parsePortTarget } from '@octadash/uptime/target'
+import {
+  describeTarget,
+  parseDnsTarget,
+  parsePingTarget,
+  parsePortTarget,
+} from '@octadash/uptime/target'
 import {
   FileChartColumnIcon,
   PlusIcon,
@@ -23,6 +28,7 @@ import {
 import {
   type MonitorLine,
   type ProductLine,
+  type StagesDetail,
   type StateCell,
   UptimeTable,
 } from '@/components/uptime-table'
@@ -177,6 +183,32 @@ export async function UptimeBoardView({
     }
   }
   const ms = (value: number | null) => (value === null ? '–' : `${number.format(value)} ms`)
+  const stagesOf = (
+    stages: {
+      dnsMs: number | null
+      connectMs: number | null
+      tlsMs: number | null
+      firstByteMs: number | null
+    },
+    medianMs: number,
+  ): StagesDetail | undefined => {
+    const parts = (
+      [
+        ['dns', stages.dnsMs],
+        ['connect', stages.connectMs],
+        ['tls', stages.tlsMs],
+        ['firstByte', stages.firstByteMs],
+      ] as const
+    )
+      .filter(([, value]) => value !== null)
+      .map(([key, value]) => ({ label: tu(`stages.${key}`), value: ms(value) }))
+    if (parts.length === 0) return undefined
+    return {
+      title: tu('stages.title', { time: ms(medianMs) }),
+      parts,
+      open: tu('stages.open'),
+    }
+  }
   /** A heartbeat's median run, from its `/start` to its ping: "42 s", "3 min". */
   const run = (value: number | null) => {
     if (value === null) return '–'
@@ -192,6 +224,8 @@ export async function UptimeBoardView({
     tcp: t('kind.tcp'),
     udp: t('kind.udp'),
     status: t('kind.status'),
+    dns: t('kind.dns'),
+    ping: t('kind.ping'),
   }
 
   const sortByState = (a: { state: MonitorState }, b: { state: MonitorState }) =>
@@ -222,6 +256,7 @@ export async function UptimeBoardView({
           kindLabel[m.monitor.kind],
           m.monitor.url,
           sourceLabel(m.monitor.source_id),
+          m.monitor.dns_answer,
         ),
         paused: m.monitor.paused,
         editHref: manager ? `/p/${p.project.slug}/uptime/${m.monitor.id}/edit` : null,
@@ -238,6 +273,10 @@ export async function UptimeBoardView({
             : m.state.state === 'down'
               ? '–'
               : ms(m.stats?.medianMs ?? null),
+        stages:
+          m.monitor.kind === 'heartbeat' || m.state.state === 'down' || m.stats?.medianMs == null
+            ? undefined
+            : stagesOf(m.stats.stages, m.stats.medianMs),
         cert: m.monitor.kind === 'heartbeat' ? '' : certText(m.stats?.certDays ?? null),
         certWarn: (m.stats?.certDays ?? Number.POSITIVE_INFINITY) <= CERT_WARN_DAYS,
       }))
@@ -663,9 +702,20 @@ function Tile({
  * a heartbeat, which has none), so two monitors of one product never look the
  * same, and the source it is linked to: "docs.example.com · source Docs".
  */
-function monitorDetail(kind: string, url: string | null, source: string | null): string {
+function monitorDetail(
+  kind: string,
+  url: string | null,
+  source: string | null,
+  answer: string[] | null = null,
+): string {
   let where = kind
-  if (parsePortTarget(url)) {
+  if (parseDnsTarget(url)) {
+    // "pagebird.com (MX) → 10 mx.pagebird.com": the records it answers now.
+    const records = (answer ?? []).slice(0, 2).join(', ')
+    where = describeTarget(url)
+    if (records)
+      where += ` → ${records.length > 60 ? `${records.slice(0, 59)}…` : records}${(answer?.length ?? 0) > 2 ? ' …' : ''}`
+  } else if (parsePortTarget(url) || parsePingTarget(url)) {
     where = describeTarget(url)
   } else if (url) {
     try {

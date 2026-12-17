@@ -7,16 +7,19 @@ import {
   healthCheckCount,
   type LogBucket,
   type LogLine,
+  type LogPattern,
   type LogProblem,
   type LogSearch,
   listLogSearches,
   listOrgSources,
   listProjects,
   logHistogram,
+  logPatterns,
   logProblems,
   logRetention,
   parseLogQuery,
   productsIn,
+  requestIdOf,
   searchLogs,
 } from '@octadash/db'
 import { histogramStep, LOG_PAGE, type LogsState } from '@/lib/logs'
@@ -33,6 +36,14 @@ export interface ShownLine extends LogLine {
   source: string
   /** Errors in the same trace, with the issue to open. */
   error: { count: number; href: string } | null
+  /** The request or correlation id an attribute carries, or ''. */
+  requestId: string
+}
+
+/** A pattern as Logs › Patterns shows it: with its products and the sources it can be left out of. */
+export interface ShownPattern extends LogPattern {
+  products: { name: string; slug: string }[]
+  sources: { id: string; name: string }[]
 }
 
 export interface LogsData {
@@ -45,6 +56,8 @@ export interface LogsData {
   levels: { error: number; warn: number; info: number }
   /** The errors and warnings that repeat the most, grouped by message. */
   problems: (LogProblem & { product: { name: string; slug: string } })[]
+  /** Every line of the search grouped by pattern, when the person asked for them; null otherwise. */
+  patterns: ShownPattern[] | null
   /** Seconds per bar. */
   step: number
   total: number
@@ -128,6 +141,7 @@ export async function loadLines(
       ...line,
       product: { name: product?.name ?? '', slug: product?.slug ?? '' },
       source: sourceName.get(line.sourceId) ?? '',
+      requestId: requestIdOf(line.attributes, line.resource),
       error:
         error && errorProduct
           ? { count: error.count, href: `/p/${errorProduct.slug}/errors/${error.issueId}` }
@@ -180,7 +194,7 @@ export async function loadLogs(
     slugs,
   )
   const whole = Math.max(1, Math.ceil((period.to.getTime() - period.from.getTime()) / 1000))
-  const [lines, histogram, seen, retention, hiddenHealthChecks, problems, byLevel] =
+  const [lines, histogram, seen, retention, hiddenHealthChecks, problems, byLevel, patterns] =
     await Promise.all([
       safe(
         () =>
@@ -220,6 +234,9 @@ export async function loadLogs(
         : safe(() => healthCheckCount(clickhouse, { ...scope, hideHealthChecks: false }, query), 0),
       safe(() => logProblems(clickhouse, scope, query), [] as LogProblem[]),
       safe(() => logHistogram(clickhouse, scope, anyLevel, whole), [] as LogBucket[]),
+      state.patterns
+        ? safe(() => logPatterns(clickhouse, scope, query, 30), [] as LogPattern[])
+        : null,
     ])
   const days = [...retention.values()]
   const sendingIds = new Set(
@@ -235,6 +252,18 @@ export async function loadLogs(
       (n, b) => ({ error: n.error + b.error, warn: n.warn + b.warn, info: n.info + b.info }),
       { error: 0, warn: 0, info: 0 },
     ),
+    patterns:
+      patterns?.map((p) => ({
+        ...p,
+        products: p.projectIds.flatMap((id) => {
+          const found = allProjects.find((x) => x.id === id)
+          return found ? [{ name: found.name, slug: found.slug }] : []
+        }),
+        sources: p.sourceIds.flatMap((id) => {
+          const found = sources.find((s) => s.id === id)
+          return found ? [{ id: found.id, name: found.name }] : []
+        }),
+      })) ?? null,
     problems: problems.map((p) => {
       const found = allProjects.find((x) => x.id === p.projectId)
       return { ...p, product: { name: found?.name ?? '', slug: found?.slug ?? '' } }

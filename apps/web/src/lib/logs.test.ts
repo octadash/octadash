@@ -8,6 +8,7 @@ import {
   queryValue,
   readableBytes,
   searchablePhrase,
+  withTerm,
 } from './logs'
 import { LOG_TABS, logSnippet, logTabOf } from './logs-setup'
 
@@ -19,6 +20,7 @@ describe('logs state', () => {
       live: true,
       source: null,
       health: false,
+      patterns: false,
     })
     expect(parseLogsState({ period: '7d', q: ' level:error ', live: '0' })).toEqual({
       period: { id: '7d' },
@@ -26,6 +28,7 @@ describe('logs state', () => {
       live: false,
       source: null,
       health: false,
+      patterns: false,
     })
     expect(parseLogsState({ health: '1' }).health).toBe(true)
     expect(parseLogsState({ period: 'year' }).period).toEqual({ id: '24h' })
@@ -38,6 +41,16 @@ describe('logs state', () => {
       '/all/logs?period=7d&q=service%3Aapi',
     )
     expect(logsHref('/all/logs', state, { health: true })).toBe('/all/logs?health=1')
+    expect(parseLogsState({ view: 'patterns' }).patterns).toBe(true)
+    expect(logsHref('/all/logs', state, { patterns: true })).toBe('/all/logs?view=patterns')
+  })
+
+  it('adds a term to the search once', () => {
+    expect(withTerm('', '-pattern:abc')).toBe('-pattern:abc')
+    expect(withTerm(' level:error  "time out" ', '-pattern:abc')).toBe(
+      'level:error "time out" -pattern:abc',
+    )
+    expect(withTerm('-pattern:abc', '-pattern:abc')).toBe('-pattern:abc')
   })
 
   it('reads a line without terminal colors', () => {

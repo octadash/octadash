@@ -98,6 +98,14 @@ export interface WebhookResult {
   facts?: Record<string, unknown>
 }
 
+/** What the account holds at the gateway now, per currency, in minor units. */
+export interface GatewayBalance {
+  /** Money that can be paid out now. */
+  available: { currency: string; amount: number }[]
+  /** Paid by the customer but not yet available: card charges waiting to be credited. */
+  incoming: { currency: string; amount: number; count?: number }[]
+}
+
 export interface MoneyConfig {
   /** The read-only key. */
   key: string
@@ -155,6 +163,11 @@ export interface MoneyGateway {
    * payment of its apps, new plans included.
    */
   apps?(config: MoneyConfig, ctx: IntegrationContext): Promise<GatewayProduct[]>
+  /**
+   * The account's balance now: available and on its way. Only gateways whose
+   * read-only key can see it (Stripe's Balance read, Asaas's finance read).
+   */
+  balance?(config: MoneyConfig, ctx: IntegrationContext): Promise<GatewayBalance>
   /** Payments created since `since`, a page at a time. */
   payments(
     config: MoneyConfig,

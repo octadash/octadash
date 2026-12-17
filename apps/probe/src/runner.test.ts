@@ -25,6 +25,7 @@ function answer(up: boolean): CheckResult {
     up,
     status: up ? 200 : 503,
     durationMs: 90,
+    stages: { dnsMs: 4, connectMs: 20, tlsMs: 30, firstByteMs: 60 },
     error: up ? null : 'HTTP 503',
     ip: '203.0.113.7',
     finalUrl: null,

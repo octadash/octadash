@@ -43,6 +43,7 @@ const RULE_AREA: Record<
   | 'costs'
 > = {
   monitor_down: 'uptime',
+  monitor_slow: 'uptime',
   heartbeat_missed: 'uptime',
   provider_down: 'uptime',
   cert_expiring: 'uptime',
@@ -69,9 +70,11 @@ const RULE_AREA: Record<
   free_tier: 'costs',
   cost_budget: 'costs',
   new_issue: 'errors',
+  dns_changed: 'uptime',
   signups_dropped: 'usage',
   pageviews_dropped: 'traffic',
   people_inactive: 'usage',
+  log_volume: 'logs',
   nps_dropped: 'usage',
   email_problems: 'email',
   email_dkim: 'email',
@@ -164,6 +167,7 @@ export async function RulesList({
                     key === 'drop' ||
                     key === 'rise' ||
                     key === 'fall' ||
+                    key === 'errorShare' ||
                     key === 'traffic' ||
                     key === 'hit' ||
                     key === 'organic' ||
@@ -213,6 +217,7 @@ export async function RulesList({
       before: { label: t('params.before'), unit: t('params.beforeUnit') },
       errors: { label: t('params.errors'), unit: t('params.errorsUnit') },
       watch: { label: t('params.watch'), unit: t('params.watchUnit') },
+      checks: { label: t('params.checks'), unit: t('params.checksUnit') },
       rise: { label: t('params.rise'), unit: t('params.riseUnit') },
       people: { label: t('params.people'), unit: t('params.peopleUnit') },
       points: { label: t('params.points'), unit: t('params.pointsUnit') },
@@ -222,6 +227,9 @@ export async function RulesList({
       restarts: { label: t('params.restarts'), unit: t('params.restartsUnit') },
       hours: { label: t('params.hours'), unit: t('params.hoursUnit') },
       full: { label: t('params.full'), unit: t('params.fullUnit') },
+      lines: { label: t('params.lines'), unit: t('params.linesUnit') },
+      errorShare: { label: t('params.errorShare'), unit: t('params.errorShareUnit') },
+      errorLines: { label: t('params.errorLines'), unit: t('params.errorLinesUnit') },
       fall: { label: t('params.fall'), unit: t('params.fallUnit') },
       expect: { label: t('params.expect'), unit: t('params.expectUnit') },
       after: { label: t('params.after'), unit: t('params.afterUnit') },
