@@ -7,6 +7,7 @@ import {
 } from '@octadash/db'
 import { calendarFeed } from '@/lib/calendar'
 import { services } from '@/server/context'
+import { mustTurnOnTwoStep } from '@/server/two-step'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -35,6 +36,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   const { db } = services()
   const feed = await findCalendarFeed(db, token.replace(/\.ics$/, ''))
   if (!feed) return new Response('Not found', { status: 404 })
+  // Like tokens, the link stops while the organization requires two-step
+  // sign-in and this person has not turned it on.
+  if (await mustTurnOnTwoStep(feed.orgId, feed.userId)) {
+    return new Response('Not found', { status: 404 })
+  }
   const lang = new URL(request.url).searchParams.get('lang') === 'pt-BR' ? 'pt-BR' : 'en'
   const w = WORDS[lang]
   const now = new Date()

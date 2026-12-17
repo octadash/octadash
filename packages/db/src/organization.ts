@@ -1,6 +1,7 @@
 import { sql } from 'kysely'
 import { AREAS } from './areas'
 import type { Db } from './client'
+import { scimConnectionId } from './scim-tokens'
 
 export interface OrganizationSettings {
   /** ISO 4217: "BRL". */
@@ -275,8 +276,28 @@ export async function deleteOrganizationData(db: Db, orgId: string) {
       'audit_event',
       'person_notification',
       'export_destination',
+      'member_access',
+      'invitation_access',
+      'scim_token',
     ] as const) {
       await tx.deleteFrom(table).where('org_id', '=', orgId).execute()
+    }
+    // What the company directory sent by SCIM (Better Auth's tables, when present).
+    for (const table of [
+      'auth_scim_projection_grant',
+      'auth_scim_group_member',
+      'auth_scim_group',
+      'auth_scim_user',
+      'auth_scim_identity_tombstone',
+      'auth_scim_connection_binding',
+    ]) {
+      const found = await sql<{
+        name: string | null
+      }>`select to_regclass(${table})::text as name`.execute(tx)
+      if (!found.rows[0]?.name) continue
+      await sql`delete from ${sql.table(table)} where "connectionId" = ${scimConnectionId(orgId)}`.execute(
+        tx,
+      )
     }
   })
 }

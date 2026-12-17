@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto'
 import { createDb } from '@octadash/db'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { attemptKey } from './attempts'
 import { migrateAll } from './migrate'
 import { createAuth, socialFromEnv, socialProviders } from './options'
 
@@ -131,9 +132,30 @@ describe.skipIf(!url)('two-step sign-in (needs DATABASE_URL)', () => {
       }),
     ).rejects.toThrow()
 
+    // Five wrong codes for the person lock the step, the right code too,
+    // even from a new sign-in.
+    const tries = async (code: string) => {
+      const next = await auth.api.signInEmail({ body: { email, password }, returnHeaders: true })
+      return auth.api
+        .verifyTOTP({ body: { code }, headers: new Headers({ cookie: cookiesOf(next.headers) }) })
+        .then(() => 'ok')
+        .catch((error: { statusCode?: number }) => error.statusCode)
+    }
+    const userId = (await pool.query('select id from auth_user where email = $1', [email])).rows[0]
+      .id as string
+    const unlock = () =>
+      pool.query('delete from auth_attempt where key = $1', [attemptKey('code', userId)])
+    // The wrong backup code above already counted once.
+    await unlock()
+    for (let i = 0; i < 4; i++) expect(await tries('000000')).toBe(401)
+    expect(await tries('000000')).toBe(429)
+    expect(await tries(appCode(enabled.totpURI))).toBe(429)
+    await unlock()
+    expect(await tries(appCode(enabled.totpURI))).toBe('ok')
+
     // Off with the password: the password alone signs in again.
     await auth.api.disableTwoFactor({ body: { password }, headers: new Headers({ cookie }) })
     const after = await auth.api.signInEmail({ body: { email, password } })
     expect('twoFactorRedirect' in after).toBe(false)
-  }, 30_000)
+  }, 60_000)
 })

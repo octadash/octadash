@@ -16,8 +16,8 @@ type Search = Promise<Record<string, string | string[] | undefined>>
 
 /** TV mode on a signed-in screen: the settings come in the address. */
 export default async function TvPage({ searchParams }: { searchParams: Search }) {
-  const { org, access } = await requireOrg()
+  const { org, access, areas } = await requireOrg()
   const settings = parseTvSettings(await searchParams)
-  const data = await loadTv(org.id, settings, new Date(), access)
+  const data = await loadTv(org.id, settings, new Date(), access, areas)
   return <TvScreen data={data} settings={settings} liveUrl="/api/live" />
 }

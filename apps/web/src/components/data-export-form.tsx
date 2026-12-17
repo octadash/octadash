@@ -18,9 +18,12 @@ type Kind = ExportKindName
  */
 export function DataExportForm({
   products,
+  kinds = EXPORT_KIND_NAMES,
   initial,
 }: {
   products: { slug: string; name: string }[]
+  /** The kinds this person's areas open (all of them for most people). */
+  kinds?: readonly Kind[]
   initial: { kind: Kind; product: string; from: string; to: string; format: 'csv' | 'ndjson' }
 }) {
   const t = useTranslations('dataExport')
@@ -48,7 +51,7 @@ export function DataExportForm({
             onChange={(e) => setKind(e.target.value as Kind)}
             aria-describedby={`${id}-kind-help`}
           >
-            {EXPORT_KIND_NAMES.map((k) => (
+            {kinds.map((k) => (
               <NativeSelectOption key={k} value={k}>
                 {t(`kinds.${k}`)}
               </NativeSelectOption>

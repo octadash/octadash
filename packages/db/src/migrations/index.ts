@@ -96,6 +96,9 @@ import * as m0094 from './0094_backup_target'
 import * as m0095 from './0095_runbooks'
 import * as m0096 from './0096_monitor_slow'
 import * as m0097 from './0097_monitor_dns_ping'
+import * as m0099 from './0099_auth_attempts'
+import * as m0100 from './0100_member_areas'
+import * as m0101 from './0101_scim_tokens'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -199,4 +202,7 @@ export const migrations: Record<string, Migration> = {
   '0095_runbooks': m0095,
   '0096_monitor_slow': m0096,
   '0097_monitor_dns_ping': m0097,
+  '0099_auth_attempts': m0099,
+  '0100_member_areas': m0100,
+  '0101_scim_tokens': m0101,
 }

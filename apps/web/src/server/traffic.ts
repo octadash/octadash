@@ -129,6 +129,8 @@ export async function loadTraffic(
   choice: PeriodChoice,
   filters: TrafficFilter[],
   now = new Date(),
+  /** False for someone limited away from Money: no revenue per visitor. */
+  withMoney = true,
 ): Promise<TrafficData> {
   const { db, clickhouse } = services()
   const [settings, allProjects, allSources, areas, incidents, moneyLinks, allGoals, imports] =
@@ -175,7 +177,7 @@ export async function loadTraffic(
   const empty: TrafficSummary = { pageviews: 0, visitors: 0, bots: 0 }
   const still = { visits: 0, bounces: 0, timedViews: 0, viewMs: 0 }
   // Revenue per visitor, as the Overview picks the products that use Money.
-  const moneyIds = projects
+  const moneyIds = (withMoney ? projects : [])
     .map((p) => p.id)
     .filter(
       (id) =>

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { services } from './context'
 import { panelUrl, type Tool } from './mcp-shared'
 import { canManage } from './session'
-import { loadSso, verifySso } from './sso'
+import { loadSso, loadSsoGroups, verifySso } from './sso'
 
 /**
  * Single sign-on through the MCP and the API: its state, the DNS record that
@@ -32,11 +32,14 @@ export const SSO_TOOLS: Tool[] = [
     needs: [['settings', 'read']],
     title: 'Single sign-on',
     description:
-      "The organization's single sign-on (OpenID Connect or SAML 2.0): whether it is set up and on, the protocol, the identity provider (OpenID: issuer and client ID, never the secret; SAML: the provider's entity ID, its sign-in address and when its signing certificate ends), the email domains it speaks for, the role new people get, what to give the provider (OpenID: the callback address; SAML: the ACS address, Octadash's entity ID and metadata address), and the DNS TXT record that proves the domains. Nobody signs in through it until every domain has the record; verify_sso_domains checks it. Setting it up, changing it or turning it off is done by an owner or admin in the panel (panel_page sso).",
+      "The organization's single sign-on (OpenID Connect or SAML 2.0): whether it is set up and on, the protocol, the identity provider (OpenID: issuer and client ID, never the secret; SAML: the provider's entity ID, its sign-in address and when its signing certificate ends), the email domains it speaks for, the role new people get, what to give the provider (OpenID: the callback address; SAML: the ACS address, Octadash's entity ID and metadata address), the DNS TXT record that proves the domains, the groups from the provider (the claim or attribute read at sign-in, whether a listed group is required, and what each group gives: role, products and areas), and SCIM (its address, and whether the directory has a token, when made and last used; never the token). Nobody signs in through it until every domain has the record; verify_sso_domains checks it. Setting it up, changing it or turning it off, the group rules and the SCIM token are done by an owner or admin in the panel (panel_page sso): they decide who gets an account and what they see.",
     input: z.object({}),
     async run(_, { orgId, userId }) {
       const org = await orgFor(orgId, userId)
-      const { provider, callbackUrl, saml } = await loadSso(org)
+      const [{ provider, callbackUrl, saml }, { groups, scim, scimUrl }] = await Promise.all([
+        loadSso(org),
+        loadSsoGroups(org.id),
+      ])
       const give = {
         callback_url: callbackUrl,
         saml: { acs_url: saml.acsUrl, entity_id: saml.entityId, metadata_url: saml.metadataUrl },
@@ -60,6 +63,29 @@ export const SSO_TOOLS: Tool[] = [
         dns_record: provider.verified
           ? null
           : { type: 'TXT', names: provider.record.names, value: provider.record.value },
+        groups: {
+          claim: groups.claim || null,
+          required: groups.required,
+          rules: groups.rules.map((r) => ({
+            group: r.group,
+            role: r.role,
+            products:
+              r.access === null || r.access.allProducts
+                ? 'all'
+                : { product_ids: r.access.projectIds, group_ids: r.access.groupIds },
+            areas: r.access?.areas ?? 'all',
+          })),
+        },
+        scim: {
+          url: scimUrl,
+          token: scim
+            ? {
+                ends_with: scim.hint,
+                created_at: scim.createdAt.toISOString(),
+                last_used_at: scim.lastUsedAt?.toISOString() ?? null,
+              }
+            : null,
+        },
         page: page(),
       }
     },

@@ -1,4 +1,4 @@
-import type { TrafficDimension, TrafficFilter } from '@octadash/db'
+import { opensArea, type TrafficDimension, type TrafficFilter } from '@octadash/db'
 import { ArrowRightIcon, DiamondIcon, FilterIcon, XIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils'
 import { loadAreaSetup } from '@/server/area-setup'
 import { noteMarks } from '@/server/chart-notes'
 import { deployMarks } from '@/server/deploys'
+import { requireOrg } from '@/server/session'
 import { loadTraffic, TRAFFIC_CARDS } from '@/server/traffic'
 import { AreaProducts, AreaProductsPage } from './area-start'
 import { TrafficStartView } from './area-start-views'
@@ -56,8 +57,9 @@ export async function TrafficView({
   group?: string
   product?: { id?: string; name: string; slug: string }
 }) {
+  const { areas } = await requireOrg()
   const [data, t, locale] = await Promise.all([
-    loadTraffic(orgId, projectIds, choice, filters),
+    loadTraffic(orgId, projectIds, choice, filters, new Date(), opensArea(areas, 'money')),
     getTranslations('traffic'),
     getLocale(),
   ])

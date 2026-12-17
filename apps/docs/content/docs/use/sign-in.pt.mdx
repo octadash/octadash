@@ -74,7 +74,9 @@ Geral › Login em duas etapas**. O card diz quem ainda entra só com senha.
   Google ou GitHub (essas contas têm a própria segunda etapa).
 - **Até ativar um deles**, a pessoa vê só uma página que mostra como, com as
   passkeys e o app autenticador dela, e os apps de IA e tokens da API dela
-  param de responder. Nada mais do painel abre.
+  param de responder. O mesmo vale para os botões no chat ("Estou cuidando" e
+  "Resolvido") e para o link do calendário de plantão, e ela não vincula conta
+  de chat nem muda os próprios canais e avisos. Nada mais do painel abre.
 - **O dono vem primeiro**: a chave não liga enquanto o login do próprio dono
   não cumpre a regra, para ninguém ficar trancado do lado de fora.
 - **A lista de Membros** mostra como cada pessoa entra, na coluna **Duas
@@ -107,3 +109,28 @@ Um provedor com só um dos dois valores fica desligado.
 Organizações cujas pessoas usam um provedor de identidade da empresa (Okta,
 Microsoft Entra ID, Google Workspace, Keycloak) podem entrar com ele: a tela de
 login passa a mostrar **Continuar com SSO**. Veja [Login único (SSO)](/pt/use/sso).
+
+## Tentativas erradas
+
+Cinco senhas erradas para um e-mail em 15 minutos travam o login com senha
+desse e-mail por 15 minutos, até com a senha certa. Cinco códigos de duas
+etapas errados (do app ou reserva) para uma pessoa fazem o mesmo com a etapa do
+código. A trava vale em todas as cópias do painel, e um login que dá certo zera
+a contagem. Passkeys, Google, GitHub e login único continuam funcionando durante
+a trava: nada ali dá para adivinhar.
+
+## Sessões
+
+**Configurações** > **Perfil** > **Sessões** lista cada navegador e aparelho
+conectado à sua conta: navegador, sistema, endereço, quando entrou e quando foi
+usado pela última vez. **Sair** encerra um; **Sair de todos os outros** encerra
+todos menos o que você está usando. Trocar a senha também encerra os outros.
+Cada encerramento fica no [registro de auditoria](/pt/use/team#registro-de-auditoria).
+
+## Cabeçalhos de segurança
+
+Toda página do painel e destes docs diz, nos cabeçalhos da resposta: nunca me
+mostre dentro de um frame de outro site, não adivinhe o tipo de arquivo, mande
+só a origem para outros sites, continue usando HTTPS por um ano
+(`Strict-Transport-Security`, que o navegador só respeita em HTTPS), e sem
+câmera, microfone, localização ou pagamento.

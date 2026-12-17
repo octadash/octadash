@@ -1,11 +1,12 @@
 ---
 title: Membros e papéis
-description: Convide pessoas, dê um papel a cada uma e escolha quais produtos um membro ou um leitor vê.
+description: Convide pessoas, dê um papel a cada uma e escolha quais produtos e áreas um membro ou um leitor vê.
 ---
 
 Todo mundo que abre uma organização é membro dela com um papel. Donos e
-admins veem todos os produtos. Membro e leitor também veem todos, a não ser
-que um dono ou admin escolha só alguns produtos ou grupos para eles.
+admins veem todos os produtos e todas as áreas. Membro e leitor também veem
+tudo, a não ser que um dono ou admin escolha só alguns produtos ou grupos, só
+algumas áreas (por exemplo só Erros e Disponibilidade), ou as duas coisas.
 
 ## Papéis
 
@@ -25,7 +26,9 @@ tokens da API, então membro e leitor entram no Octadash só pelo painel.
 1. Em **Configurações › Membros**, aperte **Convidar**.
 2. Digite o e-mail e escolha o papel.
 3. Para membro ou leitor, escolha **Todos os produtos, inclusive os novos** ou
-   **Só estes**, e marque os produtos e grupos que a pessoa vê.
+   **Só estes**, e marque os produtos e grupos que a pessoa vê. Logo abaixo,
+   escolha **Todas as áreas** ou **Só estas áreas** e marque as áreas que ela
+   abre.
 4. Aperte **Enviar convite**. Com um canal de e-mail, o link sai por e-mail;
    sem ele, copie em **Convites pendentes** e envie você mesmo.
 
@@ -34,10 +37,10 @@ antes de ela entrar, então não existe um momento em que ela vê mais.
 
 ## Escolher o que alguém vê
 
-Em **Configurações › Membros**, a coluna **Produtos** diz o que cada pessoa vê.
-Para mudar, abra o menu da linha, aperte **Escolher produtos** e escolha
-**Todos os produtos, inclusive os novos** ou **Só estes** com os produtos e
-grupos.
+Em **Configurações › Membros**, a coluna **Acesso** diz o que cada pessoa vê:
+os produtos (ou **Todos os produtos**) e, depois de um ponto, as áreas quando
+ela abre só algumas. Para mudar, abra o menu da linha, aperte **Escolher o que
+vê** e escolha os produtos e as áreas.
 
 - **Um grupo conta com os produtos que ele tiver no momento.** Ponha um produto
   no grupo e todo mundo limitado àquele grupo passa a ver na hora.
@@ -50,9 +53,39 @@ grupos.
 - **As configurações da organização** (canais, regras de alerta, integrações,
   grupos, uso e limites) não aparecem para quem tem limite: elas valem para
   todos os produtos. A pessoa continua vendo Membros, Exportar dados (dos
-  produtos dela) e o próprio perfil.
+  produtos dela) e o próprio perfil. Em Membros, a coluna Acesso mostra só
+  os nomes dos produtos dela; o resto aparece como "Outros produtos".
 - **Donos e admins sempre veem todos os produtos.** Virar admin tira o limite;
   voltar a membro traz o limite de volta.
+
+## Limitar por área
+
+As áreas são Disponibilidade, Segurança, SEO, Tráfego, Uso, Erros, Dinheiro,
+Custos e Logs. Quem abre só algumas delas:
+
+- vê só essas no menu; qualquer outra área responde "não encontrado", em todo
+  produto, grupo e em **Todos**;
+- vê, na Visão geral, na página do produto e no modo TV, só os números e
+  gráficos dessas áreas (os gráficos salvos também: gráfico de evento é de Uso,
+  gráfico de log é de Logs);
+- vê **Resultado** só com Dinheiro e Custos juntos, porque ele é feito dos dois;
+- vê a **receita por visitante** em Tráfego só se também tiver Dinheiro;
+- baixa em **Exportar dados** só os tipos de dado dessas áreas;
+- continua vendo **Qualidade dos dados** (sobre o que as fontes mandam, não
+  sobre os números de alguma área);
+- continua vendo **Incidentes** e a faixa de emergências dos produtos dela, e
+  continua recebendo as emergências desses produtos: uma emergência importa
+  venha de que área vier. O resumo diário pessoal, que mistura todas as áreas,
+  não vai para ela.
+
+Um limite só por área mantém todos os produtos, inclusive os novos.
+
+## Pelo provedor de identidade da empresa
+
+Com o [login único](/pt/use/sso), os grupos que as pessoas têm no provedor de
+identidade podem definir o papel, os produtos e as áreas a cada login, e o SCIM
+deixa o diretório da empresa adicionar e tirar pessoas sozinho. Veja
+[Grupos do provedor](/pt/use/sso#grupos-do-provedor) e [SCIM](/pt/use/sso#scim).
 
 ## Login em duas etapas
 
@@ -64,7 +97,8 @@ celular; veja [Entrar no painel](/pt/use/sign-in#exigir-de-todo-mundo).
 ## Pelos apps de IA e pela API
 
 A ferramenta `organization` lista cada membro com o papel, o que ele vê
-(`every product`, ou os slugs dos grupos e produtos a que está limitado) e como
-entra, e diz se o login em duas etapas é exigido.
+(`every product`, ou os slugs dos grupos e produtos a que está limitado, ou
+`all`, e as áreas que abre, ou `all`) e como entra, e diz se o login em duas
+etapas é exigido.
 Convidar, mudar o papel e escolher produtos se faz no painel (`panel_page` com
 `members` dá o link).

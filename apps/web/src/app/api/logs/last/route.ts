@@ -7,7 +7,7 @@ export const runtime = 'nodejs'
 
 /** The newest line of one source: step 3 of Set up Logs asks until one arrives. */
 export async function GET(request: Request) {
-  const signed = await signedInOrg()
+  const signed = await signedInOrg('logs')
   if (signed instanceof Response) return signed
   const { org, access } = signed
   const id = new URL(request.url).searchParams.get('source') ?? ''

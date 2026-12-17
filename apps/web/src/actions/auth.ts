@@ -11,7 +11,7 @@ import type { FormState } from '@/components/action-form'
 import { isAppCode } from '@/lib/two-factor'
 import { services } from '@/server/context'
 import { safeNext } from '@/server/safe-next'
-import { errorMessage } from './errors'
+import { errorMessage, isTooManyAttempts } from './errors'
 
 const setupSchema = z.object({
   name: z.string().trim().min(1),
@@ -63,8 +63,8 @@ export async function signInAction(_: FormState, formData: FormData): Promise<Fo
     // Two-step sign-in on: no session yet, only a short-lived cookie that the
     // code from the app (or a backup code) turns into one.
     needsCode = 'twoFactorRedirect' in result && result.twoFactorRedirect === true
-  } catch {
-    return { error: t('invalidCredentials') }
+  } catch (error) {
+    return { error: isTooManyAttempts(error) ? t('tooManyAttempts') : t('invalidCredentials') }
   }
   redirect(needsCode ? `/sign-in/code?next=${encodeURIComponent(next)}` : next)
 }
@@ -90,6 +90,7 @@ export async function verifySignInCodeAction(_: FormState, formData: FormData): 
     if (isAppCode(code)) await auth.api.verifyTOTP({ body, headers: await headers() })
     else await auth.api.verifyBackupCode({ body, headers: await headers() })
   } catch (error) {
+    if (isTooManyAttempts(error)) return { error: t('tooManyAttempts') }
     // The sign-in step expired (10 minutes) or was used: start again.
     const message = errorMessage(error, '')
     if (/cookie|expired/i.test(message)) return { error: t('codeStepExpired') }

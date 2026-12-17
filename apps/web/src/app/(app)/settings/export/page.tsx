@@ -10,6 +10,7 @@ import { StatusDot } from '@/components/status-dot'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { EXPORT_KIND_NAMES } from '@/lib/export-kinds'
+import { exportOpens } from '@/server/api-http'
 import { services } from '@/server/context'
 import { backfillState, destinationState, destinationTarget } from '@/server/export-destinations'
 import { canManage, requireOrg } from '@/server/session'
@@ -30,7 +31,7 @@ export default async function DataExportPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>
 }) {
-  const [{ org, access }, t, td, tk, format, query] = await Promise.all([
+  const [{ org, access, areas }, t, td, tk, format, query] = await Promise.all([
     requireOrg(),
     getTranslations('dataExport'),
     getTranslations('exportDestinations'),
@@ -48,9 +49,10 @@ export default async function DataExportPage({
   const slugOf = (id: string) => products.find((p) => p.id === id)?.slug
   const now = new Date()
   const isDay = (v: string | undefined) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined)
-  const kind = (EXPORT_KIND_NAMES as readonly string[]).includes(query.kind ?? '')
+  const kinds = EXPORT_KIND_NAMES.filter((k) => exportOpens(areas, k))
+  const kind = (kinds as readonly string[]).includes(query.kind ?? '')
     ? (query.kind as (typeof EXPORT_KIND_NAMES)[number])
-    : 'events'
+    : (kinds[0] ?? 'events')
   const product = products.some((p) => p.slug === query.product) ? (query.product ?? '') : ''
 
   return (
@@ -59,6 +61,7 @@ export default async function DataExportPage({
       <SettingsCard title={t('downloadTitle')}>
         <DataExportForm
           products={products.map((p) => ({ slug: p.slug, name: p.name }))}
+          kinds={kinds}
           initial={{
             kind,
             product,

@@ -2798,6 +2798,38 @@ product, named by the app with `$customer`.
 - The script grows from about 5.4 KB to 8.2 KB (2.2 to 3.2 KB gzipped); the
   size test now allows 9 KB.
 
+## Hardening (2026-12-16)
+
+- **Attempt lock in Postgres** (`auth_attempt`), not Better Auth's rate limit:
+  the panel signs in through server actions (`auth.api`), which skip Better
+  Auth's per-IP limit, and its default store is per process. Better Auth hooks
+  run for both paths. Counted per email (password) and per person (two-step
+  code), never per IP: an IP behind a proxy can be faked or shared. 5 failures
+  in 15 minutes lock 15 minutes; keys are SHA-256 hashes. The cost is that
+  anyone can lock an email's password for 15 minutes; passkeys, Google, GitHub
+  and SSO still work.
+- **Sessions** come from Better Auth (`listSessions`, `revokeSession`,
+  `revokeOtherSessions`); the page gets ids, never tokens, and the action
+  looks the token up on the server. Each sign-out is audited as
+  `sign_out_sessions`.
+- **Headers**: frame-ancestors none, base-uri self, object-src none, nosniff,
+  strict-origin-when-cross-origin, HSTS one year without includeSubDomains (the
+  panel's host may share a parent with sites that are not HTTPS), and a
+  Permissions-Policy without camera, microphone, location or payment. No
+  script-src yet: Next.js inlines scripts, and a nonce per page would make
+  every page dynamic.
+- **Audit**: the only findings came from dev tools (`shadcn` CLI pulling old
+  `cross-spawn` and `minimatch`); updated in the lockfile.
+- **Logs**: pino redacts a list of secret field names at the top and one level
+  down, plus `headers.authorization` and `headers.cookie`.
+- **Review of the night's merges** (16/12, every PR since 00h São Paulo):
+  a limited member's Members page carried every product's name in the page
+  data; it now holds only theirs, the rest reads "Other products", and only
+  managers get the choices. Required two-step sign-in now also stops chat
+  buttons, chat linking, the on-call calendar link and changes to one's own
+  channels and alerts, like tokens. Opening an incident and proving a domain
+  from the panel are audited, as from the MCP server.
+
 ## Saved charts (2026-12-16)
 
 Block C's chart builder, kept to Octadash's own data.
@@ -2922,6 +2954,37 @@ Block C's chart builder, kept to Octadash's own data.
   their own evidence. Each hypothesis gets an optional "may fix it" (a step a
   person takes), empty when the evidence does not point to one; answers saved
   before read as no fix. It still never acts.
+
+## Access by area, groups from the identity provider, SCIM (2026-12-16)
+
+Front 46 of block B.
+
+- **Areas** are Uptime, Security, SEO, Traffic, Usage, Errors, Money, Costs
+  and Logs (Data quality stays open, like Incidents), on the same `member_access` row as the products (`areas`, null for
+  every area; `all_products` for a limit by area alone). Result opens only
+  with Money and Costs; Incidents and the emergency strip stay for everyone
+  who sees the product, and emergencies of their products still reach them,
+  because an emergency matters whatever area raised it. The personal daily
+  summary is not sent to someone limited by area (it mixes every area).
+  Hidden areas answer 404, their numbers and charts leave the Overview,
+  product page and TV, and their kinds leave the data export.
+- **Groups from the identity provider** are rules on the provider
+  (`groupsClaim`, `groupsRequired`, `groupRules` on `auth_sso_provider`):
+  a group gives a role (never owner) and products and areas. Several groups
+  add up (highest role, union of products and areas), since one person has one
+  limit. Applied on every SSO sign-in when a claim is set, replacing a role or
+  limit chosen by hand; owners are never changed. Optional "a listed group is
+  required" refuses the sign-in (`sso_not_in_group`).
+- **SCIM** uses Better Auth's official SCIM plugin (its tables renamed
+  `auth_scim_*`) for the protocol, with Octadash deciding the effect: one
+  token per organization (`scim_token`, a SHA-256 digest, shown once), only
+  addresses at the proven SSO domains, people linked by email, role and limit
+  from the same group rules, and "turned off" or deleted means leaving the
+  organization (sessions end when it was their only one). Owners are never
+  touched. Turning SSO off stops the token. Changing rules reconciles SCIM
+  people at once; SSO people on their next sign-in.
+- **Panel only**: the group rules and the SCIM token decide who gets an
+  account and what they see, so the MCP and the API only read them (`sso`).
 
 ## Bounce rate, exit pages, time on page and revenue per visitor (2026-12-16)
 

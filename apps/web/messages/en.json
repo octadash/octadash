@@ -79,7 +79,7 @@
   },
   "members": {
     "title": "Members",
-    "intro": "People who can open {org}. Owners and admins see every product; a member or a viewer sees every product unless you choose only some.",
+    "intro": "People who can open {org}. Owners and admins see every product and every area; a member or a viewer sees everything unless you choose only some products or areas.",
     "name": "Name",
     "invite": "Invite",
     "inviteTitle": "Invite to {org}",
@@ -128,10 +128,13 @@
     "countOther": "# members",
     "roleViewer": "Viewer",
     "access": {
-      "column": "Products",
-      "edit": "Choose products",
+      "areasLegend": "Areas they open",
+      "areasAll": "Every area",
+      "areasSome": "Only these areas",
+      "column": "Access",
+      "edit": "Choose what they see",
       "title": "What {name} sees",
-      "intro": "Owners and admins always see every product. A person limited here sees only these products, in every area, the emergency strip, TV mode and the export. A group counts with the products it has at the time.",
+      "intro": "Owners and admins always see every product and every area. A person limited here sees only these products, in every area they open, the emergency strip, TV mode and the export. A group counts with the products it has at the time. Emergencies of their products reach them whatever the areas.",
       "legend": "Products they see",
       "all": "Every product, new ones too",
       "some": "Only these",
@@ -141,7 +144,8 @@
       "groupCountOther": "# products",
       "none": "No products or groups yet. Create a product first.",
       "everyProduct": "All products",
-      "nothing": "No product (the ones chosen were deleted)"
+      "nothing": "No product (the ones chosen were deleted)",
+      "others": "Other products"
     },
     "twoStepColumn": "Two-step",
     "twoStepOff": "Off",
@@ -178,10 +182,13 @@
     "invalidCode": "That code didn’t work. Check the app and try again, or use a backup code.",
     "codeStepExpired": "This sign-in took too long. Sign in again with your email and password.",
     "pickProducts": "Tick at least one product or group, or choose every product.",
+    "pickAreas": "Tick at least one area, or choose every area.",
     "accessEveryProduct": "Owners and admins always see every product.",
     "viewerOnlyReads": "You can only read here. Ask an admin to make you a member.",
     "twoStepYouFirst": "Turn on two-step sign-in for yourself first (Settings › Profile), so requiring it doesn’t lock you out.",
     "twoStepOtherOrgs": "This person is also in an organization you don’t own, so their sign-in can’t be reset from here.",
+    "tooManyAttempts": "Too many failed attempts. Wait 15 minutes and try again, or sign in with a passkey, Google, GitHub or single sign-on.",
+    "ssoGroupTaken": "That group is already listed.",
     "runbookLong": "The runbook has up to 4,000 characters.",
     "invalidDnsName": "Enter a domain name, like pagebird.com, and a record type.",
     "invalidHost": "Enter a host name or an IP address."
@@ -620,7 +627,7 @@
     },
     "profilePage": {
       "title": "Profile",
-      "intro": "Your name, your email, your password, passkeys and two-step sign-in. Only you see this.",
+      "intro": "Your name, your email, your password, passkeys, two-step sign-in, chat accounts and where you are signed in. Only you see this.",
       "aboutTitle": "You",
       "name": "Your name",
       "nameHint": "Shown to the other members, in invitations and on who is on an emergency.",
@@ -690,7 +697,28 @@
       "chatsInfo": "The Slack, Discord and Telegram people linked to you. When one of them presses “I’m on it” or “Resolved” under an emergency, Octadash does it as you. A link is made the first time you press a button there. Unlink one you no longer use.",
       "chatsEmpty": "None yet. Press “I’m on it” under an emergency in Slack, Discord or Telegram to link one.",
       "unlink": "Unlink",
-      "unlinkLabel": "Unlink {chat} {name}"
+      "unlinkLabel": "Unlink {chat} {name}",
+      "sessions": {
+        "title": "Sessions",
+        "infoLabel": "About sessions",
+        "info": "Every browser or device signed in to your account. Sign out the ones you no longer use or do not recognize; changing your password also signs out the others.",
+        "browserOn": "{browser} on {os}",
+        "unknownDevice": "Unknown device",
+        "thisDevice": "This device",
+        "signedIn": "signed in {date}",
+        "lastSeen": "used {ago}",
+        "onlyThis": "You are signed in only here.",
+        "signOut": "Sign out",
+        "signOutLabel": "Sign out {name}",
+        "signOutTitle": "Sign out {name}?",
+        "signOutText": "That browser goes back to the sign-in page the next time it opens Octadash.",
+        "signOutOthers": "Sign out everywhere else",
+        "signOutOthersTitle": "{count, plural, one {Sign out the other session?} other {Sign out the # other sessions?}}",
+        "signOutOthersText": "Every other browser and device goes back to the sign-in page. You stay signed in here.",
+        "notThis": "To sign out here, use Sign out in the menu.",
+        "gone": "That session already ended.",
+        "cancel": "Cancel"
+      }
     },
     "organizationsPage": {
       "title": "Organizations",
@@ -4495,98 +4523,6 @@
         "charge": "Charge",
         "amount": "Amount"
       }
-    }
-  },
-  "moneyDepth": {
-    "title": "Money in depth",
-    "intro": "How healthy the revenue of every product is: what customers keep paying, what each payment method costs and how each month of new customers holds up.",
-    "introOne": "How healthy {product}'s revenue is: what customers keep paying, what each payment method costs and how each month of new customers holds up.",
-    "introGroup": "How healthy the revenue of {group} is: what customers keep paying, what each payment method costs and how each month of new customers holds up.",
-    "currency": "Amounts in {currency}, each converted at its day's rate.",
-    "back": "Back to Money",
-    "open": "In depth",
-    "incomplete": "Some numbers could not be read right now. What is shown may be missing a part; try again in a minute.",
-    "unconverted": "Payments in {currencies} have no exchange rate yet and are left out of these numbers.",
-    "infoLabel": "What {what} means",
-    "retention": {
-      "title": "Retention and value per customer",
-      "nrr": "NRR",
-      "nrrInfo": "Net revenue retention: of the MRR paid by the customers who were paying when the period began, how much they pay at its end, upgrades included. Above 100% means the customers you had grew more than those who left or downgraded took away. New customers are not counted.",
-      "grr": "GRR",
-      "grrInfo": "Gross revenue retention: the same as NRR without upgrades, so it never passes 100%. It shows only what was lost to cancellations and downgrades.",
-      "arpu": "ARPU",
-      "arpuInfo": "Average revenue per paying customer: MRR at the end of the period divided by the customers paying then.",
-      "churn": "Churn per month",
-      "churnInfo": "Customers who stopped paying in the period, of those paying when it began, scaled to 30 days so periods of any length compare.",
-      "ltv": "LTV",
-      "ltvInfo": "Lifetime value: what a customer pays over their whole life with you, estimated as ARPU divided by the monthly churn. It is an estimate: with few customers or a short period it moves a lot.",
-      "empty": "No MRR when the period began, so there is nothing to retain yet. These numbers appear once subscriptions were paying at the start of a period.",
-      "noChurn": "No customer stopped paying in the period, so LTV cannot be estimated yet."
-    },
-    "recovery": {
-      "title": "Failed charges recovered",
-      "info": "Subscriptions whose charge failed in the period, counted once however many times the gateway retried, and what became of them: paid by a later charge within 30 days (a retry, a new card, a late boleto), still open (failed less than 30 days ago) or lost. Octadash never charges or writes to your customers; this only shows how the gateway's retries are doing.",
-      "failing": "Subscriptions with a failed charge",
-      "recovered": "Recovered",
-      "open": "Still open",
-      "lost": "Lost after 30 days",
-      "rate": "Recovered of those decided",
-      "median": "Typical time to recover",
-      "days": "{n} days",
-      "empty": "No subscription charge failed in the period."
-    },
-    "balance": {
-      "title": "Balance at the gateways",
-      "info": "What each payment account holds now, read live from the gateway: available to pay out, and paid but still on its way (card charges waiting to be credited). An account serving several products has one balance for all of them. Stripe and Asaas say it; Paddle and RevenueCat do not.",
-      "available": "Available",
-      "incoming": "On its way",
-      "incomingCount": "{count, plural, one {On its way (# charge)} other {On its way (# charges)}}",
-      "unread": "The gateway did not answer, or the key cannot read the balance. For Stripe, give the key Read on Balance.",
-      "none": "No account here can show its balance. Stripe and Asaas can; Paddle and RevenueCat do not say it."
-    },
-    "methods": {
-      "title": "Fees per payment method",
-      "info": "What was paid with each method in the period and the fee the gateway kept. The fee share is over the charges whose fee the gateway reported (Stripe, Asaas and Paddle per charge, RevenueCat the store's commission); a charge without it is left out of the share and noted under its method.",
-      "method": "Method",
-      "charges": "Charges",
-      "paid": "Paid",
-      "fees": "Fees",
-      "share": "Fee share",
-      "noFee": "{count, plural, one {# charge without a fee reported} other {# charges without a fee reported}}",
-      "empty": "No paid charges in the period.",
-      "unknown": "Not reported",
-      "card": "Card",
-      "pix": "Pix",
-      "boleto": "Boleto",
-      "paypal": "PayPal",
-      "apple_pay": "Apple Pay",
-      "google_pay": "Google Pay",
-      "link": "Link",
-      "app_store": "App Store",
-      "play_store": "Google Play",
-      "amazon": "Amazon Appstore",
-      "promotional": "Promotional"
-    },
-    "concentration": {
-      "title": "Revenue concentration",
-      "info": "How much of the period's revenue, less refunds, depends on a few customers. When one customer makes a big share, losing them would hurt. Payments without a customer (a guest checkout) are left out.",
-      "customers": "Customers who paid",
-      "total": "Their revenue, less refunds",
-      "top1": "From the biggest customer",
-      "top10": "From the 10 biggest",
-      "half": "Half the revenue comes from",
-      "halfValue": "{count, plural, one {# customer} other {# customers}} ({share})",
-      "empty": "No customer paid in the period."
-    },
-    "cohorts": {
-      "title": "Revenue by month of first payment",
-      "info": "Each row is the customers who paid for the first time in that month. First month is what they paid then; each column after is what the same customers paid one, two, three months later, as a share of the first month. Less refunds, in the last 12 months, whatever the period above; every month converted at today's rate, so an exchange move never reads as customers paying more or less.",
-      "caption": "Revenue of each month's new customers in the months after, as a share of their first month",
-      "cohort": "First payment",
-      "customers": "Customers",
-      "first": "First month",
-      "month": "Month {n}",
-      "empty": "No customer paid for the first time in the last 12 months."
     }
   },
   "moneySetup": {
@@ -9298,7 +9234,8 @@
       "button": "The sign-in page shows Continue with SSO. They type their work email and go to the identity provider.",
       "new": "Someone at your domains who signs in for the first time gets an account and joins this organization as {role}.",
       "existing": "Someone who already has an account with the same email reaches that account, with the role they already have.",
-      "secondStep": "The identity provider asks for the password and its own second step. Octadash's two-step code applies to the password sign-in."
+      "secondStep": "The identity provider asks for the password and its own second step. Octadash's two-step code applies to the password sign-in.",
+      "groups": "With groups listed above, the role and what someone sees follow their groups at the provider, on each sign-in."
     },
     "offTitle": "Turn off",
     "off": "Turn off single sign-on",
@@ -9330,7 +9267,8 @@
         "generic": "The identity provider didn't sign you in. Try again, or sign in another way.",
         "sso_email_outside_domain": "The identity provider answered with an email outside the domains of single sign-on.",
         "sso_account_unconfirmed": "An account with this email exists but was never confirmed, so single sign-on can't reach it. Sign in with its password.",
-        "signup_disabled": "This identity provider can't create new accounts."
+        "signup_disabled": "This identity provider can't create new accounts.",
+        "sso_not_in_group": "Your identity provider says you're in none of the groups this organization lets in. Ask an admin to add one of your groups."
       }
     },
     "protocol": "Protocol",
@@ -9357,7 +9295,59 @@
     "certificate": "Signing certificate",
     "certificateUntil": "Valid until {date}",
     "certificateUnknown": "Validity not shown in the metadata",
-    "certificateSoon": "Ends soon. When the provider has a new certificate, save again with the new metadata, or nobody signs in after that date."
+    "certificateSoon": "Ends soon. When the provider has a new certificate, save again with the new metadata, or nobody signs in after that date.",
+    "groups": {
+      "title": "Groups from the provider",
+      "infoLabel": "About groups from the provider",
+      "info": "Most identity providers keep people in groups, such as Support or Engineering. List a group here and say what it gives: a role and, for members and viewers, the products and areas they see. Someone in several listed groups gets the sum of them. The groups come with each sign-in (from the claim or attribute named below) and from SCIM, if the directory sends them.",
+      "intro": "Each sign-in through the provider sets the person's role and what they see from their groups. Changes made here reach people the next time they sign in; people added by SCIM change at once. Owners are never changed.",
+      "claim": "Claim or attribute with the groups",
+      "claimHint": "Usually groups. Leave empty to read groups only from SCIM.",
+      "claimInfoLabel": "About the groups claim",
+      "claimInfo": "The name under which the provider sends the person's groups: a claim in the ID token or user info (OpenID Connect) or an attribute in the answer (SAML). Okta, Keycloak and Google send groups when told to; Microsoft Entra sends group ids, so list the ids here as groups.",
+      "notRead": "Not read at sign-in",
+      "required": "A listed group is required",
+      "requiredYes": "Yes: people in no listed group can't sign in through the provider",
+      "requiredNo": "No: people in no listed group get the default role",
+      "requiredLabel": "Only people in a listed group can sign in",
+      "requiredHint": "Someone whose groups are not listed here is stopped at the provider's way back. Without it, they come in with the default role and see everything.",
+      "empty": "No groups listed. Everyone who signs in through the provider gets the default role and sees every product.",
+      "add": "Add group",
+      "edit": "Edit",
+      "remove": "Remove",
+      "removeTitle": "Stop reading {group}?",
+      "removeBody": "Its people get the default role, or what their other groups give, the next time they sign in.",
+      "settings": "Groups settings",
+      "settingsTitle": "Groups settings",
+      "settingsIntro": "Where the groups come from, and whether someone must be in one of them.",
+      "ruleTitle": "What a group gives",
+      "ruleIntro": "Type the group as the provider sends it. Names are compared without case.",
+      "group": "Group",
+      "groupHint": "The group's name, or its id when the provider sends ids.",
+      "adminSeesAll": "Admins see every product and every area."
+    },
+    "scim": {
+      "title": "SCIM",
+      "infoLabel": "About SCIM",
+      "info": "SCIM lets the company's directory (Okta, Microsoft Entra, Google Workspace, JumpCloud and others) create people here when they join, change their groups, and take them out when they leave, without anyone opening this page. It adds only addresses at the domains proven above. Someone the directory turns off or deletes leaves the organization and their sessions end; owners are never touched.",
+      "intro": "Give the directory this address and the token. It then adds and removes people of your domains on its own.",
+      "url": "SCIM address (base URL)",
+      "token": "Token",
+      "tokenState": "Token ending in {hint}, made on {created}.",
+      "lastUsed": "Last used {date}.",
+      "neverUsed": "Not used yet.",
+      "none": "No token yet: the directory can't reach this organization.",
+      "needsSso": "SCIM needs single sign-on with the domains proven, because it adds people of those domains.",
+      "create": "Create token",
+      "newToken": "New token",
+      "dialogIntro": "The directory sends this token in the Authorization header (Bearer). Copy it now: it is shown only once.",
+      "replaces": "The current token stops working as soon as the new one is made. Put the new one in the directory right away.",
+      "once": "Copy the token now. It won't be shown again.",
+      "done": "Done",
+      "stop": "Stop token",
+      "stopTitle": "Stop the SCIM token?",
+      "stopBody": "The directory can't add or remove anyone until you make a new token. People already here stay."
+    }
   },
   "ai": {
     "title": "AI",
@@ -9457,6 +9447,7 @@
     }
   },
   "chatButtons": {
+    "twoStep": "Your organization requires two-step sign-in. Turn it on in the panel, then press again.",
     "take": "I’m on it",
     "resolve": "Resolved",
     "open": "Open in Octadash",
@@ -9472,6 +9463,7 @@
     "notYours": "Those emergencies are of products you don’t see in Octadash."
   },
   "chatLink": {
+    "twoStep": "Turn on two-step sign-in first: your organization requires it. Then open the link again.",
     "pageTitle": "Link your chat account",
     "problemTitle": "This link no longer works",
     "expired": "Links from a chat work for 30 minutes. Press the button in the chat again to get a new one.",
@@ -9715,149 +9707,6 @@
       "save": "Save"
     }
   },
-  "sales": {
-    "title": "Sales",
-    "back": "Product usage",
-    "infoLabel": "About Sales",
-    "info": "Read from the standard ecommerce events your store already sends (Segment and PostHog names such as Order Completed, GA4 names such as purchase, Shopify's checkout_completed). Each order counts once, by its order id, even when the browser and the server both send it. Amounts are exact and never added across currencies. A visit is a person's day, as on Traffic.",
-    "intro": "Orders, revenue and where visits stop in {product}, over the last {days} days.",
-    "period": "Period",
-    "lastDays": "Last {days} days",
-    "none": "None yet",
-    "steps": {
-      "view": "Viewed a product",
-      "cart": "Added to the cart",
-      "checkout": "Started the checkout",
-      "purchase": "Bought"
-    },
-    "empty": {
-      "title": "No sales events yet",
-      "body": "This page fills in when the store sends the standard ecommerce events, from the browser or the server, with the order id, the total, the currency and the items. Names from Segment, PostHog, GA4 and Shopify all work:",
-      "events": {
-        "view": "Product Viewed · view_item",
-        "cart": "Product Added · add_to_cart",
-        "checkout": "Checkout Started · begin_checkout",
-        "purchase": "Order Completed · purchase · checkout_completed"
-      },
-      "docs": "How to send them"
-    },
-    "revenue": {
-      "title": "Revenue",
-      "infoLabel": "About Revenue",
-      "info": "The sum of the orders in the period, per currency: the order's total, else its revenue or value, else the sum of its items. Refunds are shown apart, not subtracted.",
-      "refunds": "{count, plural, one {# refund} other {# refunds}}: {amount}",
-      "noCurrency": "Some orders came without a currency: send currency with each order."
-    },
-    "orders": {
-      "title": "Orders",
-      "infoLabel": "About Orders",
-      "info": "Orders in the period, each counted once by its order id."
-    },
-    "average": {
-      "title": "Average order",
-      "infoLabel": "About Average order",
-      "info": "Revenue divided by orders, per currency."
-    },
-    "repeat": {
-      "title": "Repeat buyers",
-      "infoLabel": "About Repeat buyers",
-      "info": "Buyers of the period who bought more than once in it, or had bought in the year before it.",
-      "of": "{repeat} of {buyers} buyers"
-    },
-    "funnel": {
-      "title": "Where visits stop",
-      "infoLabel": "About Where visits stop",
-      "info": "Each visit (a person's day) is counted at every step it reached, whatever the order. Abandoned carts added something and never started the checkout; abandoned checkouts started it and did not buy.",
-      "visits": "{visits, plural, one {# visit} other {# visits}} with a page view or a store event",
-      "shareOf": "Share of visits: {step}",
-      "abandonedCarts": "Abandoned carts ({share} of the carts)",
-      "abandonedCheckouts": "Abandoned checkouts ({share} of the checkouts)"
-    },
-    "byChannel": "Conversion by channel",
-    "byChannelCaption": "Visits and purchases of {product} by channel",
-    "byDevice": "Conversion by device",
-    "byDeviceCaption": "Visits and purchases of {product} by device",
-    "channel": "Channel",
-    "device": "Device",
-    "visits": "Visits",
-    "bought": "Bought",
-    "conversion": "Conversion",
-    "unknown": "Unknown",
-    "noVisits": "No page views in the period.",
-    "products": {
-      "title": "What sells",
-      "infoLabel": "About What sells",
-      "info": "The items of the orders (products or items, by product_id, item_id or sku), and the visits that viewed each. Conversion is orders over visits that viewed it.",
-      "none": "No items in the orders of the period. Send products (or items) with each order to see what sells.",
-      "caption": "Products of {product}: views, orders, units and revenue",
-      "product": "Product",
-      "views": "Viewed",
-      "orders": "Orders",
-      "units": "Units",
-      "revenue": "Revenue"
-    },
-    "coupons": {
-      "title": "Coupons",
-      "infoLabel": "About Coupons",
-      "info": "The coupon sent with each order, its revenue and the discount it gave.",
-      "none": "No coupons in the orders of the period.",
-      "caption": "Coupons used in {product}",
-      "code": "Code",
-      "orders": "Orders",
-      "revenue": "Revenue",
-      "discount": "Discount"
-    }
-  },
-  "customers": {
-    "back": "Product usage",
-    "backToList": "Customers",
-    "title": "Customers",
-    "infoLabel": "About customers",
-    "info": "Each customer (an account, a company, a workspace) your app names with $customer on its events, or with PostHog groups. Send the gateway’s customer id (Stripe cus_…, Asaas cus_…) to see revenue, cost and margin too, the same numbers as Costs. A customer seen in the last {window} days and quiet for the last {days} is inactive.",
-    "intro": "The customers {product} names: what each did, what broke for it and what it paid and cost, in {currency}.",
-    "show": "Which customers",
-    "all": "All ({count})",
-    "inactiveTab": "Inactive ({count})",
-    "incomplete": "Some numbers could not be read. They may be short; try again in a moment.",
-    "emptyTitle": "No customers named yet",
-    "emptyBody": "Add $customer (the customer’s id, ideally the gateway’s) and $customer_name to the events your app sends, or keep using PostHog groups: each customer gets its page with its events, its errors, and its revenue, cost and margin.",
-    "emptyDocs": "How to name customers",
-    "noInactive": "No inactive customers: every customer seen in the last {days} days is still active.",
-    "listTitle": "Customers, the busiest first",
-    "inactiveTitle": "Inactive customers",
-    "account": "Customer",
-    "events": "Events",
-    "people": "People",
-    "errors": "Errors",
-    "lastSeen": "Last seen",
-    "revenue": "Revenue",
-    "cost": "Cost",
-    "margin": "Margin",
-    "inactive": "Inactive",
-    "loss": "Costs more than it pays",
-    "idLine": "{id} · {product}",
-    "lastSeenLine": "last seen {when}",
-    "neverSeen": "no events in the last {window} days",
-    "inactiveNote": "This customer has sent nothing for {days} days or more. It may be time to reach out.",
-    "quietPeriod": "Nothing from this customer in this period. Pick a longer period above.",
-    "byDay": "Events and errors by day",
-    "asChart": "Show as a chart",
-    "asTable": "Show as a table",
-    "day": "Day",
-    "eventsTitle": "Events",
-    "noEvents": "No events from this customer in this period.",
-    "event": "Event",
-    "count": "Count",
-    "last": "Last",
-    "issuesTitle": "Errors that hit this customer",
-    "issuesInfoLabel": "About errors per customer",
-    "issuesInfo": "Errors tagged with the customer: the tag customer (or octadash.customer) in the Sentry SDK, or $customer and $groups on a PostHog exception.",
-    "noIssues": "No errors for this customer in this period.",
-    "issue": "Error",
-    "unknownIssue": "Error",
-    "noRevenue": "No payment with this id. Send the gateway’s customer id.",
-    "noCost": "No cost reported for this customer."
-  },
   "paths": {
     "title": "Paths",
     "back": "Product usage",
@@ -9881,65 +9730,6 @@
     "nothing": "(nothing else)",
     "people": "{people, plural, one {# person} other {# people}} · {share}%",
     "shareOf": "Share of people who took this path: {people}"
-  },
-  "clicks": {
-    "title": "Clicks",
-    "back": "Product usage",
-    "infoLabel": "About clicks",
-    "info": "Sent by the Octadash script where the product captures clicks. A click on a link, button or other control counts with its label. A rage click is three clicks within a second in the same spot. A dead click is a click after which nothing changed on the page for 2.5 seconds: no new content, scroll, selection, typing or new page. Bots are left out.",
-    "intro": "What people click on the pages of {product}, where they get stuck clicking, and what does not react.",
-    "off": {
-      "title": "Clicks are off for this product",
-      "body": "Turn on click capture in Set up Product usage. The script already on your pages starts on its own; there is nothing to install.",
-      "bodyViewer": "An owner or admin can turn on click capture in Set up Product usage.",
-      "turnOn": "Turn on clicks"
-    },
-    "offKept": "Click capture is off: these are the clicks counted while it was on.",
-    "page": "Page",
-    "allPages": "All pages",
-    "allPagesAgain": "Show all pages again",
-    "onlyPage": "Show only {page}",
-    "period": "Period",
-    "lastDays": "Last {days} days",
-    "apply": "Apply",
-    "unavailable": "Clicks could not be read right now. Try again in a moment.",
-    "none": "No clicks in the last {days} days yet. They arrive as people visit pages with the Octadash script.",
-    "totals": {
-      "clicks": "Clicks",
-      "rage": "Rage clicks",
-      "dead": "Dead clicks",
-      "visitors": "Visitors who clicked"
-    },
-    "totalsNote": "Every page, last {days} days.",
-    "pages": {
-      "title": "Pages",
-      "body": "The pages with the most clicks. Choose one to see only its elements."
-    },
-    "columns": {
-      "element": "Element",
-      "page": "Page",
-      "clicks": "Clicks",
-      "visitors": "Visitors",
-      "sessions": "Visits",
-      "rage": "Rage",
-      "dead": "Dead"
-    },
-    "noText": "(no text)",
-    "top": {
-      "title": "Most clicked",
-      "body": "Links, buttons and other controls with the most clicks.",
-      "empty": "No clicks on links or buttons in this period."
-    },
-    "rage": {
-      "title": "Rage clicks",
-      "body": "Three clicks or more within a second in the same spot: something people expected to work and did not, or that was slow.",
-      "empty": "No rage clicks in this period."
-    },
-    "dead": {
-      "title": "Dead clicks",
-      "body": "Clicks after which nothing on the page changed for 2.5 seconds: text or images that look clickable, or a button that does nothing.",
-      "empty": "No dead clicks in this period."
-    }
   },
   "chartNotes": {
     "button": "Notes",
@@ -10085,6 +9875,300 @@
       "sampled": "Sampling of the source",
       "drop_rule": "Drop rule of the source",
       "invalid_span_id": "Span without a valid id"
+    }
+  },
+  "customers": {
+    "back": "Product usage",
+    "backToList": "Customers",
+    "title": "Customers",
+    "infoLabel": "About customers",
+    "info": "Each customer (an account, a company, a workspace) your app names with $customer on its events, or with PostHog groups. Send the gateway’s customer id (Stripe cus_…, Asaas cus_…) to see revenue, cost and margin too, the same numbers as Costs. A customer seen in the last {window} days and quiet for the last {days} is inactive.",
+    "intro": "The customers {product} names: what each did, what broke for it and what it paid and cost, in {currency}.",
+    "show": "Which customers",
+    "all": "All ({count})",
+    "inactiveTab": "Inactive ({count})",
+    "incomplete": "Some numbers could not be read. They may be short; try again in a moment.",
+    "emptyTitle": "No customers named yet",
+    "emptyBody": "Add $customer (the customer’s id, ideally the gateway’s) and $customer_name to the events your app sends, or keep using PostHog groups: each customer gets its page with its events, its errors, and its revenue, cost and margin.",
+    "emptyDocs": "How to name customers",
+    "noInactive": "No inactive customers: every customer seen in the last {days} days is still active.",
+    "listTitle": "Customers, the busiest first",
+    "inactiveTitle": "Inactive customers",
+    "account": "Customer",
+    "events": "Events",
+    "people": "People",
+    "errors": "Errors",
+    "lastSeen": "Last seen",
+    "revenue": "Revenue",
+    "cost": "Cost",
+    "margin": "Margin",
+    "inactive": "Inactive",
+    "loss": "Costs more than it pays",
+    "idLine": "{id} · {product}",
+    "lastSeenLine": "last seen {when}",
+    "neverSeen": "no events in the last {window} days",
+    "inactiveNote": "This customer has sent nothing for {days} days or more. It may be time to reach out.",
+    "quietPeriod": "Nothing from this customer in this period. Pick a longer period above.",
+    "byDay": "Events and errors by day",
+    "asChart": "Show as a chart",
+    "asTable": "Show as a table",
+    "day": "Day",
+    "eventsTitle": "Events",
+    "noEvents": "No events from this customer in this period.",
+    "event": "Event",
+    "count": "Count",
+    "last": "Last",
+    "issuesTitle": "Errors that hit this customer",
+    "issuesInfoLabel": "About errors per customer",
+    "issuesInfo": "Errors tagged with the customer: the tag customer (or octadash.customer) in the Sentry SDK, or $customer and $groups on a PostHog exception.",
+    "noIssues": "No errors for this customer in this period.",
+    "issue": "Error",
+    "unknownIssue": "Error",
+    "noRevenue": "No payment with this id. Send the gateway’s customer id.",
+    "noCost": "No cost reported for this customer."
+  },
+  "moneyDepth": {
+    "title": "Money in depth",
+    "intro": "How healthy the revenue of every product is: what customers keep paying, what each payment method costs and how each month of new customers holds up.",
+    "introOne": "How healthy {product}'s revenue is: what customers keep paying, what each payment method costs and how each month of new customers holds up.",
+    "introGroup": "How healthy the revenue of {group} is: what customers keep paying, what each payment method costs and how each month of new customers holds up.",
+    "currency": "Amounts in {currency}, each converted at its day's rate.",
+    "back": "Back to Money",
+    "open": "In depth",
+    "incomplete": "Some numbers could not be read right now. What is shown may be missing a part; try again in a minute.",
+    "unconverted": "Payments in {currencies} have no exchange rate yet and are left out of these numbers.",
+    "infoLabel": "What {what} means",
+    "retention": {
+      "title": "Retention and value per customer",
+      "nrr": "NRR",
+      "nrrInfo": "Net revenue retention: of the MRR paid by the customers who were paying when the period began, how much they pay at its end, upgrades included. Above 100% means the customers you had grew more than those who left or downgraded took away. New customers are not counted.",
+      "grr": "GRR",
+      "grrInfo": "Gross revenue retention: the same as NRR without upgrades, so it never passes 100%. It shows only what was lost to cancellations and downgrades.",
+      "arpu": "ARPU",
+      "arpuInfo": "Average revenue per paying customer: MRR at the end of the period divided by the customers paying then.",
+      "churn": "Churn per month",
+      "churnInfo": "Customers who stopped paying in the period, of those paying when it began, scaled to 30 days so periods of any length compare.",
+      "ltv": "LTV",
+      "ltvInfo": "Lifetime value: what a customer pays over their whole life with you, estimated as ARPU divided by the monthly churn. It is an estimate: with few customers or a short period it moves a lot.",
+      "empty": "No MRR when the period began, so there is nothing to retain yet. These numbers appear once subscriptions were paying at the start of a period.",
+      "noChurn": "No customer stopped paying in the period, so LTV cannot be estimated yet."
+    },
+    "recovery": {
+      "title": "Failed charges recovered",
+      "info": "Subscriptions whose charge failed in the period, counted once however many times the gateway retried, and what became of them: paid by a later charge within 30 days (a retry, a new card, a late boleto), still open (failed less than 30 days ago) or lost. Octadash never charges or writes to your customers; this only shows how the gateway's retries are doing.",
+      "failing": "Subscriptions with a failed charge",
+      "recovered": "Recovered",
+      "open": "Still open",
+      "lost": "Lost after 30 days",
+      "rate": "Recovered of those decided",
+      "median": "Typical time to recover",
+      "days": "{n} days",
+      "empty": "No subscription charge failed in the period."
+    },
+    "balance": {
+      "title": "Balance at the gateways",
+      "info": "What each payment account holds now, read live from the gateway: available to pay out, and paid but still on its way (card charges waiting to be credited). An account serving several products has one balance for all of them. Stripe and Asaas say it; Paddle and RevenueCat do not.",
+      "available": "Available",
+      "incoming": "On its way",
+      "incomingCount": "{count, plural, one {On its way (# charge)} other {On its way (# charges)}}",
+      "unread": "The gateway did not answer, or the key cannot read the balance. For Stripe, give the key Read on Balance.",
+      "none": "No account here can show its balance. Stripe and Asaas can; Paddle and RevenueCat do not say it."
+    },
+    "methods": {
+      "title": "Fees per payment method",
+      "info": "What was paid with each method in the period and the fee the gateway kept. The fee share is over the charges whose fee the gateway reported (Stripe, Asaas and Paddle per charge, RevenueCat the store's commission); a charge without it is left out of the share and noted under its method.",
+      "method": "Method",
+      "charges": "Charges",
+      "paid": "Paid",
+      "fees": "Fees",
+      "share": "Fee share",
+      "noFee": "{count, plural, one {# charge without a fee reported} other {# charges without a fee reported}}",
+      "empty": "No paid charges in the period.",
+      "unknown": "Not reported",
+      "card": "Card",
+      "pix": "Pix",
+      "boleto": "Boleto",
+      "paypal": "PayPal",
+      "apple_pay": "Apple Pay",
+      "google_pay": "Google Pay",
+      "link": "Link",
+      "app_store": "App Store",
+      "play_store": "Google Play",
+      "amazon": "Amazon Appstore",
+      "promotional": "Promotional"
+    },
+    "concentration": {
+      "title": "Revenue concentration",
+      "info": "How much of the period's revenue, less refunds, depends on a few customers. When one customer makes a big share, losing them would hurt. Payments without a customer (a guest checkout) are left out.",
+      "customers": "Customers who paid",
+      "total": "Their revenue, less refunds",
+      "top1": "From the biggest customer",
+      "top10": "From the 10 biggest",
+      "half": "Half the revenue comes from",
+      "halfValue": "{count, plural, one {# customer} other {# customers}} ({share})",
+      "empty": "No customer paid in the period."
+    },
+    "cohorts": {
+      "title": "Revenue by month of first payment",
+      "info": "Each row is the customers who paid for the first time in that month. First month is what they paid then; each column after is what the same customers paid one, two, three months later, as a share of the first month. Less refunds, in the last 12 months, whatever the period above; every month converted at today's rate, so an exchange move never reads as customers paying more or less.",
+      "caption": "Revenue of each month's new customers in the months after, as a share of their first month",
+      "cohort": "First payment",
+      "customers": "Customers",
+      "first": "First month",
+      "month": "Month {n}",
+      "empty": "No customer paid for the first time in the last 12 months."
+    }
+  },
+  "sales": {
+    "title": "Sales",
+    "back": "Product usage",
+    "infoLabel": "About Sales",
+    "info": "Read from the standard ecommerce events your store already sends (Segment and PostHog names such as Order Completed, GA4 names such as purchase, Shopify's checkout_completed). Each order counts once, by its order id, even when the browser and the server both send it. Amounts are exact and never added across currencies. A visit is a person's day, as on Traffic.",
+    "intro": "Orders, revenue and where visits stop in {product}, over the last {days} days.",
+    "period": "Period",
+    "lastDays": "Last {days} days",
+    "none": "None yet",
+    "steps": {
+      "view": "Viewed a product",
+      "cart": "Added to the cart",
+      "checkout": "Started the checkout",
+      "purchase": "Bought"
+    },
+    "empty": {
+      "title": "No sales events yet",
+      "body": "This page fills in when the store sends the standard ecommerce events, from the browser or the server, with the order id, the total, the currency and the items. Names from Segment, PostHog, GA4 and Shopify all work:",
+      "events": {
+        "view": "Product Viewed · view_item",
+        "cart": "Product Added · add_to_cart",
+        "checkout": "Checkout Started · begin_checkout",
+        "purchase": "Order Completed · purchase · checkout_completed"
+      },
+      "docs": "How to send them"
+    },
+    "revenue": {
+      "title": "Revenue",
+      "infoLabel": "About Revenue",
+      "info": "The sum of the orders in the period, per currency: the order's total, else its revenue or value, else the sum of its items. Refunds are shown apart, not subtracted.",
+      "refunds": "{count, plural, one {# refund} other {# refunds}}: {amount}",
+      "noCurrency": "Some orders came without a currency: send currency with each order."
+    },
+    "orders": {
+      "title": "Orders",
+      "infoLabel": "About Orders",
+      "info": "Orders in the period, each counted once by its order id."
+    },
+    "average": {
+      "title": "Average order",
+      "infoLabel": "About Average order",
+      "info": "Revenue divided by orders, per currency."
+    },
+    "repeat": {
+      "title": "Repeat buyers",
+      "infoLabel": "About Repeat buyers",
+      "info": "Buyers of the period who bought more than once in it, or had bought in the year before it.",
+      "of": "{repeat} of {buyers} buyers"
+    },
+    "funnel": {
+      "title": "Where visits stop",
+      "infoLabel": "About Where visits stop",
+      "info": "Each visit (a person's day) is counted at every step it reached, whatever the order. Abandoned carts added something and never started the checkout; abandoned checkouts started it and did not buy.",
+      "visits": "{visits, plural, one {# visit} other {# visits}} with a page view or a store event",
+      "shareOf": "Share of visits: {step}",
+      "abandonedCarts": "Abandoned carts ({share} of the carts)",
+      "abandonedCheckouts": "Abandoned checkouts ({share} of the checkouts)"
+    },
+    "byChannel": "Conversion by channel",
+    "byChannelCaption": "Visits and purchases of {product} by channel",
+    "byDevice": "Conversion by device",
+    "byDeviceCaption": "Visits and purchases of {product} by device",
+    "channel": "Channel",
+    "device": "Device",
+    "visits": "Visits",
+    "bought": "Bought",
+    "conversion": "Conversion",
+    "unknown": "Unknown",
+    "noVisits": "No page views in the period.",
+    "products": {
+      "title": "What sells",
+      "infoLabel": "About What sells",
+      "info": "The items of the orders (products or items, by product_id, item_id or sku), and the visits that viewed each. Conversion is orders over visits that viewed it.",
+      "none": "No items in the orders of the period. Send products (or items) with each order to see what sells.",
+      "caption": "Products of {product}: views, orders, units and revenue",
+      "product": "Product",
+      "views": "Viewed",
+      "orders": "Orders",
+      "units": "Units",
+      "revenue": "Revenue"
+    },
+    "coupons": {
+      "title": "Coupons",
+      "infoLabel": "About Coupons",
+      "info": "The coupon sent with each order, its revenue and the discount it gave.",
+      "none": "No coupons in the orders of the period.",
+      "caption": "Coupons used in {product}",
+      "code": "Code",
+      "orders": "Orders",
+      "revenue": "Revenue",
+      "discount": "Discount"
+    }
+  },
+  "clicks": {
+    "title": "Clicks",
+    "back": "Product usage",
+    "infoLabel": "About clicks",
+    "info": "Sent by the Octadash script where the product captures clicks. A click on a link, button or other control counts with its label. A rage click is three clicks within a second in the same spot. A dead click is a click after which nothing changed on the page for 2.5 seconds: no new content, scroll, selection, typing or new page. Bots are left out.",
+    "intro": "What people click on the pages of {product}, where they get stuck clicking, and what does not react.",
+    "off": {
+      "title": "Clicks are off for this product",
+      "body": "Turn on click capture in Set up Product usage. The script already on your pages starts on its own; there is nothing to install.",
+      "bodyViewer": "An owner or admin can turn on click capture in Set up Product usage.",
+      "turnOn": "Turn on clicks"
+    },
+    "offKept": "Click capture is off: these are the clicks counted while it was on.",
+    "page": "Page",
+    "allPages": "All pages",
+    "allPagesAgain": "Show all pages again",
+    "onlyPage": "Show only {page}",
+    "period": "Period",
+    "lastDays": "Last {days} days",
+    "apply": "Apply",
+    "unavailable": "Clicks could not be read right now. Try again in a moment.",
+    "none": "No clicks in the last {days} days yet. They arrive as people visit pages with the Octadash script.",
+    "totals": {
+      "clicks": "Clicks",
+      "rage": "Rage clicks",
+      "dead": "Dead clicks",
+      "visitors": "Visitors who clicked"
+    },
+    "totalsNote": "Every page, last {days} days.",
+    "pages": {
+      "title": "Pages",
+      "body": "The pages with the most clicks. Choose one to see only its elements."
+    },
+    "columns": {
+      "element": "Element",
+      "page": "Page",
+      "clicks": "Clicks",
+      "visitors": "Visitors",
+      "sessions": "Visits",
+      "rage": "Rage",
+      "dead": "Dead"
+    },
+    "noText": "(no text)",
+    "top": {
+      "title": "Most clicked",
+      "body": "Links, buttons and other controls with the most clicks.",
+      "empty": "No clicks on links or buttons in this period."
+    },
+    "rage": {
+      "title": "Rage clicks",
+      "body": "Three clicks or more within a second in the same spot: something people expected to work and did not, or that was slow.",
+      "empty": "No rage clicks in this period."
+    },
+    "dead": {
+      "title": "Dead clicks",
+      "body": "Clicks after which nothing on the page changed for 2.5 seconds: text or images that look clickable, or a button that does nothing.",
+      "empty": "No dead clicks in this period."
     }
   },
   "emergencyActions": {

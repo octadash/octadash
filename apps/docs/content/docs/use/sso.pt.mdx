@@ -107,6 +107,68 @@ vez só.
   vale para o login com senha. No login único, vale a segunda etapa do
   provedor.
 
+## Grupos do provedor
+
+A maioria dos provedores organiza as pessoas em grupos (Suporte, Engenharia,
+Financeiro). No cartão **Grupos do provedor**, liste os grupos que importam e
+diga o que cada um dá: um papel (leitor, membro ou admin) e, para membro e
+leitor, os produtos e as [áreas](/pt/use/members#limitar-por-área) que veem.
+
+1. Peça ao provedor para mandar os grupos. Okta: uma claim **groups** no
+   authorization server (ou os group attribute statements do app SAML).
+   Keycloak: um mapper **Group Membership**. Google Workspace (SAML): o
+   mapeamento de participação em grupos. Microsoft Entra ID: **Add groups
+   claim**; ele manda os ids dos grupos, então liste os ids como grupos.
+2. Em **Ajustes dos grupos**, digite a claim ou o atributo que traz os grupos.
+   Quase sempre é `groups` (a Microsoft manda os grupos do SAML como
+   `http://schemas.microsoft.com/ws/2008/06/identity/claims/groups`).
+3. Aperte **Adicionar grupo**, digite o grupo como o provedor manda
+   (maiúsculas e minúsculas não importam) e escolha o papel e o que ele vê.
+
+A cada login pelo provedor, o papel da pessoa e o que ela vê seguem os grupos
+dela:
+
+- em vários grupos listados: o papel mais alto, e todos os produtos e áreas que
+  qualquer um deles dá;
+- em nenhum grupo listado: o **papel de quem é novo** e nenhum limite. Com
+  **Só quem está em um grupo listado entra**, ela é barrada na volta do
+  provedor;
+- dono nunca muda;
+- o que você muda aqui vale no próximo login de cada pessoa, e substitui um
+  papel ou limite escolhido à mão em Membros.
+
+## SCIM
+
+O SCIM deixa o diretório da empresa (Okta, Microsoft Entra ID, Google
+Workspace, JumpCloud, OneLogin e outros) criar as pessoas na organização quando
+entram, mudar os grupos delas e tirá-las quando saem, sem ninguém abrir o
+Octadash.
+
+1. Prove os domínios antes: o SCIM só adiciona endereços deles.
+2. No cartão **SCIM**, aperte **Criar token** e copie o endereço e o token. O
+   token só aparece uma vez.
+3. No diretório, adicione um app SCIM 2.0 (quase sempre chamado "SCIM
+   provisioning" ou "SCIM personalizado") com esse endereço como URL base e o
+   token como bearer token (o cabeçalho `Authorization: Bearer`). Ligue criar,
+   atualizar e desativar usuários, e enviar grupos se você usa regras de grupo.
+
+Depois disso:
+
+- quem o diretório cria entra com o papel que os grupos dão (ou o **papel de
+  quem é novo**) e faz login pelo provedor; quem já tem conta com esse e-mail
+  continua com ela;
+- os grupos enviados pelo diretório seguem as mesmas regras dos grupos no
+  login, e uma mudança nas regras chega a essas pessoas na hora;
+- quem o diretório desliga ou apaga sai da organização na hora, e as sessões
+  terminam quando o Octadash só tinha essa organização para ela; ligada de
+  novo, volta com o papel dos grupos;
+- dono nunca é mudado nem tirado pelo diretório;
+- **Novo token** troca o antigo, que para na hora; **Parar token** corta o
+  diretório. Desligar o login único para o token também.
+
+Toda mudança feita pelo diretório aparece no
+[registro de auditoria](/pt/use/team#registro-de-auditoria) como **SCIM**.
+
 ## Por que o registro no DNS
 
 Só quem controla um domínio consegue criar um registro nele. Até todos os
@@ -148,13 +210,7 @@ Várias origens vão separadas por vírgula. Veja
 
 O [servidor MCP](/pt/use/mcp) e a [API](/pt/use/api) têm `sso` (a situação,
 o protocolo, os domínios, o que informar ao provedor, o vencimento do
-certificado SAML e o registro no DNS) e `verify_sso_domains` (confere o
-registro). Configurar, alterar e desligar pedem um client secret ou o
-certificado de um provedor e deixam ele criar contas, então ficam no painel: `panel_page` com `sso`
-devolve o link.
-
-## Próximos passos
-
-O cadastro automático por SCIM (adicionar e remover pessoas pelo diretório do
-provedor antes do primeiro login) é o próximo passo do
-[roteiro](https://octadash.com/pt).
+certificado SAML, o registro no DNS, as regras de grupo e se o SCIM tem token,
+nunca o token em si) e `verify_sso_domains` (confere o registro). Configurar,
+alterar, as regras de grupo e o token do SCIM decidem quem ganha conta e o que
+vê, então ficam no painel: `panel_page` com `sso` devolve o link.

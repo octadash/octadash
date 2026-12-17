@@ -11,6 +11,7 @@ import {
   listProjectAreas,
   listSources,
   logHistogram,
+  opensArea,
   type ProjectAreaState,
   parseLogQuery,
   responseSeries,
@@ -20,7 +21,13 @@ import {
 } from '@octadash/db'
 import { type PeriodChoice, resolveChoice } from '@/lib/period'
 import { services } from './context'
-import { type HourState, loadOverview, type Overview, type OverviewProduct } from './overview'
+import {
+  type HourState,
+  limitOverview,
+  loadOverview,
+  type Overview,
+  type OverviewProduct,
+} from './overview'
 import { safeMonitorStats } from './uptime-view'
 
 /**
@@ -217,5 +224,20 @@ export async function loadProductPage(
     errors: usesErrors
       ? { issues: topIssues, days: errorDays.map((d) => ({ at: d.at, events: d.events })) }
       : null,
+  }
+}
+
+/** The product page as a person limited to some areas reads it: only those areas' cards and numbers. */
+export function limitProductPage(page: ProductPage, areas: readonly string[] | null): ProductPage {
+  if (areas === null) return page
+  const opens = (area: string) => opensArea(areas, area)
+  return {
+    ...page,
+    overview: limitOverview(page.overview, areas),
+    monitors: opens('uptime') ? page.monitors : [],
+    response: opens('uptime') ? page.response : null,
+    errors: opens('errors') ? page.errors : null,
+    logs: opens('logs') ? page.logs : null,
+    traffic: opens('traffic') ? page.traffic : null,
   }
 }

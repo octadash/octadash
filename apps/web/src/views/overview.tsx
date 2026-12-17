@@ -1,3 +1,4 @@
+import { opensArea } from '@octadash/db'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { Fragment, type ReactNode } from 'react'
@@ -17,8 +18,8 @@ import { digitsOf, formatMoney } from '@/lib/money'
 import { OVERVIEW_CARDS, type OverviewCard, shownCards } from '@/lib/overview-cards'
 import { OVERVIEW_DEFAULT, periodHref } from '@/lib/period'
 import { cn } from '@/lib/utils'
-import { loadCharts } from '@/server/charts'
-import type { HourState, Overview, OverviewRow } from '@/server/overview'
+import { chartArea, loadCharts } from '@/server/charts'
+import { type HourState, limitOverview, type Overview, type OverviewRow } from '@/server/overview'
 import { loadOverviewCards } from '@/server/overview-cards'
 import { requireOrg } from '@/server/session'
 import { formatUptime } from '@/server/uptime-view'
@@ -45,7 +46,7 @@ import { SavedCharts } from './saved-charts'
 export async function OverviewView({
   title,
   base,
-  overview,
+  overview: full,
   action,
   top,
 }: {
@@ -57,18 +58,19 @@ export async function OverviewView({
   /** Above the numbers: the "Get started" list while it lasts. */
   top?: ReactNode
 }) {
+  const { org, areas } = await requireOrg()
+  // A person limited to some areas reads only those.
+  const overview = limitOverview(full, areas)
   const [t, tRoot, locale, choice, charts] = await Promise.all([
     getTranslations('overview'),
     getTranslations(),
     getLocale(),
     loadOverviewCards(),
-    requireOrg().then(({ org }) =>
-      loadCharts(
-        org.id,
-        overview.rows.map((r) => r.id),
-        { overview: true },
-      ),
-    ),
+    loadCharts(
+      org.id,
+      overview.rows.map((r) => r.id),
+      { overview: true },
+    ).then((list) => list.filter((c) => opensArea(areas, chartArea(c.chart)))),
   ])
   const { period, timeZone, rows, uptime, traffic, errors, signups, money, costs } = overview
   const words = await periodWords(period, timeZone)

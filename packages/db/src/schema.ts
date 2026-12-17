@@ -107,6 +107,7 @@ export interface Database {
   saved_chart: SavedChartTable
   invitation_email: InvitationEmailTable
   member_access: MemberAccessTable
+  scim_token: ScimTokenTable
   invitation_access: InvitationAccessTable
   status_page: StatusPageTable
   status_page_component: StatusPageComponentTable
@@ -1533,12 +1534,28 @@ export interface UptimeLocationTable {
   created_at: CreatedAt
 }
 
+/** The organization's SCIM token, as a digest. */
+export interface ScimTokenTable {
+  id: string
+  org_id: string
+  token_hash: string
+  /** The token's last four characters, to tell it apart. */
+  hint: string
+  created_by: string | null
+  created_at: Generated<Date>
+  last_used_at: Date | null
+}
+
 /** The products and groups a member or viewer is limited to. No row: every product. */
 export interface MemberAccessTable {
   org_id: string
   user_id: string
   project_ids: ColumnType<string[], string[] | undefined, string[]>
   group_ids: ColumnType<string[], string[] | undefined, string[]>
+  /** The row limits areas only: every product (migration 0077). */
+  all_products: ColumnType<boolean, boolean | undefined, boolean>
+  /** The areas they open; null: every area (migration 0077). */
+  areas: ColumnType<string[] | null, string[] | null | undefined, string[] | null>
   updated_at: ColumnType<Date, Date | undefined, Date>
 }
 
@@ -1548,6 +1565,8 @@ export interface InvitationAccessTable {
   org_id: string
   project_ids: ColumnType<string[], string[] | undefined, string[]>
   group_ids: ColumnType<string[], string[] | undefined, string[]>
+  all_products: ColumnType<boolean, boolean | undefined, boolean>
+  areas: ColumnType<string[] | null, string[] | null | undefined, string[] | null>
 }
 
 /** A public status page of one product or one group (see migration 0052). */
