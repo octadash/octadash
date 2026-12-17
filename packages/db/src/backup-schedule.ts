@@ -51,9 +51,10 @@ export function nextBackupSlot(
   now: Date,
 ): Date {
   const last = backupSlot(schedule, now)
-  // A day later, local: 23 to 25 hours, with daylight saving.
-  const { day } = localDayOf(new Date(last.getTime() + 36 * 3_600_000), schedule.timeZone)
-  return zonedInstant(day, schedule.time, schedule.timeZone)
+  // The next calendar day, local: 23 to 25 hours later, with daylight saving.
+  const { day } = localDayOf(last, schedule.timeZone)
+  const next = new Date(Date.parse(`${day}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+  return zonedInstant(next, schedule.time, schedule.timeZone)
 }
 
 export async function getBackupSchedule(db: Db) {
