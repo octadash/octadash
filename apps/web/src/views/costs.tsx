@@ -22,6 +22,7 @@ import { customerHref } from '@/lib/customers'
 import { digitsOf, formatMoney, pointsBetween } from '@/lib/money'
 import { dayIn, percentChange } from '@/lib/period'
 import { cn } from '@/lib/utils'
+import { type AccountSummary, loadAccounts } from '@/server/accounts'
 import { loadConnectionSetup } from '@/server/connection-setup'
 import { services } from '@/server/context'
 import { APP_CALLS, APP_USAGE, EXPENSES, loadCosts } from '@/server/costs'
@@ -66,8 +67,14 @@ export async function CostsView({
   const several = data.projects.length > 1
   const usd = (dollars: number) => formatMoney(dollars * 100, 'USD', locale)
   const setupOf = (slug: string) => `/p/${slug}/costs?dialog=add`
-  const { org } = await requireOrg()
+  const { org, access } = await requireOrg()
   const manager = canManage(org.role)
+  // Spend of an account that no product takes counts for nobody: every product
+  // looks cheaper than it is. All products shows it until someone gives it one.
+  const waiting: AccountSummary[] =
+    !product && !group && access === null
+      ? (await loadAccounts(orgId)).filter((a) => a.group === 'costs' && a.unassigned.length > 0)
+      : []
   // The product's part of each account, to say where each number comes from.
   const productId = product && projectIds?.length === 1 ? projectIds[0] : null
   const myShares = productId
@@ -226,6 +233,34 @@ export async function CostsView({
         <p role="status" className="rounded-lg border border-warn/40 bg-warn/10 p-3 text-sm">
           {t('unconverted', { currencies: data.unconverted.join(', ') })}
         </p>
+      )}
+
+      {waiting.length > 0 && (
+        <section
+          aria-labelledby="costs-waiting"
+          className="flex flex-col gap-2 rounded-lg border border-warn/40 bg-warn/10 p-3 text-sm"
+        >
+          <h2 id="costs-waiting" className="flex items-center gap-1.5 font-medium">
+            <TriangleAlertIcon aria-hidden className="size-4 shrink-0 text-warn" />
+            {t('waiting.title')}
+          </h2>
+          <p className="text-muted-foreground">{t('waiting.body')}</p>
+          <ul className="flex flex-col gap-1">
+            {waiting.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-baseline gap-x-2">
+                <Link
+                  href={`/settings/integrations/${a.id}`}
+                  className="font-medium underline-offset-4 hover:underline"
+                >
+                  {a.kind ? t('waiting.account', { kind: a.kind, name: a.name }) : a.name}
+                </Link>
+                <span className="tabular-nums">
+                  {a.unassigned.map((m) => formatMoney(m.amount, m.currency, locale)).join(' + ')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <section

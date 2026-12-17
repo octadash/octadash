@@ -227,6 +227,14 @@ is raised at 50% over, with at least 10 people; both numbers, and turning it
 into an emergency, are in **Alert rules**. The `lifecycle` tool returns the
 same numbers.
 
+The **Sign-ups held, activation fell** signal crosses the two, once a day:
+the people who signed up in the 7 days before yesterday, each given a day to
+do the activation event, against the 4 weeks before. It is raised when at
+least 20 signed up, sign-ups held (at least 60% of a usual week, so a fall in
+sign-ups stays with its own signal) and the share that activated is 30% or
+more under the usual share. It says onboarding may be broken, never that it
+is, and closes when the share climbs back.
+
 ## Segments
 
 A segment is a named group of people of one product, in **Product usage** >
@@ -266,6 +274,106 @@ back to watching everyone.
   shows it on top for the last 7 days against the 7 before, with the last 8
   weeks, and `usage` returns it.
 
+## Clicks [#clicks]
+
+Turn on **Capture clicks** in **Product usage** > **Set up** > **Clicks** (or
+`set_click_capture`) to see, in **Product usage** > **Clicks**, what people
+click on each page. Off by default. The [script](/send-data/traffic) already on
+your pages starts on its own after its next page view: nothing to install or
+change.
+
+- **Most clicked**: clicks on links, buttons and other controls, with the
+  label or text they show, a short selector (tag, id and up to two classes)
+  and, for a link, where it goes.
+- **Rage clicks**: three clicks or more within a second in the same spot.
+  Something people expected to work did not, or was slow.
+- **Dead clicks**: clicks after which nothing changed on the page for 2.5
+  seconds (no new content, scroll, selection, typing or new page). Text or an
+  image that looks clickable, or a button that does nothing.
+
+Every page or one, in the last 7, 30 or 90 days, with the pages that have the
+most clicks. Through MCP: `clicks`.
+
+What is kept, and what is not:
+
+- Never what people type: a field's value is not read. A label with a number
+  of 4 digits or more or an `@` is left out, and values that look like an
+  e-mail or a document are dropped by the ingest, as in any event.
+- Nothing inside an element with `data-private` or the `ph-no-capture` class.
+- At most 300 clicks per page load. `data-clicks="off"` on the script tag
+  stops them on that site whatever the setting.
+- No recordings and no heat map images.
+- They use PostHog's names (`$autocapture`, `$rageclick`, `$dead_click`) and
+  stay out of event lists, counts and a person's timeline. Turning it off
+  stops new clicks and keeps those counted. Clicks that arrive while it is off
+  are kept unread, like everything the ingest receives.
+
+## Surveys [#surveys]
+
+**Product usage** > **Surveys** asks the people who use a product what they
+think, through the [script](/send-data/traffic) already on its pages: nothing
+to install. Owners and admins create them (or `save_survey`); a new survey is
+off until you turn it on. At most 10 per product.
+
+- **NPS**: "how likely are you to recommend us", 0 to 10. The NPS is the % of
+  9 and 10 minus the % of 0 to 6, from -100 to 100.
+- **CSAT**: "how satisfied are you", 1 to 5: the average and the share of 4
+  and 5.
+- **Multiple choice**: one of 2 to 6 options you write ("What almost stopped
+  you?"), asked like NPS and CSAT. The results count each option.
+- **Feedback button**: a **Feedback** button in the corner of every page opens
+  a text box; the page goes with the message. Your site can open the same box
+  from its own menu with `window.octadash.feedback()`, and hide the button
+  with `data-feedback-button="off"` on the script tag.
+
+An NPS, CSAT or multiple choice question shows in a small box in a corner, three seconds after
+a page loads, once per person and only the days you choose after their first
+visit (0 asks on the first). After a score, people may add a comment. When
+several are due, the oldest goes first, one per page load. The buttons follow
+the page's language (Portuguese for `pt`, else English); the question is
+yours.
+
+Any survey can be limited to:
+
+- **One page**: a path such as `/pricing`, with `*` for any part
+  (`/pricing*` also takes `/pricing/team`, `/docs/*` every page under
+  `/docs`). In a single-page app it follows the path the person moves to: a
+  survey for `/pricing` shows when they reach it, and one waiting to show is
+  dropped when they leave. Empty is every page.
+- **A segment**: only the people of one of the product's
+  [segments](#segments). Segments hold people the app identified, so a visitor
+  who never logged in sees none of these. Octadash refreshes who is in each
+  segment every 10 minutes; deleting the segment turns the survey off.
+
+The ingest decides both on each page view and sends the page only the surveys
+that apply; the segment itself never reaches the browser.
+
+The page shows, for each survey in the last 30, 90 or 365 days, how many times
+it showed, the answers, the NPS (with a line of the NPS by week), the CSAT or
+the count of each option, the answer rate, and the latest comments with their
+page. React Native apps get the same surveys through
+[the SDK](/send-data/react-native#surveys). Through MCP: `surveys`, `save_survey`,
+`delete_survey`. The [NPS dropped](/use/uptime#emergencies-and-signals) signal says when a
+product's NPS of the last 30 days falls 10 points or more under the 30 before.
+
+How it works, and what is kept:
+
+- The script loads a second, small script (`survey.js`, or `q.js` beside a
+  neutral `l.js`) only when the product has a survey on.
+- To ask once, it keeps the first visit and the surveys already shown in the
+  site's localStorage (`octadash_s`), so NPS and CSAT show only where the site
+  may store: always without `data-consent`, and after `consent(true)` with it.
+  The feedback button needs no storage.
+- Answers are events with PostHog's names (`survey shown`, `survey dismissed`,
+  `survey sent` with `$survey_id`, `$survey_response` and
+  `$survey_response_1`), so a product that used PostHog surveys keeps them
+  readable. What people type is masked like a log line (e-mails, documents,
+  cards, keys) and cut at 2,000 characters. Deleting a survey keeps its
+  answers.
+- The box works with the keyboard (Tab, arrows on the scale, Esc closes) and
+  a screen reader; a box someone opened takes the focus and gives it back.
+- `data-surveys="off"` on the script tag hides every survey on that site.
+
 ## Notes on the charts
 
 **Notes** next to the period on Product usage and Traffic adds a note at a
@@ -293,4 +401,5 @@ older right away.
 ## PostHog
 
 Your PostHog calls keep working: `capture` and `identify`. Autocapture,
-recordings and surveys stay off. See [Coming from PostHog](/send-data/migrate#posthog).
+recordings and surveys stay off; for clicks, turn on [Clicks](#clicks), which
+the Octadash script captures. See [Coming from PostHog](/send-data/migrate#posthog).

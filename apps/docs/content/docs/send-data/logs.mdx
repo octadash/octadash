@@ -10,6 +10,26 @@ almost every language has. The key goes in the `x-octadash-key` header.
 
 <Snippets area="logs" />
 
+## Browser console [#browser-console]
+
+The [page script](/send-data/traffic) sends the page's `console.error` and
+`console.warn` here on its own, as lines of the service `browser`
+(`service:browser` in the search). Nothing to set up; `data-console="off"` on
+the tag turns it off.
+
+- Each line carries the tab's session (`session.id`), the page's path without
+  its query (`url.path`), the browser, system and device. Search
+  `session.id:<id>` to see everything one tab printed; an error from the same
+  tab has the same id in its `session_id` tag.
+- Objects are written as JSON and errors with their stack. E-mails, documents,
+  cards and keys are masked before storage, as in any log line.
+- At most 100 lines per page load and the same message 5 times; they go every
+  5 seconds, 20 at a time, and when the tab hides. They also join the
+  [breadcrumbs](/send-data/errors#breadcrumbs) of the page's next error.
+- They come when people hit a problem, not at a pace, so the
+  [Service went quiet](#a-service-that-stops-sending) rule never watches
+  `browser`.
+
 ## Read the page
 
 On top of **Logs**, the lines of the period by level: errors, warnings and

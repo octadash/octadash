@@ -14,6 +14,8 @@ import {
   HandIcon,
   HardDriveIcon,
   InfoIcon,
+  MailWarningIcon,
+  MessageSquareHeartIcon,
   ReceiptIcon,
   RefreshCwIcon,
   RocketIcon,
@@ -112,8 +114,15 @@ const KIND_ICON: Record<StripKind, typeof ActivityIcon> = {
   organic_dropped: TrendingDownIcon,
   people_inactive: UserIcon,
   log_volume: TerminalIcon,
+  nps_dropped: MessageSquareHeartIcon,
+  email_problems: MailWarningIcon,
+  email_dkim: MailWarningIcon,
+  email_onboarding: MailWarningIcon,
+  activation_dropped: UserIcon,
+  churn_involuntary: WalletIcon,
   login_failures: ShieldAlertIcon,
   products_quiet: UnplugIcon,
+  export_failing: UnplugIcon,
   security_critical: ShieldAlertIcon,
   security_high: ShieldAlertIcon,
   security_medium: ShieldAlertIcon,
@@ -300,6 +309,19 @@ export function EmergencyStrip({ data }: { data: StripData }) {
           label={t('storageTitle')}
           title={t('storageTitle')}
           detail={t('storageBody')}
+          actions={
+            <Button asChild size="sm" className={SOLID}>
+              <Link href="/settings/storage">{t('see')}</Link>
+            </Button>
+          }
+        />
+      )}
+      {data.backupFailing && (
+        <Bar
+          tone="error"
+          label={t('backupTitle')}
+          title={t('backupTitle')}
+          detail={t(data.backupFailing === 'late' ? 'backupLate' : 'backupFailed')}
           actions={
             <Button asChild size="sm" className={SOLID}>
               <Link href="/settings/storage">{t('see')}</Link>

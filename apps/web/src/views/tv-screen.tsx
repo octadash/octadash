@@ -12,6 +12,7 @@ import {
   TriangleAlertIcon,
   UserIcon,
   Volume2Icon,
+  WrenchIcon,
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
@@ -448,7 +449,14 @@ export function TvScreen({
             )}
           >
             {current.map((tile) => (
-              <Tile key={tile.id} tile={tile} metrics={settings.metrics} now={now} value={value} />
+              <Tile
+                key={tile.id}
+                tile={tile}
+                metrics={settings.metrics}
+                now={now}
+                value={value}
+                timeZone={data.timeZone}
+              />
             ))}
           </ul>
         )}
@@ -743,11 +751,13 @@ function Tile({
   metrics,
   now,
   value,
+  timeZone,
 }: {
   tile: TvTile
   metrics: TvMetric[]
   now: number
   value: (metric: TvMetric, v: number | null | undefined) => string
+  timeZone: string
 }) {
   const t = useTranslations('tv')
   const locale = useLocale()
@@ -810,6 +820,16 @@ function Tile({
       )}
       {!e && tile.signal && (
         <p className="-mt-1.5 text-base text-muted-foreground">{tile.signal.detail}</p>
+      )}
+      {tile.maintenance && (
+        <p className="-mt-1.5 flex items-center gap-1.5 text-base text-muted-foreground">
+          <WrenchIcon aria-hidden className="size-4 shrink-0" />
+          {t(tile.maintenance.now ? 'maintenanceUntil' : 'maintenanceAt', {
+            time: new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone }).format(
+              tile.maintenance.at,
+            ),
+          })}
+        </p>
       )}
       <Checks checks={checks} label={t('checksLabel', { ups, downs })} />
       <dl className="flex shrink-0 flex-col">

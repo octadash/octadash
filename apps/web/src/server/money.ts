@@ -89,7 +89,8 @@ export interface MoneyData {
   model: MoneyModel
   /** The chart's metric: MRR is not offered when nothing is a subscription. */
   metric: MoneyMetric
-  totals: MoneyTotals & { refunded: number }
+  /** `tax`: what customers paid on top for the government, kept out of revenue. */
+  totals: MoneyTotals & { refunded: number; tax: number }
   previous: MoneyTotals
   /** The product failing most in the last hour, for "Acme Pay 38% now". */
   failingNow: { name: string; share: number } | null
@@ -387,6 +388,7 @@ export async function loadMoney(
       revenue: revenueOf(current),
       oneOffRevenue: oneOffOf(current),
       refunded: current.reduce((sum, r) => sum + convert(r.refunded, r.currency, r.day), 0),
+      tax: current.reduce((sum, r) => sum + convert(r.tax, r.currency, r.day), 0),
       mrr: mrrSum(mrrNow, now),
       started: changes.reduce((n, c) => n + c.started, 0),
       churn: churnOf(changes),
@@ -422,6 +424,7 @@ export async function loadMoney(
         return {
           ...p,
           status: 'paid',
+          tax: null,
           method: '',
           subscription: false,
           failure: '',

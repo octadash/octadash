@@ -24,6 +24,7 @@ function monitor(overrides: Partial<ActiveMonitor> = {}): ActiveMonitor {
     keyword_absent: false,
     slow_ms: null,
     dns_answer: null,
+    status_parts: [],
     time_zone: 'UTC',
     status: 'unknown',
     status_since: null,

@@ -1,0 +1,129 @@
+---
+title: Ingest endpoints
+description: Every address the ingest answers, what sends to it, how it is signed and where the data goes.
+---
+
+The ingest (`OCTADASH_INGEST_URL`) is one server for everything your products
+send. It answers the paths of the tools you already use, so most apps only
+change the address. Data that arrives is kept: what an area reads goes to that
+area, what no area reads yet goes to a raw store for later, and the few things
+left out are counted, with the reason ([data quality](/use/data-quality)).
+
+You rarely type these paths: **Set up** in the panel and the pages of
+[Send data](/send-data) give the exact code. This page is the full list, for a
+proxy, a firewall rule or a tool that is not in the docs.
+
+`:token`, `:id`, `:org`, `:project`, `:version` and `:file` stand for a value of
+yours. `:prefix` is the six-character path the browser script gets for each
+source ([ad blockers](/send-data/ad-blockers)). A path with and without the
+final `/` is the same.
+
+## Health
+
+| Method and path | What it is |
+| --- | --- |
+| `GET /health` | Answers 200 with the version while the ingest runs. For your proxy or orchestrator. |
+
+## Browser script
+
+Signed with the source's public key, which is safe in a browser.
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /o/v1/script.js` | Serves the script. |
+| `GET /:prefix/l.js` | Serves the script at the source's own path. |
+| `GET /o/v1/survey.js` | Serves the in-app surveys script; the browser script loads it only when the product has an active survey. |
+| `GET /:prefix/q.js` | The same, at the source's own path. |
+| `POST /o/v1/events` | Page views, events and the console lines of the page (kept as logs of the session). |
+| `POST /:prefix/v` | The same, at the source's own path. |
+| `POST /o/v1/errors` | Browser errors. |
+| `POST /:prefix/x` | The same, at the source's own path. |
+
+## PostHog SDKs
+
+Any PostHog SDK sends here once its host is the ingest; the project key is the
+source's public key. Events go to [Product usage](/send-data/product-usage),
+`$exception` to Errors, `$ai_generation` to [AI calls](/send-data/ai) and `$cost`
+to [Costs](/send-data/costs). Other PostHog events are kept raw.
+
+| Method and path | What it does |
+| --- | --- |
+| `POST /e`, `POST /e/` | Events. |
+| `POST /i/v0/e`, `POST /i/v0/e/` | Events. |
+| `POST /batch`, `POST /batch/` | Events in a batch. |
+| `POST /i/v0/ai/batch`, `POST /i/v0/ai/batch/` | AI events in a batch. |
+| `POST /capture`, `POST /capture/` | Events (older SDKs). |
+| `POST /track`, `POST /track/` | Events (older SDKs). |
+| `POST /engage`, `POST /engage/` | Person properties, masked; read by [person profiles](/send-data/product-usage) when they are on. |
+| `GET /flags`, `POST /flags`, `GET /flags/`, `POST /flags/` | Answers that there are no feature flags, so the SDK goes on. |
+| `GET /decide`, `POST /decide`, `GET /decide/`, `POST /decide/` | The same, for older SDKs. |
+| `GET /array/:token/config`, `GET /array/:token/config.js` | An empty remote config. |
+| `GET /static/:file` | Sends the browser SDK to its own files. |
+
+## Sentry SDKs
+
+Any Sentry SDK sends here once its DSN is the one from **Set up**
+([errors](/send-data/errors)).
+
+| Method and path | What it does |
+| --- | --- |
+| `POST /api/:id/envelope`, `POST /api/:id/envelope/` | Errors; transactions and spans go to traces, logs to Logs, every other item kept raw. |
+| `POST /api/:id/store`, `POST /api/:id/store/` | Errors (older SDKs). |
+
+## sentry-cli and the bundler plugins
+
+Signed with an Octadash API token with write on **Errors**, set as
+`SENTRY_AUTH_TOKEN` ([source maps](/send-data/errors)).
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /api/0/organizations/:org/chunk-upload/` | The upload options. |
+| `POST /api/0/organizations/:org/chunk-upload/` | Source map chunks, to file storage. |
+| `POST /api/0/organizations/:org/artifactbundle/assemble/` | Puts a bundle together; the worker unpacks it. |
+| `POST /api/0/organizations/:org/releases/` | A new release. |
+| `POST /api/0/projects/:org/:project/releases/` | A new release (older tools). |
+| `PUT /api/0/organizations/:org/releases/:version/` | Commits and finalize of a release. |
+| `POST /api/0/organizations/:org/releases/:version/deploys/` | A [deploy](/use/deploys). |
+| `GET /api/0/organizations/:org/releases/` | Answers sentry-cli. |
+| `GET /api/0/organizations/:org/releases/:version/` | Answers sentry-cli. |
+| `GET /api/0/organizations/:org/releases/:version/deploys/` | Answers sentry-cli. |
+| `GET /api/0/organizations/:org/releases/:version/commits/` | Answers sentry-cli. |
+| `GET /api/0/organizations/:org/releases/:version/previous-with-commits/` | Answers sentry-cli. |
+| `GET /api/0/organizations/:org/repos/` | Answers sentry-cli. |
+
+## OpenTelemetry
+
+OTLP over HTTP, with the source's key in the `x-octadash-key` header
+([logs](/send-data/logs)). Both prefixes work.
+
+| Method and path | What it does |
+| --- | --- |
+| `POST /v1/logs`, `POST /otlp/v1/logs` | Logs. |
+| `POST /v1/traces`, `POST /otlp/v1/traces` | Traces; `gen_ai` model calls also count as [AI calls](/send-data/ai). |
+| `POST /v1/metrics`, `POST /otlp/v1/metrics` | Metrics. |
+
+## Heartbeats
+
+The token in the address is the heartbeat's own ([heartbeats](/use/uptime)).
+`GET` and `POST` do the same; a `POST` body is kept as the run's output.
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /o/v1/hb/:token`, `POST /o/v1/hb/:token` | The job ran. |
+| `GET /o/v1/hb/:token/fail`, `POST /o/v1/hb/:token/fail` | The job failed. |
+| `GET /o/v1/hb/:token/start`, `POST /o/v1/hb/:token/start` | The job started; the next ping gives the run time. |
+| `GET /o/v1/hb/:token/:code`, `POST /o/v1/hb/:token/:code` | The exit code: 0 is a ping, 1 to 255 a failure. |
+| `GET /hb/:token`, `POST /hb/:token` | Short form of the same. |
+| `GET /hb/:token/fail`, `POST /hb/:token/fail` | Short form. |
+| `GET /hb/:token/start`, `POST /hb/:token/start` | Short form. |
+| `GET /hb/:token/:code`, `POST /hb/:token/:code` | Short form. |
+
+## Check locations
+
+Signed with the location's own token, `Authorization: Bearer opb_...`
+([check locations](/self-hosting/check-locations)).
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /o/v1/probe/monitors` | The monitors the location checks. |
+| `POST /o/v1/probe/results` | Its checks, kept with the location's name. |

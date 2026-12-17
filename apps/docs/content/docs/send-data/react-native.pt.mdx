@@ -159,6 +159,45 @@ aqui. Pelo MCP: `crash_free_sessions`.
 - Sem chave toda chamada não faz nada: não passe chave em desenvolvimento para
   não enviar nada.
 
+## Pesquisas [#surveys]
+
+As [pesquisas](/pt/send-data/product-usage#surveys) criadas no painel voltam
+com cada lote de eventos que o app envia, para a tela e a pessoa: uma limitada
+a um [segmento](/pt/send-data/product-usage#segmentos) só chega para as pessoas
+dele (depois do `identify`). O SDK não desenha nada, então a pesquisa fica com
+a cara do resto do seu app.
+
+```ts
+// Quando uma tela abre: um NPS, CSAT ou múltipla escolha na vez nesta tela
+const survey = octadash.dueSurvey()
+if (survey) {
+  showMySurvey(survey) // survey.kind, survey.question, survey.options
+  octadash.surveyShown(survey) // conta como perguntada nesta instalação
+}
+
+// Com o que a pessoa fez
+octadash.surveySent(survey, 9, 'Rápido e simples') // nps de 0 a 10, csat de 1 a 5, comentário opcional
+octadash.surveySent(survey, 'Preço') // múltipla escolha: a opção, como foi escrita
+octadash.surveyDismissed(survey)
+
+// Uma pesquisa de feedback, para o seu item de menu "Enviar feedback"
+const box = octadash.surveys().find((s) => s.kind === 'feedback')
+if (box) octadash.surveySent(box, text)
+
+// Chamada quando a lista muda
+const stop = octadash.onSurveys(() => setSurvey(octadash.dueSurvey()))
+```
+
+- `dueSurvey` dá uma pesquisa nunca perguntada nesta instalação, depois dos
+  dias desde a primeira abertura do app. O que já foi perguntado e a última
+  lista ficam no `storage`.
+- A página de uma pesquisa é comparada com o nome da tela com uma `/` na
+  frente, sem diferenciar maiúsculas: `/settings` vale para a tela `Settings`,
+  `/settings/*` para o caminho `/settings/profile` do Expo Router. Sem página,
+  ela aparece em toda tela.
+- A lista chega com o primeiro lote, alguns segundos depois de abrir;
+  `await octadash.flush()` envia o que está esperando e traz a lista antes.
+
 ## O que é guardado
 
 - O id da instalação é um id aleatório guardado no celular. O Octadash guarda

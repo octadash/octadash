@@ -19,6 +19,13 @@ export interface MoneyPayment {
   refunded: number
   /** The gateway's fee, in minor units; null when the gateway does not say. */
   fee: number | null
+  /**
+   * The tax the customer paid with it (VAT, sales tax), collected for the
+   * government and not revenue, in minor units. Paddle's `totals.tax`, a
+   * Stripe invoice's taxes, RevenueCat's share of the store price. Absent or
+   * null when the gateway does not say (Asaas): the payment counts whole.
+   */
+  tax?: number | null
   /** ISO 4217, upper case. */
   currency: string
   /** card, pix, boleto, paypal... lower case; '' when unknown. */

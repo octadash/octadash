@@ -5,8 +5,10 @@ import {
   addSourceArea,
   aiByGroup,
   aiCallPaths,
+  aiLoops,
   aiModelUse,
   aiPerformance,
+  aiPromptVersions,
   aiTools,
   allows,
   compileLogQuery,
@@ -24,10 +26,12 @@ import {
   getOverviewCards,
   getTrace,
   hasPageScript,
+  hasTrafficImports,
   issueAccounts,
   issueEvent,
   issueStats,
   isTraceId,
+  listGoals,
   listGroups,
   listIssues,
   listKeyEvents,
@@ -51,6 +55,7 @@ import {
   type PlaceCheck,
   parseLogQuery,
   placesNow,
+  rateWebVital,
   releaseIssueCounts,
   releaseIssueIds,
   releaseStats,
@@ -66,6 +71,7 @@ import {
   sourcesLastData,
   type TokenScopes,
   type TrafficEngagement,
+  type TrafficFilter,
   type TrafficRow,
   traceEndpoints,
   trafficEngagement,
@@ -74,6 +80,10 @@ import {
   usageClients,
   usageEvents,
   usageTotals,
+  WEB_VITAL_LIMITS,
+  WEB_VITALS,
+  type WebVital,
+  webVitals,
 } from '@octadash/db'
 import { AI_PRICES_DATE } from '@octadash/integrations'
 import {
@@ -100,12 +110,16 @@ import { services } from './context'
 import { APP_CALLS, loadCosts } from './costs'
 import { payingCustomers } from './customers'
 import { ACCOUNT_TOOLS } from './mcp-account-tools'
+import { ACTION_TOOLS } from './mcp-action-tools'
 import { AI_TOOLS } from './mcp-ai-tools'
 import { CHART_TOOLS } from './mcp-chart-tools'
 import { CONFIG_TOOLS } from './mcp-config-tools'
 import { CUSTOMER_TOOLS } from './mcp-customer-tools'
 import { DEPLOY_TOOLS } from './mcp-deploy-tools'
+import { EMAIL_TOOLS } from './mcp-email-tools'
 import { EXPENSE_TOOLS } from './mcp-expense-tools'
+import { GOAL_TOOLS } from './mcp-goal-tools'
+import { IMPORT_TOOLS } from './mcp-import-tools'
 import { INFRA_TOOLS } from './mcp-infra-tools'
 import { ONCALL_TOOLS } from './mcp-oncall-tools'
 import { OPERATION_TOOLS } from './mcp-operation-tools'
@@ -133,13 +147,18 @@ import { loadOverview } from './overview'
 import { levelLine, slaReport } from './sla'
 import { loadStore } from './store'
 
-/** The detail ai_usage gives with `by`: one grouping, the speed per model, or the tools. */
+type AiDetailBy = AiGroup | 'speed' | 'tools' | 'prompts' | 'loops'
+
+/** The detail ai_usage gives with `by`: one grouping, the speed per model, tools, prompts or loops. */
 async function aiDetailFor(
   clickhouse: Parameters<typeof aiByGroup>[0],
   scope: Parameters<typeof aiByGroup>[1],
-  by: AiGroup | 'speed' | 'tools' | undefined,
+  by: AiDetailBy | undefined,
 ) {
   if (!by) return null
+  if (by === 'prompts')
+    return { kind: 'prompts' as const, rows: await aiPromptVersions(clickhouse, scope, 50) }
+  if (by === 'loops') return { kind: 'loops' as const, rows: await aiLoops(clickhouse, scope) }
   if (by === 'speed')
     return { kind: 'speed' as const, rows: await aiPerformance(clickhouse, scope) }
   if (by === 'tools') return { kind: 'tools' as const, rows: await aiTools(clickhouse, scope) }
@@ -498,17 +517,41 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         .default(7)
         .describe('How many days back, 7 by default.'),
       top: z.number().int().min(1).max(50).default(10).describe('Rows per list, 10 by default.'),
+      goal: z
+        .string()
+        .optional()
+        .describe(
+          'A goal id (from goals): every number then counts only the visits that reached it, so channels and sources say where converting visitors came from.',
+        ),
     }),
     async run(input, { orgId }) {
       const { clickhouse, db } = services()
       const { all, scope: chosen } = await productsOf(orgId, input.product as string | undefined)
+      const goals = input.goal
+        ? await listGoals(
+            db,
+            orgId,
+            chosen.map((p) => p.id),
+          )
+        : []
+      if (input.goal && !goals.some((g) => g.id === input.goal)) {
+        throw new Error('No such goal in these products: see goals for the ids.')
+      }
       const days = Number(input.days)
       const top = Number(input.top)
       const ids = chosen.map((p) => p.id)
       const to = new Date()
       const from = new Date(to.getTime() - days * 86_400_000)
       const before = new Date(from.getTime() - days * 86_400_000)
-      const scope = { orgId, projectIds: chosen.map((p) => p.id), from, to }
+      const scope = {
+        orgId,
+        projectIds: chosen.map((p) => p.id),
+        from,
+        to,
+        goals,
+        imported: await hasTrafficImports(services().db, orgId, ids, before, to).catch(() => false),
+        filters: input.goal ? [{ dimension: 'goal' as const, value: String(input.goal) }] : [],
+      }
       const [now, previous, engaged, engagedBefore, lists, incidents] = await Promise.all([
         trafficSummary(clickhouse, scope),
         trafficSummary(clickhouse, { ...scope, from: before, to: from }),
@@ -589,6 +632,79 @@ const READ_AND_ADD_TOOLS: Tool[] = [
               comparedWith: d.server === 'logs' ? 'server log lines' : 'server requests',
             }
           }),
+      }
+    },
+  },
+  {
+    name: 'web_vitals',
+    needs: [['traffic', 'read']],
+    title: 'Web vitals',
+    description:
+      "Page speed as visitors' browsers measured it (Google's Core Web Vitals, from the Octadash browser script or posthog-js): for each vital the 75th percentile of page views (how Google judges a page), how many views measured it, and how many were good, needed improvement or poor by Google's limits. LCP (loading), INP (responsiveness), FCP (first paint) and TTFB (server response) in milliseconds, CLS (visual stability) without a unit. pages lists the pages with the most measured views with their own 75th percentiles. Give device (desktop, mobile, tablet) or page to narrow it. Bots are left out.",
+    input: z.object({
+      product,
+      days: z
+        .number()
+        .int()
+        .min(1)
+        .max(90)
+        .default(7)
+        .describe('How many days back, 7 by default.'),
+      top: z.number().int().min(1).max(50).default(10).describe('Pages listed, 10 by default.'),
+      device: z
+        .enum(['desktop', 'mobile', 'tablet'])
+        .optional()
+        .describe('Only views on this kind of device.'),
+      page: z.string().max(1000).optional().describe('Only this page, as a path ("/pricing").'),
+    }),
+    async run(input, { orgId }) {
+      const { clickhouse } = services()
+      const { all, scope: chosen } = await productsOf(orgId, input.product as string | undefined)
+      const days = Number(input.days)
+      const to = new Date()
+      const from = new Date(to.getTime() - days * 86_400_000)
+      const filters: TrafficFilter[] = [
+        ...(input.device ? [{ dimension: 'device' as const, value: String(input.device) }] : []),
+        ...(input.page ? [{ dimension: 'page' as const, value: String(input.page) }] : []),
+      ]
+      const found = await webVitals(
+        clickhouse,
+        { orgId, projectIds: chosen.map((p) => p.id), from, to, filters },
+        Number(input.top),
+      )
+      const round = (n: number | null, vital: WebVital) =>
+        n === null ? null : vital === 'CLS' ? Math.round(n * 10000) / 10000 : Math.round(n)
+      return {
+        period: { from, to, days },
+        measuredViews: found.views,
+        limits: Object.fromEntries(
+          WEB_VITALS.map((v) => [
+            v,
+            { goodUpTo: WEB_VITAL_LIMITS[v][0], poorAbove: WEB_VITAL_LIMITS[v][1] },
+          ]),
+        ),
+        vitals: Object.fromEntries(
+          WEB_VITALS.map((v) => {
+            const x = found.vitals[v]
+            return [
+              v,
+              {
+                p75: round(x.p75, v),
+                rating: x.p75 === null ? null : rateWebVital(v, x.p75),
+                views: x.samples,
+                good: x.good,
+                needsImprovement: x.improve,
+                poor: x.poor,
+              },
+            ]
+          }),
+        ),
+        pages: found.pages.map((p) => ({
+          page: p.path || '/',
+          ...(chosen.length > 1 ? { product: slugOf(all, p.product) } : {}),
+          views: p.views,
+          p75: Object.fromEntries(WEB_VITALS.map((v) => [v, round(p.p75[v], v)])),
+        })),
       }
     },
   },
@@ -1484,7 +1600,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['money', 'read']],
     title: 'Money',
     description:
-      'Revenue, MRR, new subscriptions, churn and failed charges for a period, against the period before, per product and with the latest payments. mrrMovements says how MRR moved per customer (start + new + reactivation + expansion - contraction - churn = end), with churn split into voluntary and involuntary (lost to failed payments). problems: charges overdue and pending now (up to a year old) and refused in the period by the gateway reason. refunds and chargebacks (open, won, lost) of the charges made in the period, with rates; open and lost chargebacks are already out of revenue. trials: started, ended, converted (a paid charge from a day before the trial ended) and in a trial now; absent when no subscription had a trial. paidNotSeen: first charges of customers the product has not named with $customer since paying (a customer who paid and may not get in), for products that send $customer with the gateway customer id; productsChecked 0 means none does. Amounts are in the organization currency, converted at each day rate.',
+      'Revenue, MRR, new subscriptions, churn and failed charges for a period, against the period before, per product and with the latest payments. mrrMovements says how MRR moved per customer (start + new + reactivation + expansion - contraction - churn = end), with churn split into voluntary and involuntary (lost to failed payments). problems: charges overdue and pending now (up to a year old) and refused in the period by the gateway reason. refunds and chargebacks (open, won, lost) of the charges made in the period, with rates; open and lost chargebacks are already out of revenue. trials: started, ended, converted (a paid charge from a day before the trial ended) and in a trial now; absent when no subscription had a trial. paidNotSeen: first charges of customers the product has not named with $customer since paying (a customer who paid and may not get in), for products that send $customer with the gateway customer id; productsChecked 0 means none does. totals.taxPaidByCustomers: tax customers paid with their payments (Paddle, Stripe invoices, RevenueCat), already out of revenue. Amounts are in the organization currency, converted at each day rate.',
     input: z.object({
       product,
       period: z
@@ -1510,6 +1626,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
           revenue: major(data.totals.revenue),
           oneOffRevenue: major(data.totals.oneOffRevenue),
           refunded: major(data.totals.refunded),
+          taxPaidByCustomers: major(data.totals.tax),
           mrr: major(data.totals.mrr),
           newSubscriptions: data.totals.started,
           churnPercent: share(data.totals.churn),
@@ -1855,7 +1972,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
     needs: [['costs', 'read']],
     title: 'AI calls',
     description:
-      'Model calls the products reported themselves (OpenTelemetry gen_ai spans, PostHog AI events, OpenRouter Broadcast) over the last days: per product and model, the calls, failures, input, output and cached tokens, and the cost in US dollars at list price unless the app sent its own. A call with the same generation id on two paths counts once; twoPaths names products that receive calls both from OpenRouter Broadcast and from the app. With by, the same calls taken apart: by feature, person (coded id), session (conversation), agent, customer or modality (kind of output), the most expensive first, calls that did not say in a row with an empty key; by speed, per model the answer time (median and 95th percentile), time to first token, tokens a second, cache share, reasoning tokens, rate-limited calls and calls answered by another model; by tools, the tools agents called from the traces (execute_tool spans and MCP tools/call). Apart from the bills of connected AI accounts, which the costs tool reads.',
+      'Model calls the products reported themselves (OpenTelemetry gen_ai spans, PostHog AI events, OpenRouter Broadcast) over the last days: per product and model, the calls, failures, input, output and cached tokens, and the cost in US dollars at list price unless the app sent its own. A call with the same generation id on two paths counts once; twoPaths names products that receive calls both from OpenRouter Broadcast and from the app. With by, the same calls taken apart: by feature, person (coded id), session (conversation), agent, customer or modality (kind of output), the most expensive first, calls that did not say in a row with an empty key; by speed, per model the answer time (median and 95th percentile), time to first token, tokens a second, cache share, reasoning tokens, rate-limited calls and calls answered by another model; by tools, the tools agents called from the traces (execute_tool spans and MCP tools/call); by prompts, per feature, prompt, prompt version and model the calls, failures, cost, median answer time, first and last call, and the ratings of its answers (good, bad, unrated: from $ai_metric, $ai_feedback, $ai_rating or gen_ai.evaluation.result); by loops, traces where an agent may be going round in circles (a tool 10 times or more in a row, or 50 model calls or more in one trace) with what they cost. Apart from the bills of connected AI accounts, which the costs tool reads.',
     input: z.object({
       product,
       days: z
@@ -1866,10 +1983,10 @@ const READ_AND_ADD_TOOLS: Tool[] = [
         .default(7)
         .describe('How many days back, 7 by default.'),
       by: z
-        .enum([...AI_GROUPS, 'speed', 'tools'])
+        .enum([...AI_GROUPS, 'speed', 'tools', 'prompts', 'loops'])
         .optional()
         .describe(
-          'Also take the calls apart: feature, person, session, agent, customer, modality, speed or tools.',
+          'Also take the calls apart: feature, person, session, agent, customer, modality, speed, tools, prompts (prompt versions with ratings) or loops (traces that look like an agent loop).',
         ),
     }),
     async run(input, { orgId }) {
@@ -1879,7 +1996,7 @@ const READ_AND_ADD_TOOLS: Tool[] = [
       const to = new Date()
       const from = new Date(to.getTime() - days * 86_400_000)
       const scope = { orgId, projectIds: chosen.map((p) => p.id), from, to }
-      const by = input.by as AiGroup | 'speed' | 'tools' | undefined
+      const by = input.by as AiDetailBy | undefined
       const [rows, paths, detail] = await Promise.all([
         aiModelUse(clickhouse, scope),
         aiCallPaths(clickhouse, scope),
@@ -1962,6 +2079,41 @@ const READ_AND_ADD_TOOLS: Tool[] = [
                 failed: r.errors,
                 msMedian: round(r.durationP50),
                 msP95: round(r.durationP95),
+              })),
+            }
+          : {}),
+        ...(detail?.kind === 'prompts'
+          ? {
+              by,
+              prompts: detail.rows.map((r) => ({
+                product: slugOf(all, r.projectId),
+                feature: r.feature || null,
+                prompt: r.prompt || null,
+                version: r.version || null,
+                model: r.model,
+                calls: r.calls,
+                failed: r.errors,
+                costUsd: usd(r.cost),
+                answerMsMedian: round(r.latencyP50),
+                firstCall: r.firstAt,
+                lastCall: r.lastAt,
+                ratedGood: r.good,
+                ratedBad: r.bad,
+                ratedWithoutVerdict: r.unrated,
+              })),
+            }
+          : {}),
+        ...(detail?.kind === 'loops'
+          ? {
+              by,
+              loops: detail.rows.map((r) => ({
+                product: slugOf(all, r.projectId),
+                traceId: r.traceId,
+                kind: r.kind,
+                name: r.name,
+                times: r.times,
+                startedAt: r.startedAt,
+                costUsd: usd(r.cost),
               })),
             }
           : {}),
@@ -2212,13 +2364,17 @@ export const MCP_TOOLS: Tool[] = withAudit([
   ...OPERATION_TOOLS,
   ...ONCALL_TOOLS,
   ...AI_TOOLS,
+  ...ACTION_TOOLS,
   ...POSTMORTEM_TOOLS,
   ...ACCOUNT_TOOLS,
   ...EXPENSE_TOOLS,
   ...INFRA_TOOLS,
   ...DEPLOY_TOOLS,
+  ...EMAIL_TOOLS,
   ...TRACKER_TOOLS,
   ...CHART_TOOLS,
+  ...GOAL_TOOLS,
+  ...IMPORT_TOOLS,
   ...STORE_TOOLS,
   ...PLAY_TOOLS,
   ...SEARCH_TOOLS,

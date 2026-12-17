@@ -1,13 +1,15 @@
-import { lastPageview, listSources } from '@octadash/db'
+import { lastPageview, listSources, listTrafficImports } from '@octadash/db'
 import { ArrowLeftIcon, CheckIcon, CodeIcon, PlusIcon, ShieldCheckIcon } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getFormatter, getTranslations } from 'next-intl/server'
 import { dismissAreaAction } from '@/actions/areas'
 import { addTrafficToSourceAction } from '@/actions/traffic'
+import { deleteTrafficImportAction } from '@/actions/traffic-import'
 import { CopyField } from '@/components/copy-field'
 import { RouteDialog, RouteSheet } from '@/components/route-overlay'
 import { SourceTag } from '@/components/source-tag'
+import { TrafficImportDialog } from '@/components/traffic-import-dialog'
 import { TrafficInstall } from '@/components/traffic-install'
 import { TrafficSourceForm } from '@/components/traffic-source-form'
 import { Badge } from '@/components/ui/badge'
@@ -16,7 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { isTrafficPlatform } from '@/lib/traffic-setup'
 import { cn } from '@/lib/utils'
 import { services } from '@/server/context'
-import { canManage, requireOrg } from '@/server/session'
+import { canManage, canOperate, requireOrg } from '@/server/session'
 import { getProjectBySlug } from '@/server/visible'
 
 /**
@@ -38,8 +40,10 @@ export default async function TrafficSetupPage({
   const project = await getProjectBySlug(db, org.id, slug)
   if (!project) notFound()
   const manager = canManage(org.role)
-  const [sources, t, tp, format] = await Promise.all([
+  const operator = canOperate(org.role)
+  const [sources, imports, t, tp, format] = await Promise.all([
     listSources(db, org.id, project.id),
+    listTrafficImports(db, org.id, [project.id]),
     getTranslations('trafficSetup'),
     getTranslations('platforms'),
     getFormatter(),
@@ -219,6 +223,61 @@ export default async function TrafficSetupPage({
               />
             </RouteSheet>
           )}
+
+          <Card>
+            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+              <div className="flex max-w-xl flex-col gap-1">
+                <CardTitle>
+                  <h2 className="font-display text-lg font-semibold">{t('history.heading')}</h2>
+                </CardTitle>
+                <p className="text-sm text-muted-foreground">{t('history.intro')}</p>
+              </div>
+              {operator && <TrafficImportDialog slug={project.slug} />}
+            </CardHeader>
+            <CardContent>
+              {imports.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t('history.empty')}</p>
+              ) : (
+                <ul className="flex flex-col divide-y divide-border">
+                  {imports.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0"
+                    >
+                      <div className="flex min-w-48 flex-1 flex-col gap-0.5">
+                        <span className="text-sm font-medium">
+                          {t('history.row', {
+                            from: format.dateTime(new Date(`${item.firstDay}T12:00:00Z`), {
+                              dateStyle: 'medium',
+                            }),
+                            to: format.dateTime(new Date(`${item.lastDay}T12:00:00Z`), {
+                              dateStyle: 'medium',
+                            }),
+                          })}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {t('history.details', {
+                            pageviews: format.number(item.pageviews),
+                            by: item.createdBy,
+                            when: format.relativeTime(item.createdAt),
+                          })}
+                        </span>
+                      </div>
+                      {operator && (
+                        <form action={deleteTrafficImportAction} className="ml-auto">
+                          <input type="hidden" name="slug" value={project.slug} />
+                          <input type="hidden" name="id" value={item.id} />
+                          <Button type="submit" size="sm" variant="ghost">
+                            {t('history.delete')}
+                          </Button>
+                        </form>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
 
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline">

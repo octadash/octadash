@@ -28,9 +28,9 @@ erro, linha de log ou pagamento sem ninguém baixar nada.
 webhook, ou um arquivo pequeno `octadash-test.txt` no bucket, que pode ser
 apagado.
 
-Um destino começa com as linhas gravadas depois que ele é criado; o passado
-você baixa pela exportação de dados. Um tipo incluído depois começa a partir
-do momento em que entra.
+Um destino começa com as linhas gravadas depois que ele é criado; para mandar
+o passado também, use [Enviar dados antigos](#enviar-dados-antigos). Um tipo
+incluído depois começa a partir do momento em que entra.
 
 ## O que chega
 
@@ -73,12 +73,36 @@ uma chave que só grava nele. Preencha o endpoint
 chave de acesso e a chave secreta. A chave secreta fica criptografada e nunca
 volta para o navegador.
 
+## Enviar dados antigos
+
+**Enviar dados antigos** em um destino manda o que o Octadash já guardou, desde
+o começo de um dia que você escolhe (UTC), para cada tipo que ele envia: só as
+linhas gravadas antes de o destino começar a mandar aquele tipo, já que o resto
+ele já enviou. As linhas vão da mais antiga para a mais nova pelo horário delas
+(`timestamp`, ou `at` nos pagamentos), um pouco a cada rodada (a cada 5
+minutos, seja qual for o intervalo do destino) até alcançar, então o worker
+nunca para por causa disso. O envio normal do destino vai primeiro em cada
+rodada. Só vai o que o produto ainda guarda.
+
+- **Bucket S3**: os arquivos vão para `<pasta>/backfill/<tipo>/<dia>/`, pelo
+  dia das linhas, e nunca se misturam com os da exportação normal.
+- **Webhook**: cada lote leva também `X-Octadash-Backfill: true`.
+
+A lista mostra até onde chegou (**Enviando dados antigos desde...**, depois
+**Dados antigos desde... enviados**). **Parar de enviar dados antigos** para o
+envio; pedir de novo com outro dia recomeça daquele dia. O envio dos dados
+antigos espera enquanto o envio normal do destino falha, porque o mesmo
+endereço recusaria os dois.
+
 ## Quando uma entrega falha
 
 Cada destino lembra, para cada tipo, a última linha que entregou. Uma rodada
 que falha para ali e a próxima envia as mesmas linhas de novo, então nada fica
 para trás; uma linha pode chegar duas vezes, nunca nenhuma. A lista mostra
-**Falhando desde** com o erro até uma rodada dar certo. **Pausar** para o
+**Falhando desde** com o erro até uma rodada dar certo, e a
+[regra de alerta](/pt/use/uptime#emergências-e-sinais) **Exportação falhando** (um
+sinal por padrão) abre no primeiro produto do destino depois de 30 minutos e
+fecha na próxima entrega ou quando o destino é pausado ou apagado. **Pausar** para o
 envio; o que for gravado enquanto isso sai quando retomar, desde que o
 Octadash ainda guarde (cada produto escolhe quanto tempo guarda cada tipo).
 
@@ -91,8 +115,10 @@ guarda dados no Octadash não alcança as cópias já entregues.
 
 ## Por um assistente de IA ou pela API
 
-`list_exports` mostra cada destino com o estado; `update_export` muda o que ele
-envia, de quanto em quanto tempo, ou pausa; `test_export` envia um teste;
+`list_exports` mostra cada destino com o estado e o envio de dados antigos;
+`update_export` muda o que ele envia, de quanto em quanto tempo, ou pausa, e
+com `backfillFrom` (um dia, `YYYY-MM-DD`) manda o passado ou com
+`stopBackfill` para esse envio; `test_export` envia um teste;
 `delete_export` remove. As mesmas ferramentas estão na [API REST](/pt/use/api).
 Criar um destino, ou trocar o endereço ou as chaves dele, só pelo painel: um
 token nunca pode conseguir mandar seus dados para um lugar novo.

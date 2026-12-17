@@ -55,6 +55,7 @@ export type TimelineEntry =
       }[]
     }
   | { kind: 'escalated'; at: Date; rounds: number; policy: string }
+  | { kind: 'action'; at: Date; name: string; action: string; ok: boolean; status: number | null }
 
 export interface SameTime {
   id: string
@@ -265,6 +266,16 @@ export async function loadEmergency(
           ok: to.ok === true,
           error: to.error ?? null,
         })),
+      })
+    } else if (e.kind === 'action') {
+      const body = jsonBody(e.body) as { name?: string; ok?: boolean; status?: number | null }
+      timeline.push({
+        kind: 'action',
+        at: e.at,
+        name,
+        action: body.name ?? '?',
+        ok: body.ok === true,
+        status: body.status ?? null,
       })
     } else if (e.kind === 'escalated') {
       const body = jsonBody(e.body) as { rounds?: number; policy?: string }

@@ -1,6 +1,6 @@
 import { connect } from 'node:tls'
 import { assertPublicUrl, readLimited } from './net'
-import { readStatusPage, readsApi, statusDown } from './status-page'
+import { chosenTrouble, readStatusPage, readsApi, statusDown } from './status-page'
 import { addStage, NO_STAGES, type Stages, timedFetch } from './timing'
 
 export const USER_AGENT = 'OctadashUptime/1.0 (+https://github.com/octadash/octadash)'
@@ -20,8 +20,9 @@ const ANSWER_BODY_CHARS = 1024
  * site: the address answers with a page (2xx or 3xx after redirects).
  * health: a health endpoint answers 2xx with something that is not HTML, so a
  * framework's "not found" page served with 200 does not count as healthy.
- * status: a provider's status page (Statuspage JSON); down while the provider
- * reports a partial or full outage.
+ * status: a provider's status page (Statuspage, incident.io or Datadog JSON);
+ * down while the provider reports a partial or full outage, of the whole page
+ * or of the parts chosen.
  */
 export type CheckKind = 'site' | 'health' | 'status'
 
@@ -71,6 +72,8 @@ export interface CheckOptions {
    * first 64 KB of the body: a page that answers 200 with "Maintenance" is down.
    */
   keyword?: { text: string; absent?: boolean } | null
+  /** Status pages: the parts the product uses ("Group › Name"); empty for the whole page. */
+  statusParts?: readonly string[]
   fetch?: typeof fetch
   inspectTls?: (host: string, port: number) => Promise<TlsInfo | null>
   now?: () => number
@@ -388,23 +391,40 @@ export async function checkUrl(input: string, options: CheckOptions = {}): Promi
   }
   if (kind === 'status') {
     const read = status >= 200 && status < 300 ? readStatus(body) : null
-    const down = read === null || statusDown(read)
+    const chosen = options.statusParts ?? []
+    const down = read === null || statusDown(read, chosen)
+    const trouble = read && chosen.length > 0 ? chosenTrouble(read, chosen) : null
+    // What the provider says is kept whenever it is not all good (for the
+    // parts chosen, when there are some), without the list of every part.
+    const said = read
+      ? {
+          indicator: read.indicator,
+          description: read.description,
+          incidents: read.incidents,
+          components: trouble ?? read.components,
+        }
+      : null
+    const quiet = read && (trouble ? trouble.length === 0 : read.indicator === 'none')
     return {
       ...empty,
       up: !down,
       status,
       durationMs,
-      error: down ? (read ? `provider ${read.indicator}` : 'not a status page') : null,
+      error: down
+        ? read
+          ? trouble
+            ? `provider part ${trouble.find((p) => p.status.endsWith('outage'))?.name ?? ''}`
+            : `provider ${read.indicator}`
+          : 'not a status page'
+        : null,
       ip,
       finalUrl: page.url.href,
       redirects: page.redirects,
-      // What the provider says is kept whenever it is not all good.
-      answer:
-        read && read.indicator !== 'none'
-          ? { headers: {}, body: JSON.stringify(read).slice(0, ANSWER_BODY_CHARS * 4) }
-          : read
-            ? null
-            : answerOf(page.response.headers, body),
+      answer: quiet
+        ? null
+        : said
+          ? { headers: {}, body: JSON.stringify(said).slice(0, ANSWER_BODY_CHARS * 4) }
+          : answerOf(page.response.headers, body),
     }
   }
   const answered = isUp(kind, status, contentType, body)
@@ -465,4 +485,37 @@ function answerOf(headers: Headers, body: string) {
     out[name] = value.slice(0, 500)
   })
   return { headers: out, body: body.slice(0, ANSWER_BODY_CHARS) }
+}
+
+/**
+ * Every part a status page lists, so a monitor can choose the ones its
+ * product uses. Null when the address does not answer a status page.
+ */
+export async function readStatusParts(
+  input: string,
+  options: Pick<CheckOptions, 'allowPrivate' | 'fetch' | 'timeoutMs'> = {},
+) {
+  let url: URL
+  try {
+    url = new URL(input)
+  } catch {
+    return null
+  }
+  try {
+    const page = await follow(
+      options.fetch ?? fetch,
+      false,
+      url,
+      options.allowPrivate ?? false,
+      options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      { ...NO_STAGES },
+      Date.now,
+      () => {},
+    )
+    if (page.response.status < 200 || page.response.status >= 300) return null
+    const read = readStatus(await readLimited(page.response, STATUS_BODY_LIMIT))
+    return read ? { indicator: read.indicator, parts: read.parts } : null
+  } catch {
+    return null
+  }
 }

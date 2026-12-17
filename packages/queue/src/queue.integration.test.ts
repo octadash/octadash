@@ -7,6 +7,7 @@ import { type LiveEvent, ValkeyLiveHub, ValkeyLivePublisher } from './live'
 import { ValkeyProbes } from './probes'
 import { ValkeySink } from './sink'
 import { createValkey, type Redis, STREAMS, WRITERS_GROUP } from './streams'
+import { ValkeySurveyAudience } from './survey-audience'
 
 const url = process.env.VALKEY_URL
 const log = createLogger('test', 'silent')
@@ -162,6 +163,24 @@ describe.skipIf(!url)('valkey streams (needs VALKEY_URL)', () => {
 })
 
 describe.skipIf(!url)('probe results (needs VALKEY_URL)', () => {
+  it('keeps the people of a survey shown to a segment, replaced whole', async () => {
+    const redis = createValkey(url ?? '', { name: 'octadash-test' })
+    const audience = new ValkeySurveyAudience(redis)
+    const [a, b] = ['survey-test-a', 'survey-test-b']
+    await audience.write(a, ['p1', 'p2'])
+    await audience.write(b, ['p2'])
+    expect(await audience.holding([a, b], 'p2')).toEqual(new Set([a, b]))
+    expect(await audience.holding([a, b], 'p1')).toEqual(new Set([a]))
+    await audience.write(a, ['p3'])
+    expect(await audience.holding([a], 'p1')).toEqual(new Set())
+    expect(await redis.ttl(`octadash:survey:${a}:people`)).toBeGreaterThan(0)
+    await audience.write(b, [])
+    expect(await audience.holding([b], 'p2')).toEqual(new Set())
+    await audience.remove([a])
+    expect(await audience.holding([a], 'p3')).toEqual(new Set())
+    redis.disconnect()
+  })
+
   it('keeps the targets and gives results back after a cursor', async () => {
     const redis = createValkey(url ?? '', { name: 'octadash-test' })
     await redis.del('octadash:probe:results', 'octadash:probe:cursor', 'octadash:probe:targets')

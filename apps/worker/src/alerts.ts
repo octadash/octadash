@@ -4,10 +4,12 @@ import { decryptSecret, type Logger, uuidv7 } from '@octadash/core'
 import { loadCostsWith } from '@octadash/costs/load'
 import {
   type ActiveMonitor,
+  activationRates,
   aiDayCosts,
   assignMonitoredSubdomains,
   type ChannelRow,
   chargeTraffic,
+  chatStateOf,
   claimPendingIncidents,
   closeNotices,
   closeStaleMonitorIncidents,
@@ -26,6 +28,9 @@ import {
   diskTrends,
   domainProofsDue,
   type EventRhythm,
+  emailAccessBySender,
+  emailSendersToCheck,
+  emailWindowBySender,
   endedSubscriptions,
   errorRates,
   errorTotals,
@@ -79,8 +84,13 @@ import {
   mergeIncidentData,
   metricCrosses,
   metricValues,
+  monitorUsers,
+  mrrMovements,
   NOTICE_KINDS,
   newSevereFindings,
+  npsOf,
+  npsWindows,
+  openChatMessages,
   openIncident,
   type PageviewNormal,
   type PendingIncident,
@@ -96,6 +106,7 @@ import {
   productNames,
   productsDueForSecurity,
   productsWithEvent,
+  providersDownNow,
   recentErrorProducts,
   recordDomainProofCheck,
   recordFindings,
@@ -106,14 +117,18 @@ import {
   ruleFor,
   SERVICE_WINDOW_MINUTES,
   type SignupNormal,
+  saveDkimCheck,
   searchVisits,
   serviceNormals,
+  setChatState,
   setDnsAnswer,
   setProjectDomains,
   signupNormals,
   signupsAround,
+  signupsByProduct,
   signupTraffic,
   startEscalation,
+  stopChatMessage,
   subdomainScanDue,
   syncCodeRepos,
   syncOutages,
@@ -126,13 +141,15 @@ import {
   usageFrom,
 } from '@octadash/db'
 import {
+  ACCESS_TAG_PATTERN,
+  type AlertMessage,
   builtinIntegrations,
+  type CodeHostClient,
   type CostShare,
+  chatButtons,
+  codeHostClient,
   costProvider,
-  githubFile,
-  githubLockfiles,
-  githubRepos,
-  type HostRepo,
+  type HostAuth,
   type NotificationIntegration,
   type SplitMode,
   splitCost,
@@ -155,7 +172,8 @@ import {
   probePort,
   sourceMapFindings,
 } from './active-checks'
-import { type AlertEvent, alertLocale, alertMessage } from './alert-text'
+import { type AlertEvent, alertLocale, alertMessage, chatLine } from './alert-text'
+import { ACTIVATION_WEEKS, activationDropped, churnInvoluntary } from './cross-checks'
 import {
   type Advisory,
   createOsv,
@@ -165,6 +183,7 @@ import {
   parseLockfile,
   uniquePinned,
 } from './dependencies'
+import { accessBlocked, checkDkim, emailInTrouble, emailRates, isMailDomain } from './email-checks'
 import {
   addDays,
   aiOutgrowsRevenue,
@@ -202,6 +221,18 @@ import {
   subdomainFindings,
 } from './subdomains'
 import type { DnsEvent, SlowEvent, Transition } from './uptime'
+
+/** Providers down now for the products of emergencies that opened; never stops a message. */
+async function providersDownOf(
+  db: Db,
+  incidents: { project_id: string }[],
+  event: AlertEvent,
+): Promise<Map<string, string[]> | undefined> {
+  if (event !== 'open') return undefined
+  return providersDownNow(db, [...new Set(incidents.map((incident) => incident.project_id))]).catch(
+    () => undefined,
+  )
+}
 
 export const ALERT_QUEUES = {
   /** Sends what is due. Woken when an incident opens or closes, and every minute as a safety net. */
@@ -242,6 +273,10 @@ export const ALERT_QUEUES = {
   seo: 'alerts-seo',
   /** Disks filling up, every 30 minutes: the line is drawn through hours. */
   disks: 'alerts-disks',
+  /** E-mail bounces and complaints, every 15 minutes, over the last 24 hours. */
+  email: 'alerts-email',
+  /** DKIM records of the sending domains, hourly for those not checked in a day. */
+  dkim: 'alerts-dkim',
 } as const
 
 /** The longest quiet spell a Log alert waits for before it closes, in minutes. */
@@ -407,8 +442,28 @@ export function actionable(event: AlertEvent, incidents: PendingIncident[]) {
   )
 }
 
+/**
+ * Whether a failed chat edit may work on a later try: the chat was slow, down
+ * (5xx) or asked to slow down (429, 408), or the network failed. Anything
+ * else (the message deleted, the bot removed, the channel's settings broken)
+ * will fail the same way every time.
+ */
+export function chatMayRecover(err: unknown): boolean {
+  const status = (err as { status?: unknown } | null)?.status
+  if (typeof status === 'number') return status === 408 || status === 429 || status >= 500
+  const name = (err as { name?: unknown } | null)?.name
+  return (
+    name === 'AbortError' ||
+    name === 'TimeoutError' ||
+    (err instanceof TypeError && /fetch failed/i.test(err.message))
+  )
+}
+
 /** The channel's settings with its secrets decrypted, ready for the integration. */
-export function channelConfig(channel: ChannelRow, secret: string): Record<string, unknown> {
+export function channelConfig(
+  channel: Pick<ChannelRow, 'config' | 'secrets'>,
+  secret: string,
+): Record<string, unknown> {
   const config = { ...((channel.config as Record<string, unknown>) ?? {}) }
   for (const [key, value] of Object.entries((channel.secrets as Record<string, string>) ?? {})) {
     config[key] = decryptSecret(value, secret)
@@ -483,16 +538,8 @@ const ADVISORIES_PER_PRODUCT = 500
 /** A code host's list of repositories is read again after this long. */
 const CODE_HOST_EVERY_MS = 23 * 60 * 60_000
 
-/** What the worker asks a code host (GitHub): its repositories, their lockfiles, a file. */
-export interface CodeHostApi {
-  repos(token: string): Promise<HostRepo[]>
-  lockfiles(token: string, repo: { fullName: string; defaultBranch: string }): Promise<string[]>
-  file(
-    token: string,
-    repo: { fullName: string; defaultBranch: string },
-    path: string,
-  ): Promise<string>
-}
+/** What the worker asks a code host (GitHub, GitLab, Bitbucket): its repositories, their lockfiles, a file. */
+export type CodeHostApi = Pick<CodeHostClient, 'repos' | 'lockfiles' | 'file'>
 
 /** Products whose security checks run in one job, so a day spreads them. */
 const SECURITY_BATCH = 10
@@ -573,6 +620,26 @@ export function createAlerts(deps: AlertsDeps) {
     )
   }
 
+  /** Names of the other products that use a provider monitor, for its shared outage. */
+  async function sharedWith(monitor: { id: string; org_id: string; project_id: string }) {
+    try {
+      const ids = (await monitorUsers(deps.db, monitor.org_id, [monitor.id])).get(monitor.id) ?? []
+      const others = ids.filter((id) => id !== monitor.project_id)
+      if (others.length === 0) return []
+      const rows = await deps.db
+        .selectFrom('project')
+        .select('name')
+        .where('org_id', '=', monitor.org_id)
+        .where('id', 'in', others)
+        .orderBy('name')
+        .execute()
+      return rows.map((r) => r.name)
+    } catch (err) {
+      deps.log.warn({ err, monitor: monitor.id }, 'provider users not read')
+      return []
+    }
+  }
+
   /** The uptime scheduler calls this on every state change it saved. */
   async function onTransition(transition: Transition) {
     const { monitor, to, at, reason, ip } = transition
@@ -585,6 +652,8 @@ export function createAlerts(deps: AlertsDeps) {
               deps.log.warn({ err, monitor: monitor.id }, 'diagnosis failed')
               return null
             })
+      // A provider's outage is shared: it names the other products that use it.
+      const usedBy = monitor.kind === 'status' ? await sharedWith(monitor) : []
       const incident = await openIncident(deps.db, {
         orgId: monitor.org_id,
         projectId: monitor.project_id,
@@ -599,6 +668,7 @@ export function createAlerts(deps: AlertsDeps) {
           status: transition.status ?? null,
           ...(checked ? { checked } : {}),
           ...(transition.places ? { places: transition.places } : {}),
+          ...(usedBy.length > 0 ? { usedBy } : {}),
         },
         at,
       })
@@ -783,6 +853,9 @@ export function createAlerts(deps: AlertsDeps) {
       log: deps.log,
       fetch: fetchFn,
     }).catch((err: unknown) => deps.log.error({ err }, 'status page e-mails failed'))
+    await followChats(at).catch((err: unknown) => {
+      deps.log.error({ err }, 'following chat messages failed')
+    })
   }
 
   /** What each person chose to hear about, on their e-mail and their own channels. */
@@ -794,13 +867,24 @@ export function createAlerts(deps: AlertsDeps) {
       ),
     )
     const mailers = new Map()
+    const providersDown = await providersDownOf(db, pending, 'open')
     await Promise.all(
       planPersonal(pending, targets).map(({ target, event, incidents }) =>
         sendToPerson(
           { db, secret: deps.secret, log: deps.log, fetch: fetchFn },
           target,
-          (locale) => alertMessage(incidents, event, { now: at, locale, panelUrl: deps.panelUrl }),
-          { event, incidentIds: incidents.map((incident) => incident.id) },
+          (locale) =>
+            alertMessage(incidents, event, {
+              now: at,
+              locale,
+              panelUrl: deps.panelUrl,
+              providersDown,
+            }),
+          {
+            event,
+            incidentIds: incidents.map((incident) => incident.id),
+            actionable: actionable(event, incidents),
+          },
           mailers,
         ).catch((err: unknown) => {
           deps.log.warn({ err, user: target.userId }, 'personal alert failed')
@@ -813,6 +897,7 @@ export function createAlerts(deps: AlertsDeps) {
     const integration = notifiers.get(channel.integration)
     const id = uuidv7(at.getTime())
     let error: string | null = null
+    let chat: { ref: string; message: AlertMessage } | undefined
     try {
       if (!integration) throw new Error(`unknown integration ${channel.integration}`)
       const config = integration.config.parse(channelConfig(channel, deps.secret))
@@ -820,14 +905,17 @@ export function createAlerts(deps: AlertsDeps) {
         now: at,
         locale: alertLocale(channel.locale),
         panelUrl: deps.panelUrl,
+        providersDown: await providersDownOf(db, incidents, event),
       })
       // An emergency that opened can be taken or closed from the message:
       // its buttons name this message, which records the emergencies it is about.
       if (message.buttons && actionable(event, incidents)) message.buttons.ref = id
-      await integration.send(message, config, {
+      const sent = await integration.send(message, config, {
         fetch: fetchFn,
         signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       })
+      // The chat's own id for it: the message then follows its emergency.
+      if (typeof sent === 'string' && message.buttons?.ref) chat = { ref: sent, message }
     } catch (err) {
       error = err instanceof Error ? err.message : String(err)
       deps.log.warn({ channel: channel.id, error }, 'alert not delivered')
@@ -840,7 +928,43 @@ export function createAlerts(deps: AlertsDeps) {
       event,
       ok: error === null,
       error,
+      chat,
     })
+  }
+
+  /**
+   * Brings chat messages with buttons up to date when their emergency was
+   * taken or closed anywhere else (the panel, an AI app, the API, another
+   * chat): "Ana is on it", "Ana marked it resolved", buttons that no longer
+   * apply removed. Looks only at the last 7 days of such messages.
+   */
+  async function followChats(at: Date) {
+    const rows = await openChatMessages(deps.db, new Date(at.getTime() - 7 * 86_400_000))
+    for (const row of rows) {
+      const buttons = chatButtons[row.integration]
+      try {
+        const state = await chatStateOf(deps.db, row.incident_ids)
+        if (state.key === row.chat_state) continue
+        const shown = chatLine(state, alertLocale(row.locale))
+        if (!buttons?.edit || !row.enabled || !row.chat_ref || !shown) {
+          await setChatState(deps.db, row.id, state)
+          continue
+        }
+        const sent = row.chat_message as AlertMessage & { occurredAt: string | Date }
+        const message = { ...sent, occurredAt: new Date(sent.occurredAt) }
+        const config = notifiers.get(row.integration)?.config.parse(channelConfig(row, deps.secret))
+        await buttons.edit(row.chat_ref, message, shown, config as never, {
+          fetch: fetchFn,
+          signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+        })
+        await setChatState(deps.db, row.id, state)
+      } catch (err) {
+        deps.log.warn({ notification: row.id, err }, 'chat message not updated')
+        // A message the chat will not edit (deleted, bot removed) stops here;
+        // a timeout, a rate limit or the chat down is tried again next minute.
+        if (!chatMayRecover(err)) await stopChatMessage(deps.db, row.id)
+      }
+    }
   }
 
   /** Opens an incident for each certificate inside its rule's window, and closes renewed ones. */
@@ -1046,7 +1170,7 @@ export function createAlerts(deps: AlertsDeps) {
       .where('check', '=', 'vulnerable_dependency')
       .execute()
     if (repos.length === 0) return { runs: [], assets: [] }
-    const api = security.codeHost ?? githubApi(fetchFn)
+    const api = security.codeHost ?? codeHostClient(fetchFn)
     const runs: CheckRun[] = []
     const assets: string[] = []
     let advisoriesLeft = ADVISORIES_PER_PRODUCT
@@ -1058,11 +1182,11 @@ export function createAlerts(deps: AlertsDeps) {
       const at = now()
       const where = { fullName: repo.full_name, defaultBranch: repo.default_branch }
       try {
-        const token = decryptSecret(repo.secret, deps.secret)
-        const paths = await api.lockfiles(token, where)
+        const auth = hostAuth(repo, deps.secret)
+        const paths = await api.lockfiles(auth, where)
         const pinned: Pinned[] = []
         for (const path of paths) {
-          const text = await api.file(token, where, path)
+          const text = await api.file(auth, where, path)
           try {
             pinned.push(...parseLockfile(path, text))
           } catch {
@@ -1098,10 +1222,10 @@ export function createAlerts(deps: AlertsDeps) {
   async function syncCodeHosts(at: Date) {
     const security = deps.security
     if (!security) return
-    const api = security.codeHost ?? githubApi(fetchFn)
+    const api = security.codeHost ?? codeHostClient(fetchFn)
     for (const host of await codeHostsDue(deps.db, at, CODE_HOST_EVERY_MS)) {
       try {
-        const repos = await api.repos(decryptSecret(host.secret, deps.secret))
+        const repos = await api.repos(hostAuth(host, deps.secret))
         await syncCodeRepos(deps.db, { id: host.id, orgId: host.org_id }, repos, at)
       } catch (err) {
         await markCodeHostFailing(
@@ -3218,6 +3342,482 @@ export function createAlerts(deps: AlertsDeps) {
   }
 
   /**
+   * Sign-ups held while activation fell, a signal per product with an
+   * activation event: the people who signed up in the 7 days before
+   * yesterday against the 4 weeks before them, each given a day to activate
+   * (see `activationDropped`).
+   */
+  async function checkActivation() {
+    const at = now()
+    const [projects, open] = await Promise.all([
+      deps.db
+        .selectFrom('project')
+        .select(['id', 'org_id', 'activation_event'])
+        .where('activation_event', 'is not', null)
+        .execute(),
+      listOpenIncidentKeys(deps.db, 'activation_dropped'),
+    ])
+    const keyOf = (projectId: string) => `usage:${projectId}:activation`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const seen = new Set<string>()
+    const changed = new Set<string>()
+    const byOrg = byOrgOf(projects)
+    const day = 86_400_000
+    // The last day has not had its day to activate yet.
+    const end = new Date(at.getTime() - day)
+    const start = new Date(end.getTime() - 7 * day)
+    const first = new Date(start.getTime() - ACTIVATION_WEEKS * 7 * day)
+    for (const [orgId, rows] of byOrg) {
+      const projectIds = rows.map((p) => p.id)
+      const refs = rows.map((p) => ({ projectId: p.id, event: p.activation_event as string }))
+      const signups = await listSignupEvents(deps.db, orgId, projectIds)
+      const [recent, usual] = await Promise.all([
+        activationRates(
+          deps.clickhouse,
+          { orgId, projectIds, from: start, to: end },
+          signups,
+          refs,
+          1,
+        ),
+        activationRates(
+          deps.clickhouse,
+          { orgId, projectIds, from: first, to: start },
+          signups,
+          refs,
+          1,
+        ),
+      ])
+      for (const project of rows) {
+        const key = keyOf(project.id)
+        seen.add(key)
+        const now7 = recent.find((r) => r.projectId === project.id)
+        const before = usual.find((r) => r.projectId === project.id)
+        if (!now7 || !before) continue
+        const rule = await ruleFor(deps.db, orgId, project.id, 'activation_dropped')
+        const isOpen = openKeys.has(key)
+        const check = activationDropped(now7, before, rule.params, isOpen)
+        const dropped = rule.level !== 'off' && check.dropped
+        if (dropped && !isOpen) {
+          const opened = await openIncident(deps.db, {
+            orgId,
+            projectId: project.id,
+            kind: 'activation_dropped',
+            dedupeKey: key,
+            data: {
+              event: project.activation_event,
+              signups: now7.signedUp,
+              activated: now7.activated,
+              percent: check.percent,
+              usual: check.usual,
+            },
+            at,
+          })
+          if (opened) changed.add(orgId)
+        } else if (!dropped && isOpen) {
+          if (await resolveIncident(deps.db, key, at)) changed.add(orgId)
+        }
+      }
+    }
+    // A product that dropped its activation event no longer has the signal.
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
+   * Involuntary churn, a signal per product: the monthly revenue lost in the
+   * last 7 days that ended after refused charges, against the 4 weeks before
+   * (see `churnInvoluntary`). Per currency; the one that lost the most wins.
+   */
+  async function checkChurn() {
+    const at = now()
+    const [projects, open] = await Promise.all([
+      deps.db.selectFrom('project').select(['id', 'org_id']).execute(),
+      listOpenIncidentKeys(deps.db, 'churn_involuntary'),
+    ])
+    const keyOf = (projectId: string) => `money:${projectId}:churn`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const changed = new Set<string>()
+    const week = 7 * 86_400_000
+    const periods = Array.from({ length: 5 }, (_, i) => ({
+      from: new Date(at.getTime() - (i + 1) * week),
+      to: new Date(at.getTime() - i * week),
+    }))
+    for (const [orgId, rows] of byOrgOf(projects)) {
+      const moves = await mrrMovements(
+        deps.clickhouse,
+        orgId,
+        rows.map((p) => p.id),
+        periods,
+      )
+      for (const project of rows) {
+        const key = keyOf(project.id)
+        const isOpen = openKeys.has(key)
+        const mine = moves.filter((m) => m.projectId === project.id)
+        const currencies = [...new Set(mine.map((m) => m.currency))]
+        const weekOf = (currency: string, from: Date) => {
+          const m = mine.find((r) => r.currency === currency && r.from.getTime() === from.getTime())
+          return {
+            churn: m?.churn ?? 0,
+            involuntary: m?.involuntary ?? 0,
+            churned: m?.customers.churned ?? 0,
+          }
+        }
+        const rule = await ruleFor(deps.db, orgId, project.id, 'churn_involuntary')
+        let found: {
+          currency: string
+          recent: ReturnType<typeof weekOf>
+          usual: number
+          share: number
+        } | null = null
+        for (const currency of currencies) {
+          const [recent, ...before] = periods.map((p) => weekOf(currency, p.from))
+          if (!recent) continue
+          const check = churnInvoluntary(recent, before, rule.params, isOpen)
+          if (check.involuntary && (!found || recent.involuntary > found.recent.involuntary))
+            found = { currency, recent, usual: check.usual, share: check.share }
+        }
+        const firing = rule.level !== 'off' && found !== null
+        if (found && firing && !isOpen) {
+          const opened = await openIncident(deps.db, {
+            orgId,
+            projectId: project.id,
+            kind: 'churn_involuntary',
+            dedupeKey: key,
+            data: {
+              currency: found.currency,
+              lost: found.recent.involuntary,
+              churned: found.recent.churned,
+              share: found.share,
+              usual: found.usual,
+            },
+            at,
+          })
+          if (opened) changed.add(orgId)
+        } else if (!firing && isOpen) {
+          if (await resolveIncident(deps.db, key, at)) changed.add(orgId)
+        }
+      }
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
+   * E-mail in trouble, a signal per product: its senders' hard bounces or
+   * spam complaints of the last 24 hours at the rule's marks (see
+   * `emailInTrouble`). A sender with no product counts for nobody.
+   */
+  async function checkEmail() {
+    const at = now()
+    const [rows, senders, open] = await Promise.all([
+      emailWindowBySender(deps.clickhouse, new Date(at.getTime() - 86_400_000), at),
+      deps.db
+        .selectFrom('email_sender')
+        .select(['org_id', 'project_id', 'connection_id', 'sender'])
+        .where('project_id', 'is not', null)
+        .execute(),
+      listOpenIncidentKeys(deps.db, 'email_problems'),
+    ])
+    const productOf = new Map(
+      senders.map((s) => [
+        `${s.connection_id}|${s.sender}`,
+        { orgId: s.org_id, projectId: s.project_id as string },
+      ]),
+    )
+    const byProduct = new Map<
+      string,
+      {
+        orgId: string
+        projectId: string
+        base: number
+        hardBounced: number
+        complained: number
+        tags: Set<string>
+      }
+    >()
+    for (const row of rows) {
+      const owner = productOf.get(`${row.connectionId}|${row.sender}`)
+      if (!owner || owner.orgId !== row.orgId) continue
+      const sum = byProduct.get(owner.projectId) ?? {
+        ...owner,
+        base: 0,
+        hardBounced: 0,
+        complained: 0,
+        tags: new Set<string>(),
+      }
+      sum.base += row.base
+      sum.hardBounced += row.hardBounced
+      sum.complained += row.complained
+      for (const tag of row.tags) sum.tags.add(tag)
+      byProduct.set(owner.projectId, sum)
+    }
+    const keyOf = (projectId: string) => `email:${projectId}:problems`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const changed = new Set<string>()
+    const seen = new Set<string>()
+    for (const sum of byProduct.values()) {
+      const key = keyOf(sum.projectId)
+      seen.add(key)
+      const rule = await ruleFor(deps.db, sum.orgId, sum.projectId, 'email_problems')
+      const isOpen = openKeys.has(key)
+      const trouble = rule.level !== 'off' && emailInTrouble(sum, rule.params, isOpen)
+      if (trouble && !isOpen) {
+        const rates = emailRates(sum)
+        const opened = await openIncident(deps.db, {
+          orgId: sum.orgId,
+          projectId: sum.projectId,
+          kind: 'email_problems',
+          dedupeKey: key,
+          data: {
+            emails: sum.base,
+            bounced: sum.hardBounced,
+            complained: sum.complained,
+            bouncePercent: Math.round(rates.bouncePercent * 10) / 10,
+            complaintPercent: Math.round(rates.complaintPercent * 100) / 100,
+            tags: [...sum.tags].slice(0, 3),
+          },
+          at,
+        })
+        if (opened) changed.add(sum.orgId)
+      } else if (!trouble && isOpen) {
+        if (await resolveIncident(deps.db, key, at)) changed.add(sum.orgId)
+      }
+    }
+    // A product that sent nothing in the window is no longer in trouble.
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    await checkEmailOnboarding(at, productOf, changed)
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
+   * E-mail and onboarding, a cross signal: a product whose people keep
+   * signing up while the e-mails that let them in (welcome, confirmation,
+   * password, invite, by their tag) stopped arriving or hard-bounce. It says
+   * the e-mail "may" be blocking them; the recipient is never tied to a
+   * person, so it compares counts, not people.
+   */
+  async function checkEmailOnboarding(
+    at: Date,
+    productOf: Map<string, { orgId: string; projectId: string }>,
+    changed: Set<string>,
+  ) {
+    const [rows, open] = await Promise.all([
+      emailAccessBySender(deps.clickhouse, at, ACCESS_TAG_PATTERN),
+      listOpenIncidentKeys(deps.db, 'email_onboarding'),
+    ])
+    const byProduct = new Map<
+      string,
+      {
+        orgId: string
+        projectId: string
+        base: number
+        delivered: number
+        hardBounced: number
+        weekDelivered: number
+      }
+    >()
+    for (const row of rows) {
+      const owner = productOf.get(`${row.connectionId}|${row.sender}`)
+      if (!owner || owner.orgId !== row.orgId) continue
+      const sum = byProduct.get(owner.projectId) ?? {
+        ...owner,
+        base: 0,
+        delivered: 0,
+        hardBounced: 0,
+        weekDelivered: 0,
+      }
+      sum.base += row.base
+      sum.delivered += row.delivered
+      sum.hardBounced += row.hardBounced
+      sum.weekDelivered += row.weekDelivered
+      byProduct.set(owner.projectId, sum)
+    }
+    // Sign-ups of the same 24 hours, each organization's products at once.
+    const signups = new Map<string, number>()
+    const orgs = new Map<string, string[]>()
+    for (const sum of byProduct.values())
+      orgs.set(sum.orgId, [...(orgs.get(sum.orgId) ?? []), sum.projectId])
+    for (const [orgId, projectIds] of orgs) {
+      const rule = await listSignupEvents(deps.db, orgId, projectIds)
+      const counts = await signupsByProduct(
+        deps.clickhouse,
+        { orgId, projectIds, from: new Date(at.getTime() - 86_400_000), to: at },
+        rule,
+      )
+      for (const [projectId, count] of counts) signups.set(projectId, count)
+    }
+    const keyOf = (projectId: string) => `email:${projectId}:onboarding`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const seen = new Set<string>()
+    for (const sum of byProduct.values()) {
+      const key = keyOf(sum.projectId)
+      seen.add(key)
+      const rule = await ruleFor(deps.db, sum.orgId, sum.projectId, 'email_onboarding')
+      const isOpen = openKeys.has(key)
+      const window = { ...sum, signups: signups.get(sum.projectId) ?? 0 }
+      const reason = rule.level === 'off' ? null : accessBlocked(window, rule.params, isOpen)
+      if (reason && !isOpen) {
+        const opened = await openIncident(deps.db, {
+          orgId: sum.orgId,
+          projectId: sum.projectId,
+          kind: 'email_onboarding',
+          dedupeKey: key,
+          data: {
+            reason,
+            signups: window.signups,
+            emails: sum.base,
+            delivered: sum.delivered,
+            bounced: sum.hardBounced,
+            bouncePercent: sum.base > 0 ? Math.round((sum.hardBounced / sum.base) * 1000) / 10 : 0,
+            usual: Math.round((sum.weekDelivered / 7) * 10) / 10,
+          },
+          at,
+        })
+        if (opened) changed.add(sum.orgId)
+      } else if (!reason && isOpen) {
+        if (await resolveIncident(deps.db, key, at)) changed.add(sum.orgId)
+      }
+    }
+    // No e-mail that lets people in for 8 days: nothing left to compare.
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+  }
+
+  /**
+   * DKIM of the sending domains, every hour each: the key at the sender's
+   * selector (Resend's own, one seen in the e-mail's headers, or one a
+   * person typed). A domain without a key, or with a short one, that sent in
+   * the last 7 days opens a signal on its product. Needs the security DNS
+   * resolver; a resolver that answers no TXT at all checks nothing.
+   */
+  async function checkDkimRecords() {
+    const resolver = deps.security?.resolver
+    if (!resolver) return
+    const at = now()
+    const due = await emailSendersToCheck(deps.db, at, 86_400_000)
+    const domains = due.filter((d) => isMailDomain(d.sender) && d.dkim_selector)
+    if (domains.length === 0) return
+    if (!(await resolverAnswersTxt(resolver))) return
+    const recent = new Date(at.getTime() - 7 * 86_400_000)
+    const changed = new Set<string>()
+    for (const sender of domains.slice(0, 200)) {
+      const check = await checkDkim(resolver, sender.sender, sender.dkim_selector as string)
+      if (!check) continue
+      await saveDkimCheck(deps.db, sender.connection_id, sender.sender, { ...check, at })
+      if (!sender.project_id) continue
+      const key = `email:${sender.connection_id}:${sender.sender}:dkim`
+      const [openRow] = (await listOpenIncidentKeys(deps.db, 'email_dkim')).filter(
+        (row) => row.dedupe_key === key,
+      )
+      const seenRow = await deps.db
+        .selectFrom('email_sender')
+        .select('seen_at')
+        .where('connection_id', '=', sender.connection_id)
+        .where('sender', '=', sender.sender)
+        .executeTakeFirst()
+      const bad = check.status !== 'ok' && (seenRow?.seen_at ?? at) >= recent
+      if (bad && !openRow) {
+        const opened = await openIncident(deps.db, {
+          orgId: sender.org_id,
+          projectId: sender.project_id,
+          kind: 'email_dkim',
+          dedupeKey: key,
+          data: {
+            name: sender.sender,
+            selector: sender.dkim_selector,
+            status: check.status,
+            detail: check.detail,
+          },
+          at,
+        })
+        if (opened) changed.add(sender.org_id)
+      } else if (!bad && openRow) {
+        if (await resolveIncident(deps.db, key, at)) changed.add(sender.org_id)
+      }
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
+   * NPS dropped, a signal: each product with an NPS survey, the answers of the
+   * last 30 days against the 30 before (see `npsDropped`). Answers of a
+   * survey turned off still count; a deleted survey's do not.
+   */
+  async function checkNps() {
+    const at = now()
+    const [surveys, open] = await Promise.all([
+      deps.db
+        .selectFrom('survey')
+        .select(['id', 'org_id', 'project_id'])
+        .where('kind', '=', 'nps')
+        .execute(),
+      listOpenIncidentKeys(deps.db, 'nps_dropped'),
+    ])
+    const byOrg = new Map<string, { projects: Set<string>; surveys: string[] }>()
+    for (const s of surveys) {
+      const org = byOrg.get(s.org_id) ?? { projects: new Set<string>(), surveys: [] }
+      org.projects.add(s.project_id)
+      org.surveys.push(s.id)
+      byOrg.set(s.org_id, org)
+    }
+    const keyOf = (projectId: string) => `usage:${projectId}:nps:dropped`
+    const openKeys = new Set(open.map((row) => row.dedupe_key))
+    const seen = new Set<string>()
+    const changed = new Set<string>()
+    for (const [orgId, org] of byOrg) {
+      const rows = await npsWindows(deps.clickhouse, orgId, [...org.projects], org.surveys, at)
+      for (const row of rows) {
+        const key = keyOf(row.projectId)
+        seen.add(key)
+        const rule = await ruleFor(deps.db, orgId, row.projectId, 'nps_dropped')
+        const check = npsDropped(row, rule.params)
+        const dropped = rule.level !== 'off' && check.dropped
+        if (dropped && !openKeys.has(key)) {
+          const opened = await openIncident(deps.db, {
+            orgId,
+            projectId: row.projectId,
+            kind: 'nps_dropped',
+            dedupeKey: key,
+            data: { value: check.now, expected: check.before, count: check.answers },
+            at,
+          })
+          if (opened) changed.add(orgId)
+        } else if (!dropped && openKeys.has(key)) {
+          if (await resolveIncident(deps.db, key, at)) changed.add(orgId)
+        }
+      }
+    }
+    // No NPS answers any more (or the survey deleted): nothing left to flag.
+    for (const row of open) {
+      if (!seen.has(row.dedupe_key) && (await resolveIncident(deps.db, row.dedupe_key, at)))
+        changed.add(row.org_id)
+    }
+    if (changed.size > 0) {
+      await wake()
+      await tell(changed, 'incidents')
+    }
+  }
+
+  /**
    * Failed logins, a signal: each product that picked its failed-login event,
    * the last hour against its hourly normal of the week before (see
    * `loginsSpiked`). An hour back under the rule, or the rule off, closes it.
@@ -3420,9 +4020,14 @@ export function createAlerts(deps: AlertsDeps) {
     checkSignups,
     checkPageviews,
     checkInactive,
+    checkNps,
+    checkActivation,
+    checkChurn,
     checkLogins,
     checkQuietProducts,
     checkDisks,
+    checkEmail,
+    checkDkimRecords,
   }
 }
 
@@ -3523,6 +4128,8 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   })
   await boss.createQueue(ALERT_QUEUES.quiet)
   await boss.schedule(ALERT_QUEUES.quiet, '*/5 * * * *')
+  await alerts.checkActivation().catch((err) => log.warn({ err }, 'activation check failed'))
+  await alerts.checkChurn().catch((err) => log.warn({ err }, 'involuntary churn check failed'))
   await boss.work(ALERT_QUEUES.quiet, async () => {
     await alerts
       .checkQuietProducts()
@@ -3532,6 +4139,7 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.schedule(ALERT_QUEUES.inactive, '23 6 * * *')
   await boss.work(ALERT_QUEUES.inactive, async () => {
     await alerts.checkInactive().catch((err) => log.warn({ err }, 'inactive people check failed'))
+    await alerts.checkNps().catch((err) => log.warn({ err }, 'NPS check failed'))
     await alerts
       .checkChurnAfterErrors()
       .catch((err) => log.warn({ err }, 'cancellations after errors check failed'))
@@ -3552,6 +4160,16 @@ export async function registerAlertJobs(boss: PgBoss, alerts: Alerts, log: Logge
   await boss.work(ALERT_QUEUES.disks, async () => {
     await alerts.checkDisks().catch((err) => log.warn({ err }, 'disk check failed'))
   })
+  await boss.createQueue(ALERT_QUEUES.email)
+  await boss.schedule(ALERT_QUEUES.email, '4,19,34,49 * * * *')
+  await boss.work(ALERT_QUEUES.email, async () => {
+    await alerts.checkEmail().catch((err) => log.warn({ err }, 'e-mail check failed'))
+  })
+  await boss.createQueue(ALERT_QUEUES.dkim)
+  await boss.schedule(ALERT_QUEUES.dkim, '37 * * * *')
+  await boss.work(ALERT_QUEUES.dkim, async () => {
+    await alerts.checkDkimRecords().catch((err) => log.warn({ err }, 'DKIM check failed'))
+  })
 }
 
 /**
@@ -3571,6 +4189,13 @@ export function diskFilling(
   const filling =
     trend.current >= full - margin.full || (hoursLeft !== null && hoursLeft <= hours * margin.hours)
   return { filling, hoursLeft }
+}
+
+/** Rows grouped by their organization, in the order first seen. */
+function byOrgOf<T extends { org_id: string }>(rows: T[]): Map<string, T[]> {
+  const out = new Map<string, T[]>()
+  for (const row of rows) out.set(row.org_id, [...(out.get(row.org_id) ?? []), row])
+  return out
 }
 
 /**
@@ -3607,6 +4232,26 @@ export function inactiveRose(
     expected > 0 &&
     now >= expected * (1 + (params.rise ?? 50) / 100)
   return { rose, expected, percent }
+}
+
+/**
+ * True when a product's NPS of the last 30 days is at least `points` under the
+ * 30 days before, with at least `answers` answers in each: fewer say little.
+ */
+export function npsDropped(
+  windows: { recent: Record<number, number>; before: Record<number, number> },
+  params: Record<string, number>,
+): { dropped: boolean; now: number | null; before: number | null; answers: number } {
+  const recent = npsOf(windows.recent)
+  const before = npsOf(windows.before)
+  const enough = params.answers ?? 20
+  const dropped =
+    recent.nps !== null &&
+    before.nps !== null &&
+    recent.answers >= enough &&
+    before.answers >= enough &&
+    before.nps - recent.nps >= (params.points ?? 10)
+  return { dropped, now: recent.nps, before: before.nps, answers: recent.answers }
 }
 
 /** Hours of spend "Cost runaway" looks back on for each product's latest hour. */
@@ -3772,11 +4417,10 @@ export function quietSignups(
   return { quiet, expected, usualViews }
 }
 
-/** GitHub's REST API as the worker's code host. */
-export function githubApi(doFetch: typeof fetch): CodeHostApi {
-  return {
-    repos: (token) => githubRepos(token, doFetch),
-    lockfiles: (token, repo) => githubLockfiles(token, repo, doFetch),
-    file: (token, repo, path) => githubFile(token, repo, path, doFetch),
-  }
+/** A connection's kind, token (decrypted) and address, as the code host clients take it. */
+function hostAuth(
+  host: { kind: HostAuth['kind']; secret: string; base_url: string | null },
+  secret: string,
+): HostAuth {
+  return { kind: host.kind, token: decryptSecret(host.secret, secret), baseUrl: host.base_url }
 }

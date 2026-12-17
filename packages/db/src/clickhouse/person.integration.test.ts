@@ -20,6 +20,7 @@ const TABLES = [
   'metrics',
   'usage_costs',
   'ai_calls',
+  'ai_ratings',
 ]
 
 describe.skipIf(!chUrl)('erasePerson (needs CLICKHOUSE_URL)', () => {
@@ -89,7 +90,14 @@ describe.skipIf(!chUrl)('erasePerson (needs CLICKHOUSE_URL)', () => {
       { ...scope(project), customer: 'user-42', amount_micros: 1500 },
       { ...scope(project), customer: 'user-7', amount_micros: 900 },
     ])
-    await insert('ai_calls', [{ ...scope(project), customer: 'user-42', cost_micros: 123 }])
+    await insert('ai_calls', [
+      { ...scope(project), customer: 'user-42', cost_micros: 123 },
+      { ...scope(project), person: ana, customer: 'acct-1', cost_micros: 45 },
+    ])
+    await insert('ai_ratings', [
+      { ...scope(project), person: ana, verdict: 0 },
+      { ...scope(project), person: bia, verdict: 1 },
+    ])
   })
   afterAll(async () => {
     await clean()
@@ -106,8 +114,9 @@ describe.skipIf(!chUrl)('erasePerson (needs CLICKHOUSE_URL)', () => {
       logs: 1,
       spans: 1,
       metrics: 1,
+      ai_ratings: 1,
       usage_costs: 1,
-      ai_calls: 1,
+      ai_calls: 2,
     })
     expect(await count('events', `project_id = '${project}'`)).toBe(1)
     expect(await count('events', `project_id = '${other}'`)).toBe(1)
@@ -122,6 +131,9 @@ describe.skipIf(!chUrl)('erasePerson (needs CLICKHOUSE_URL)', () => {
     expect(await count('usage_costs', "customer = '' AND amount_micros = 1500")).toBe(1)
     expect(await count('usage_costs', "customer = 'user-7'")).toBe(1)
     expect(await count('ai_calls', "customer = ''")).toBe(1)
+    // The person's AI call loses the person, and keeps another customer it named.
+    expect(await count('ai_calls', "person = '' AND customer = 'acct-1'")).toBe(1)
+    expect(await count('ai_ratings', '1')).toBe(1)
   })
 
   it('finds an e-mail kept only as its hash', async () => {

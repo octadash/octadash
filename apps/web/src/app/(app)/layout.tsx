@@ -18,7 +18,7 @@ import { worstStatus } from '@/lib/monitors'
 import { CHANGELOG_URL, versionLabel } from '@/lib/updates'
 import { services } from '@/server/context'
 import { loadStrip } from '@/server/emergency-strip'
-import { canManage, canOperate, requireOrg } from '@/server/session'
+import { canManage, canOperate, isOwner, requireOrg } from '@/server/session'
 import { updateInfo } from '@/server/updates'
 import { listGroups, listProjects } from '@/server/visible'
 
@@ -32,7 +32,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     listProjects(db, org.id),
     listOrgMonitors(db, org.id),
     listGroups(db, org.id),
-    loadStrip(org.id, user.id, canManage(org.role), new Date(), false, access),
+    loadStrip(org.id, user.id, canManage(org.role), new Date(), false, access, isOwner(org.role)),
     getTranslations(),
   ])
   // The dot next to each product: the worst state among its running monitors.
@@ -69,6 +69,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               security: t('security.title'),
               seo: t('seo.title'),
               incidents: t('incidents.title'),
+              email: t('email.title'),
               quality: t('quality.title'),
             }}
             version={{

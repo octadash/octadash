@@ -38,8 +38,15 @@ export type StripKind =
   | 'organic_dropped'
   | 'people_inactive'
   | 'log_volume'
+  | 'nps_dropped'
+  | 'email_problems'
+  | 'email_dkim'
+  | 'email_onboarding'
+  | 'activation_dropped'
+  | 'churn_involuntary'
   | 'login_failures'
   | 'products_quiet'
+  | 'export_failing'
   | 'security_critical'
   | 'security_high'
   | 'security_medium'
@@ -94,6 +101,8 @@ export interface StripData {
   watcherFailing: boolean
   /** File storage does not answer: files over 1 MB are being counted, not kept. */
   storageFailing: boolean
+  /** Owners: the scheduled backup failed, or did not run. */
+  backupFailing: 'failed' | 'late' | null
 }
 
 /** How long the strip stays green after an emergency ends. */

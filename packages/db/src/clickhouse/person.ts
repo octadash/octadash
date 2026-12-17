@@ -17,8 +17,10 @@ import type { ClickHouseClient } from './client'
  *   (`enduser.id`, `user.id`, `user_id`, `customer`...) holding the id or the
  *   hash. Free text (a log line's body) is not searched: a short id would
  *   match other people's lines.
- * - usage_costs and ai_calls: `customer` equal to the id loses the id; the
- *   cost stays, since what the product spent did happen.
+ * - usage_costs and ai_calls: `customer` equal to the id, and the AI call's
+ *   `person` equal to the hash, lose them; the cost stays, since what the
+ *   product spent did happen.
+ * - ai_ratings (verdicts on AI answers): `person` is the hash.
  *
  * Rows go through ClickHouse mutations, which run in the background and are
  * gone within minutes. Money (payments and subscriptions) is the payment
@@ -46,8 +48,19 @@ const PLACES = [
     where: `arrayExists((k, v) -> v IN ({id:String}, {hash:String}) AND match(k, {attribute:String}),
       mapKeys(attributes), mapValues(attributes))`,
   })),
-  { table: 'usage_costs', action: 'anonymize', where: 'customer = {id:String}' },
-  { table: 'ai_calls', action: 'anonymize', where: 'customer = {id:String}' },
+  { table: 'ai_ratings', action: 'delete', where: 'person = {hash:String}' },
+  {
+    table: 'usage_costs',
+    action: 'anonymize',
+    where: 'customer = {id:String}',
+    set: "customer = ''",
+  },
+  {
+    table: 'ai_calls',
+    action: 'anonymize',
+    where: 'customer = {id:String} OR person = {hash:String}',
+    set: "customer = if(customer = {id:String}, '', customer), person = if(person = {hash:String}, '', person)",
+  },
 ] as const
 
 export type PersonTable = (typeof PLACES)[number]['table']
@@ -93,7 +106,7 @@ export async function erasePerson(
       query:
         place.action === 'delete'
           ? `ALTER TABLE ${place.table} DELETE WHERE ${scope} AND (${place.where})`
-          : `ALTER TABLE ${place.table} UPDATE customer = '' WHERE ${scope} AND (${place.where})`,
+          : `ALTER TABLE ${place.table} UPDATE ${'set' in place ? place.set : "customer = ''"} WHERE ${scope} AND (${place.where})`,
       query_params,
       // Tests wait for the rows to be gone; the panel does not.
       ...(options.wait ? { clickhouse_settings: { mutations_sync: '1' as const } } : {}),

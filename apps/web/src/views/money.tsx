@@ -115,14 +115,19 @@ export async function MoneyView({
     value: money(data.totals.revenue),
     delta: change(data.totals.revenue, data.previous.revenue),
     note:
-      data.model === 'mixed' && data.totals.oneOffRevenue > 0
-        ? t('tiles.split', {
-            recurring: money(data.totals.revenue - data.totals.oneOffRevenue),
-            oneOff: money(data.totals.oneOffRevenue),
-          })
-        : data.totals.refunded > 0
-          ? t('tiles.refunded', { amount: money(data.totals.refunded) })
-          : undefined,
+      [
+        data.model === 'mixed' && data.totals.oneOffRevenue > 0
+          ? t('tiles.split', {
+              recurring: money(data.totals.revenue - data.totals.oneOffRevenue),
+              oneOff: money(data.totals.oneOffRevenue),
+            })
+          : data.totals.refunded > 0
+            ? t('tiles.refunded', { amount: money(data.totals.refunded) })
+            : '',
+        data.totals.tax > 0 ? t('tiles.tax', { amount: money(data.totals.tax) }) : '',
+      ]
+        .filter(Boolean)
+        .join(' · ') || undefined,
   })
   if (data.model === 'oneOff') {
     tiles.push(
@@ -495,6 +500,7 @@ export async function MoneyView({
                 title: t('latest.title'),
                 live: t('latest.live'),
                 empty: t('latest.empty'),
+                tax: t.raw('latest.tax') as string,
                 newPayments: t('latest.newPayments'),
                 status: {
                   paid: t('status.paid'),

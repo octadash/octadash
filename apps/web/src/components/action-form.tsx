@@ -16,6 +16,8 @@ export type FormState =
       done?: boolean
       /** A result that keeps the form open, such as a test message: shown by FormNotice. */
       notice?: { ok: boolean; text: string }
+      /** The action wants a second click to go on (a likely duplicate): names what to confirm. */
+      confirm?: string
     }
   | undefined
 

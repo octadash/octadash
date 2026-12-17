@@ -24,10 +24,22 @@ export interface MonitorInput {
   runbook?: string | null
   /** Sites and /health: slower answers count as slow; null removes it, undefined keeps it. */
   slowMs?: number | null
+  /** Status pages: the parts the product uses ("Group › Name"); empty for the whole page. */
+  statusParts?: string[]
   /** Heartbeats only: the token already shown to the owner before saving. */
   heartbeatToken?: string
   /** The source of the same product it checks; null unlinks, undefined keeps it. */
   sourceId?: string | null
+}
+
+/** Status parts as kept: trimmed, without repeats, at most 50 of 200 characters. */
+export function cleanParts(parts: string[] | undefined): string[] {
+  const kept = new Set<string>()
+  for (const part of parts ?? []) {
+    const name = part.trim().slice(0, 200)
+    if (name) kept.add(name)
+  }
+  return [...kept].slice(0, 50)
 }
 
 /** TCP and UDP monitors: their target is `tcp://host:port` and they may send a payload. */
@@ -115,6 +127,7 @@ export async function createMonitor(db: Db, orgId: string, projectId: string, in
       'keyword_absent',
       'runbook',
       'slow_ms',
+      'status_parts',
     ])
     .expression((eb) =>
       eb
@@ -145,6 +158,7 @@ export async function createMonitor(db: Db, orgId: string, projectId: string, in
           eb.val(slowKind(input.kind) && (input.keywordAbsent ?? false)).as('keyword_absent'),
           eb.val(input.runbook ?? null).as('runbook'),
           eb.val(slowKind(input.kind) ? (input.slowMs ?? null) : null).as('slow_ms'),
+          eb.val(input.kind === 'status' ? cleanParts(input.statusParts) : []).as('status_parts'),
         ])
         .where('org_id', '=', orgId)
         .where('id', '=', projectId),
@@ -189,6 +203,9 @@ export async function updateMonitor(
         : {
             keyword_absent: slowKind(current.kind) && input.keywordAbsent,
           }),
+      ...(input.statusParts === undefined
+        ? {}
+        : { status_parts: current.kind === 'status' ? cleanParts(input.statusParts) : [] }),
       ...(input.paused === undefined ? {} : { paused: input.paused }),
       ...(input.runbook === undefined ? {} : { runbook: input.runbook }),
       ...(input.slowMs === undefined
@@ -258,6 +275,7 @@ export function listActiveMonitors(db: Db) {
       'monitor.keyword_absent',
       'monitor.slow_ms',
       'monitor.dns_answer',
+      'monitor.status_parts',
       'monitor.status',
       'monitor.status_since',
       'monitor.updated_at',

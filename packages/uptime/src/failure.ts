@@ -23,6 +23,7 @@ export type FailureKey =
   | 'unreachable'
   | 'providerMajor'
   | 'providerCritical'
+  | 'providerPart'
   | 'notStatusPage'
   | 'noRecords'
   | 'servfail'
@@ -59,6 +60,8 @@ export function failureOf(code: string): Failure {
   if (code === 'provider major') return { key: 'providerMajor' }
   if (code === 'provider critical') return { key: 'providerCritical' }
   if (code === 'not a status page') return { key: 'notStatusPage' }
+  if (code.startsWith('provider part '))
+    return { key: 'providerPart', values: { part: code.slice('provider part '.length) } }
   if (code.includes('private address')) return { key: 'private' }
   const http = /^HTTP (\d{3})$/.exec(code)
   if (http) return { key: 'http', values: { status: http[1] ?? '' } }

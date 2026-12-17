@@ -430,7 +430,14 @@
         "seo_blocked": "Site escondido da busca",
         "organic_dropped": "Visitas da busca caíram",
         "login_failures": "Logins falhos",
-        "products_quiet": "Produtos pararam juntos"
+        "products_quiet": "Produtos pararam juntos",
+        "export_failing": "Exportação falhando",
+        "nps_dropped": "NPS caiu",
+        "email_problems": "Recusas e spam de e-mail",
+        "email_dkim": "Chave DKIM ausente",
+        "email_onboarding": "E-mail travando cadastros",
+        "activation_dropped": "Ativação caindo",
+        "churn_involuntary": "Cancelamentos depois de cobrança recusada"
       },
       "more": "{count, plural, one {Mais # na página do produto} other {Mais # na página do produto}}",
       "deploy": "Deploy de {name} entrou no ar às {at}"
@@ -524,7 +531,8 @@
       "pingNotPermitted": "O servidor do Octadash não tem permissão para pingar",
       "providerMajor": "A página de status informa falha parcial",
       "providerCritical": "A página de status informa falha geral",
-      "notStatusPage": "Não deu para ler a página de status"
+      "notStatusPage": "Não deu para ler a página de status",
+      "providerPart": "A página de status informa falha em {part}"
     },
     "statusUp": "No ar",
     "statusDown": "Fora do ar",
@@ -893,6 +901,36 @@
         "topicInfo": "No ntfy.sh qualquer pessoa que saiba o nome do tópico consegue ler. Use um nome longo e aleatório, ou um tópico protegido com token de acesso. Emergências chegam com a prioridade mais alta, que toca mesmo no modo Não perturbe na maioria dos celulares.",
         "token": "Token de acesso",
         "tokenHint": "Opcional. Para um tópico protegido ou o seu próprio servidor."
+      },
+      "teams": {
+        "webhookUrl": "URL do fluxo",
+        "webhookUrlPlaceholder": "https://…powerplatform.com/…",
+        "webhookUrlHint": "De um fluxo do Teams feito do modelo “Post to a channel when a webhook request is received”.",
+        "webhookUrlInfoTitle": "Um fluxo no Teams",
+        "webhookUrlInfo": "No canal, abra ••• › Fluxos de trabalho, escolha “Post to a channel when a webhook request is received”, a equipe e o canal, e copie a URL que aparece no fim. Quem tem a URL pode publicar no canal, por isso ela é guardada criptografada."
+      },
+      "google-chat": {
+        "webhookUrl": "URL do webhook",
+        "webhookUrlPlaceholder": "https://chat.googleapis.com/v1/spaces/…",
+        "webhookUrlHint": "No espaço › Apps e integrações › Webhooks › Adicionar webhook.",
+        "webhookUrlInfoTitle": "Um webhook no espaço",
+        "webhookUrlInfo": "Abra o espaço no Google Chat, vá em Apps e integrações, adicione um webhook com qualquer nome e copie a URL. Webhooks precisam de uma conta do Google Workspace. A URL é guardada criptografada."
+      },
+      "pushover": {
+        "appToken": "Token do aplicativo",
+        "appTokenHint": "Crie um aplicativo chamado Octadash em pushover.net e copie o token da API.",
+        "userKey": "Chave de usuário ou grupo",
+        "userKeyHint": "Sua chave de usuário no painel do Pushover, ou a chave de um grupo de entrega para avisar várias pessoas.",
+        "repeat": "Repetir emergências até alguém confirmar",
+        "repeatHint": "O Pushover repete o alerta a cada minuto, por até uma hora, até alguém confirmar no app."
+      },
+      "pagerduty": {
+        "routingKey": "Chave de integração",
+        "routingKeyHint": "No serviço do PagerDuty › Integrations › Events API V2.",
+        "routingKeyInfoTitle": "O PagerDuty assume daqui",
+        "routingKeyInfo": "Cada emergência abre um incidente próprio no PagerDuty e é resolvida quando o Octadash resolve, então as escalas e escalonamentos do PagerDuty decidem quem é chamado. Avisos e o resumo diário não vão. A chave é guardada criptografada.",
+        "eu": "Conta na região da UE",
+        "euHint": "Ligue quando o endereço do seu PagerDuty termina em .eu.pagerduty.com."
       }
     },
     "kinds": {
@@ -902,7 +940,11 @@
       "whatsapp": "WhatsApp",
       "slack": "Slack",
       "discord": "Discord",
-      "ntfy": "ntfy"
+      "ntfy": "ntfy",
+      "teams": "Microsoft Teams",
+      "googleChat": "Google Chat",
+      "pushover": "Pushover",
+      "pagerduty": "PagerDuty"
     },
     "later": "Em breve",
     "sendThrough": "Enviar por",
@@ -922,7 +964,12 @@
       "slack": "Canal do Slack do incoming webhook",
       "discord": "Canal do Discord {channel}",
       "discordWebhook": "Webhook de canal do Discord",
-      "ntfy": "Tópico {topic} em {server}"
+      "ntfy": "Tópico {topic} em {server}",
+      "teams": "Canal do Teams do fluxo",
+      "googleChat": "Espaço do Google Chat do webhook",
+      "pushover": "Usuário ou grupo do Pushover",
+      "pagerduty": "Serviço do PagerDuty",
+      "pagerdutyEu": "Serviço do PagerDuty (região da UE)"
     },
     "signed": "assinado",
     "neverSent": "Nada enviado ainda. Envie um teste para conferir.",
@@ -950,7 +997,11 @@
       "webhook": "Automação",
       "slack": "Slack do time",
       "discord": "Discord #alertas",
-      "ntfy": "Meu celular"
+      "ntfy": "Meu celular",
+      "teams": "Canal da equipe no Teams",
+      "googleChat": "Espaço de alertas",
+      "pushover": "Meu celular (Pushover)",
+      "pagerduty": "Plantão no PagerDuty"
     },
     "sendsInvites": "Também envia convites",
     "buttons": {
@@ -1061,7 +1112,29 @@
       "hit": "Com erros",
       "hitUnit": "% delas, e o dobro da parte dos clientes pagantes",
       "weekly": "Pelo menos",
-      "weeklyUnit": "dólares de IA em 7 dias"
+      "weeklyUnit": "dólares de IA em 7 dias",
+      "points": "Pontos abaixo",
+      "pointsUnit": "pontos de NPS abaixo dos 30 dias anteriores",
+      "answers": "Pelo menos",
+      "answersUnit": "respostas em cada 30 dias",
+      "bounce": "Recusas definitivas",
+      "bounceUnit": "% dos e-mails em 24 h",
+      "complaints": "Reclamações de spam",
+      "complaintsUnit": "a cada 1.000 e-mails em 24 h",
+      "emails": "Pelo menos",
+      "emailsUnit": "e-mails em 24 h para contar",
+      "signedUp": "Pelo menos",
+      "signedUpUnit": "cadastros nas mesmas 24 h",
+      "accessBounce": "Recusas definitivas",
+      "accessBounceUnit": "% dos e-mails de boas-vindas, senha e convite",
+      "weekSignups": "Pelo menos",
+      "weekSignupsUnit": "cadastros nos últimos 7 dias",
+      "activationFall": "Ativação caiu",
+      "activationFallUnit": "% abaixo da fatia normal que ativa em um dia",
+      "churned": "Pelo menos",
+      "churnedUnit": "clientes que pararam de pagar em 7 dias",
+      "involuntaryShare": "Depois de cobrança recusada",
+      "involuntaryShareUnit": "% ou mais da receita perdida"
     },
     "allChannels": "Todos os canais",
     "noChannels": "Nenhum canal ainda. Sem canal, a emergência aparece só no painel.",
@@ -1289,6 +1362,43 @@
         "title": "Produtos pararam juntos",
         "body": "Um sinal, sem mensagem: vários produtos que mandam eventos o dia inteiro pararam ao mesmo tempo.",
         "info": "Um produto parado sozinho tem as próprias regras (Evento-chave parou, Serviço ficou em silêncio). Vários juntos apontam para o que eles têm em comum: o ingest do Octadash, a rede até ele, uma chave trocada em todos, uma atualização de SDK. Só contam produtos que mandaram eventos na maioria das horas do dia anterior, então um produto quieto de madrugada fica de fora. Cada um espera os minutos definidos aqui, ou três dos intervalos normais entre eventos dele quando isso for mais. Um sinal para a organização, mostrado no produto que parou primeiro e com o nome de todos; fecha quando menos produtos do que o número definido aqui continuam parados. Transforme em emergência para receber mensagem."
+      },
+      "export_failing": {
+        "title": "Exportação falhando",
+        "body": "Um destino da exportação contínua (Configurações, Exportar dados) não conseguiu entregar, ou o envio dos dados antigos falhou.",
+        "info": "Cada rodada tenta de novo de onde parou, então nenhuma linha se perde enquanto falha; quem recebe descarta o que chegar duas vezes pelo id do lote. Um sinal por destino, mostrado no primeiro produto escolhido nele, ou no primeiro produto da organização quando ele manda todos. Espera os minutos definidos aqui, fecha na próxima entrega e fecha sem mensagem quando o destino é pausado ou apagado. Transforme em emergência para receber mensagem.",
+        "note": "Os destinos ficam em Configurações, Exportar dados."
+      },
+      "nps_dropped": {
+        "title": "NPS caiu",
+        "body": "Um sinal, sem mensagem: o NPS de um produto nos últimos 30 dias ficou bem abaixo dos 30 dias anteriores.",
+        "info": "Lê as respostas das pesquisas de NPS do produto (Uso do produto › Pesquisas). Compara os últimos 30 dias com os 30 anteriores, só quando cada um tem respostas suficientes. Conferido uma vez por dia; fecha quando o NPS volta. Transforme em emergência para receber mensagem."
+      },
+      "email_problems": {
+        "title": "Recusas e spam de e-mail",
+        "body": "Um sinal, sem mensagem: os e-mails de um produto foram recusados ou marcados como spam acima dos limites nas últimas 24 horas.",
+        "info": "Conta recusas definitivas e reclamações de spam sobre o que foi enviado (no Postmark, entregues mais recusados), das conexões de e-mail em Configurações › Integrações. Os provedores suspendem o envio perto de 5% de recusas ou 0,1% de reclamações, e os e-mails de boas-vindas ou de senha param de chegar antes disso. Conferido a cada 15 minutos; fecha quando os dois voltam para baixo de três quartos dos limites."
+      },
+      "email_dkim": {
+        "title": "Chave DKIM ausente",
+        "body": "Um sinal, sem mensagem: um domínio que envia e-mail de um produto não tem chave DKIM no DNS, ou tem uma curta demais.",
+        "info": "Conferido a cada hora para cada domínio de envio visto nos últimos 7 dias, com o seletor que o provedor usa ou o que aparece nos e-mails. Sem DKIM, o e-mail vai para o spam ou é recusado. Fecha quando a chave volta.",
+        "note": "Vem das conexões de e-mail em Configurações › Integrações › E-mail."
+      },
+      "email_onboarding": {
+        "title": "E-mail travando cadastros",
+        "body": "Um sinal, sem mensagem: as pessoas continuam se cadastrando enquanto os e-mails de boas-vindas, confirmação, senha ou convite pararam de chegar ou voltam.",
+        "info": "Cruza E-mail e Uso do produto a cada 15 minutos, nas últimas 24 horas: pelo menos os cadastros abaixo, e os e-mails com etiqueta welcome, confirm, verify, password, reset, login, code ou invite sem nenhuma entrega (quando chegou pelo menos um por dia na semana anterior) ou com recusa definitiva no limite. Quem recebe nunca é ligado a uma pessoa, então compara contagens e diz que o e-mail pode ser a causa."
+      },
+      "activation_dropped": {
+        "title": "Cadastros estáveis, ativação caindo",
+        "body": "Um sinal, sem mensagem: as pessoas continuam se cadastrando, mas menos delas fazem o evento de ativação em até um dia do que no normal.",
+        "info": "Cruza cadastros e ativação uma vez por dia, nos produtos com evento de ativação (Uso › Ativação e inativos): as pessoas que se cadastraram nos 7 dias antes de ontem, cada uma com um dia para ativar, contra as 4 semanas anteriores. Os cadastros precisam se manter (pelo menos 60% de uma semana normal), então uma queda de cadastros fica com o sinal dela. Fecha quando a fatia volta a passar de três quartos da queda. Diz que o começo de uso pode estar quebrado, nunca que está."
+      },
+      "churn_involuntary": {
+        "title": "Cancelamentos depois de cobrança recusada",
+        "body": "Um sinal, sem mensagem: a maior parte da receita mensal perdida nesta semana terminou depois de cobranças recusadas, mais do que em uma semana normal.",
+        "info": "Lê Dinheiro uma vez por dia: assinaturas que terminaram nos últimos 7 dias e quais terminaram porque um pagamento falhou (o gateway diz, ou uma cobrança foi recusada nos 30 dias antes do fim e nenhuma foi paga depois), contra as 4 semanas anteriores. Novas tentativas no cartão ou um lembrete podem trazer esses clientes de volta. Fecha quando a fatia fica abaixo de três quartos da marca."
       }
     },
     "legend": "Níveis",
@@ -1309,6 +1419,7 @@
       "costs": "Custos",
       "logs": "Logs",
       "security": "Segurança",
+      "email": "E-mail",
       "seo": "SEO"
     },
     "future": {
@@ -1462,7 +1573,8 @@
     },
     "backups": {
       "title": "Backups",
-      "none": "Nenhum backup registrado ainda. Rode <code>octadash backup --verify</code> no worker toda noite (cron, ou uma tarefa agendada no Coolify): faz o backup e confere que ele volta.",
+      "none": "Nenhum backup registrado ainda. Ligue o backup diário acima, ou rode <code>octadash backup --verify</code> no servidor. Ele faz o backup e confere que ele volta.",
+      "noneScheduled": "Nenhum backup registrado ainda. O primeiro roda no horário acima.",
       "how": "Como configurar",
       "noneGood": "Nenhum backup terminou ainda.",
       "last": "Último backup {when}",
@@ -1488,6 +1600,28 @@
         "failed": "Falhou",
         "running": "Rodando",
         "stopped": "Não terminou"
+      },
+      "sizesChanged": "Postgres {postgres}, ClickHouse {clickhouse} (o que mudou desde a última cópia completa), {files, plural, one {# arquivo} other {# arquivos}}",
+      "scheduled": "agendado",
+      "schedule": {
+        "off": "Backup diário desligado. Ligue e o worker faz o backup sozinho, ou rode octadash backup no servidor.",
+        "on": "Todo dia às {time} ({zone}). Próximo em {next}.",
+        "onVerify": "Todo dia às {time} ({zone}), conferido logo depois. Próximo em {next}.",
+        "failed": "O backup de {when} falhou. {error}",
+        "late": "Nenhum backup rodou depois de {when}. O worker está no ar e com lugar para gravar os backups?",
+        "turnOn": "Fazer backup todo dia",
+        "change": "Mudar",
+        "title": "Backup diário",
+        "intro": "O worker faz o backup do Postgres, do ClickHouse e dos arquivos uma vez por dia, no bucket das variáveis OCTADASH_BACKUP_* (ou no armazenamento de arquivos). Depois da primeira cópia completa, o ClickHouse copia só o que mudou, por uma semana.",
+        "time": "Horário",
+        "timeHint": "No fuso da organização, {zone}. Melhor uma hora tranquila.",
+        "verify": "Conferir cada backup logo depois",
+        "verifyHint": "Lê o backup de volta sem mexer nos dados, como o octadash verify.",
+        "save": "Salvar",
+        "turnOff": "Desligar",
+        "cancel": "Cancelar",
+        "ownersOnly": "Só um dono muda os backups.",
+        "badTime": "Escolha um horário, como 03:00."
       }
     }
   },
@@ -1561,10 +1695,31 @@
     "provider": "Fornecedor",
     "providerHint": "As falhas dele abrem um sinal neste produto e contam na disponibilidade dele. Para separar, ponha os fornecedores em um produto só deles.",
     "providerOther": "Outra página de status",
+    "parts": {
+      "legend": "O que o produto usa",
+      "whole": "A página inteira",
+      "wholeHint": "Uma falha em qualquer parte da página conta.",
+      "some": "Só algumas partes",
+      "someHint": "Só conta a falha das partes que você marcar, então uma região ou serviço que você não usa fica quieto.",
+      "search": "Buscar nas partes",
+      "loading": "Lendo as partes da página…",
+      "chosenNone": "Nenhuma parte marcada ainda",
+      "chosenOne": "1 parte marcada",
+      "chosenMany": "{count} partes marcadas",
+      "noMatch": "Nenhuma parte tem essas palavras.",
+      "gone": "não está mais na página",
+      "failed": "Não deu para ler a página de status, então as partes dela não são conhecidas. Confira o endereço.",
+      "states": {
+        "degraded_performance": "lenta",
+        "partial_outage": "falha parcial",
+        "major_outage": "falha geral",
+        "under_maintenance": "manutenção"
+      }
+    },
     "urlHint": {
       "site": "A página a abrir. Redirecionamentos são seguidos, até 5.",
       "health": "O endpoint a chamar. Redirecionamentos são seguidos, até 5.",
-      "status": "Um endereço Statuspage, terminado em /api/v2/summary.json."
+      "status": "O JSON de uma página de status: Statuspage ou incident.io (termina em /api/v2/summary.json) ou Datadog (termina em /config.json)."
     },
     "homeTitle": "Página inicial: se ela lê o banco, cada checagem acorda o banco.",
     "homeBody": "No Neon e em outros bancos serverless, isso mantém a cobrança ligada o dia todo. Cheque um /health que responde sem o banco, ou cheque a página inicial a cada 5 minutos.",
@@ -1680,7 +1835,10 @@
     "pingHostHint": "Um nome de servidor ou um endereço IP, como vpn.pagebird.com ou 203.0.113.10.",
     "pingInfoLabel": "Sobre monitores de ping",
     "pingInfo": "Cada checagem manda três pings com 200 ms de intervalo. Fica no ar quando pelo menos um volta; o tempo de resposta é a média da ida e volta. Para servidores sem página nem porta aberta para checar, como uma VPN, um roteador ou o servidor de um banco. Algumas redes descartam ping com o servidor funcionando: um monitor de site ou de porta diz mais quando existe.",
-    "checkPingOk": "{ip} respondeu em {ms} ms"
+    "checkPingOk": "{ip} respondeu em {ms} ms",
+    "usedBy": "Outros produtos que usam",
+    "usedByInfoLabel": "Para que servem outros produtos que usam",
+    "usedByInfo": "Acompanhe um fornecedor uma vez para todos os produtos que dependem dele. Quando ele informa uma falha, as emergências desses produtos e as mensagens delas dizem isso, e a Disponibilidade deles mostra o fornecedor. Só este produto abre o sinal do próprio fornecedor."
   },
   "uptimeBoard": {
     "intro": "Todos os monitores, problemas primeiro. Checados deste servidor, cada um no seu intervalo.",
@@ -1759,7 +1917,28 @@
       "thisServer": "este servidor",
       "downFrom": "{count, plural, =1 {Fora do ar só de {places}} other {Fora do ar de {places}}} ({count} de {checked} locais)"
     },
-    "slaLink": "Relatório mensal"
+    "slaLink": "Relatório mensal",
+    "deploysLink": "Deploys",
+    "providers": {
+      "title": "Fornecedores que usa",
+      "infoLabel": "O que são fornecedores que usa",
+      "info": "Monitores de status de fornecedor de outros produtos que marcam este como usuário. Quando um informa falha, as emergências deste produto dizem isso.",
+      "paused": "Pausado",
+      "down": "Informa uma falha",
+      "downFor": "Informa uma falha há {time}",
+      "up": "Sem falha",
+      "waiting": "Ainda não lido",
+      "watchedIn": "Acompanhado em {product}"
+    },
+    "maintenance": {
+      "label": "Manutenção",
+      "now": "Em manutenção agora: {title}, até {time}",
+      "next": "Próxima manutenção: {title}, de {start} a {end}{repeat, select, daily {, todo dia} weekly {, toda semana} other {}}",
+      "covers": "Cobre {targets}.",
+      "hold": "As emergências do que a janela cobre não abrem enquanto ela dura; as checagens continuam, e as páginas de status mostram a manutenção.",
+      "manage": "Janelas de manutenção",
+      "until": "Em manutenção até {time}"
+    }
   },
   "emergency": {
     "trail": "Caminho",
@@ -1782,6 +1961,7 @@
       "costs": "Custos",
       "security": "Segurança",
       "manual": "Aberto à mão",
+      "email": "E-mail",
       "seo": "SEO",
       "quality": "Qualidade dos dados"
     },
@@ -1827,7 +2007,14 @@
       "seo_blocked": "{product} · escondido da busca",
       "organic_dropped": "{product} · visitas da busca caíram",
       "login_failures": "{product} · logins falhos",
-      "products_quiet": "{product} e outros · pararam de mandar eventos"
+      "products_quiet": "{product} e outros · pararam de mandar eventos",
+      "export_failing": "{name} · exportação falhando",
+      "nps_dropped": "{product} · NPS caiu",
+      "email_problems": "{product} · e-mail recusado ou marcado como spam",
+      "email_dkim": "{product} · chave DKIM ausente",
+      "email_onboarding": "{product} · e-mail travando cadastros",
+      "activation_dropped": "{product} · ativação caindo",
+      "churn_involuntary": "{product} · cancelamentos depois de cobrança recusada"
     },
     "httpStatus": "HTTP {code}",
     "summary": {
@@ -1875,7 +2062,15 @@
       "organicDroppedMaybe": "{count} visitas da busca nos últimos 7 dias, {percent}% abaixo das {expected} de uma semana normal. {found, plural, one {# problema de SEO está aberto e pode ter relação} other {# problemas de SEO estão abertos e podem ter relação}}; veja em SEO.",
       "loginFailures": "{count} logins falhos na última hora (evento {event}); o normal é cerca de {expected} por hora. Pode ser alguém tentando senhas, ou o login quebrado.",
       "productsQuiet": "Estes produtos pararam de mandar eventos ao mesmo tempo: {products}. Vários juntos apontam para o que eles têm em comum: a rede até o ingest, uma chave trocada, uma atualização de SDK, um deploy de todos. Fecha sozinha quando eles voltarem a mandar.",
-      "productsQuietAll": "Todos os produtos que mandam eventos o dia inteiro pararam ao mesmo tempo: {products}. Confira primeiro o ingest do Octadash e a rede até ele. Fecha sozinha quando eles voltarem a mandar."
+      "productsQuietAll": "Todos os produtos que mandam eventos o dia inteiro pararam ao mesmo tempo: {products}. Confira primeiro o ingest do Octadash e a rede até ele. Fecha sozinha quando eles voltarem a mandar.",
+      "exportFailing": "{backfill, select, yes {O envio dos dados antigos para {name} falhou} other {A exportação contínua para {name} não conseguiu entregar}}: {error} Cada rodada tenta de novo de onde parou, então nada se perde. Confira o endereço e as chaves em Configurações, Exportar dados; fecha sozinha na próxima entrega.",
+      "npsDropped": "NPS {value} nos últimos 30 dias, eram {expected} nos 30 anteriores, com {count} respostas.",
+      "emailProblems": "{bounced, plural, one {# recusa definitiva} other {# recusas definitivas}} ({bounce}%) e {complained, plural, one {# reclamação de spam} other {# reclamações de spam}} ({complaint}%) em {emails} e-mails nas últimas 24 horas. Os provedores suspendem o envio perto de 5% de recusas ou 0,1% de reclamações.",
+      "emailDkim": "{status, select, weak {A chave DKIM {selector} de {name} tem menos de 1024 bits} other {{name} não tem chave DKIM {selector} no DNS}}, e o e-mail dele pode ir para o spam ou ser recusado.",
+      "emailOnboarding": "{signups, plural, one {# pessoa se cadastrou} other {# pessoas se cadastraram}} nas últimas 24 horas, {reason, select, bouncing {e {bounced} de {emails} e-mails de boas-vindas, confirmação, senha ou convite tiveram recusa definitiva} other {e nenhum e-mail de boas-vindas, confirmação, senha ou convite foi entregue (o normal é cerca de {usual} por dia)}}. O e-mail pode estar impedindo que elas entrem.",
+      "activationDropped": "{activated} de {signups, plural, one {# pessoa} other {# pessoas}} que se cadastraram nos 7 dias antes de ontem fizeram {event} em até um dia: {percent}%, contra {usual}% nas 4 semanas anteriores, com os cadastros estáveis. O começo de uso pode estar quebrado em algum ponto entre os dois.",
+      "churnInvoluntary": "{churned, plural, one {# cliente parou} other {# clientes pararam}} de pagar nos últimos 7 dias, e {lost} por mês do que pagavam terminaram depois de cobranças recusadas: {share}% da receita perdida (cerca de {usual} em uma semana normal). Pode ser cancelamento involuntário: novas tentativas no cartão ou um lembrete podem trazer de volta.",
+      "providerShared": "{products} também usam este fornecedor, então pode ser o mesmo incidente lá."
     },
     "onIt": "{name} está cuidando · desde {time}",
     "nobody": "Ninguém cuidando ainda",
@@ -1927,7 +2122,9 @@
       "mentioned": "Avisados: {names}",
       "via": "pelo {chat}",
       "signalOpened": "Sinal aberto",
-      "signalResolved": "Sinal encerrado"
+      "signalResolved": "Sinal encerrado",
+      "actionOk": "{name} rodou “{action}”: respondeu {status}",
+      "actionFailed": "{name} rodou “{action}”: falhou ({status})"
     },
     "notePlaceholder": "Escreva uma nota para o time…",
     "addNote": "Adicionar nota",
@@ -2009,7 +2206,14 @@
       "seo_blocked": "{product} · os buscadores podem ler de novo",
       "organic_dropped": "{product} · visitas da busca de volta ao normal",
       "login_failures": "{product} · logins falhos",
-      "products_quiet": "{product} e outros · pararam de mandar eventos"
+      "products_quiet": "{product} e outros · pararam de mandar eventos",
+      "export_failing": "{name} · exportação falhando",
+      "nps_dropped": "{product} · NPS caiu",
+      "email_problems": "{product} · e-mail recusado ou marcado como spam",
+      "email_dkim": "{product} · chave DKIM ausente",
+      "email_onboarding": "{product} · e-mail travando cadastros",
+      "activation_dropped": "{product} · ativação caindo",
+      "churn_involuntary": "{product} · cancelamentos depois de cobrança recusada"
     },
     "spike": {
       "title": "Issues por trás do pico",
@@ -2076,6 +2280,21 @@
     "churn": {
       "title": "Erros que atingiram quem saiu",
       "customers": "{count, plural, one {# cliente que saiu} other {# clientes que saíram}}"
+    },
+    "providers": {
+      "title": "Fornecedores fora perto dela",
+      "body": "Fornecedores que este produto usa informaram falha perto desta emergência. Pode ser a causa.",
+      "between": "Informou falha das {from} às {to}",
+      "since": "Informa falha desde {from}"
+    },
+    "actions": {
+      "title": "Ações",
+      "body": "Requisições configuradas para este produto. Cada uma só roda quando você confirma, e a resposta fica aqui.",
+      "empty": "Nenhuma ação configurada para este produto ainda: uma requisição que você roda daqui, como reiniciar o app na sua plataforma.",
+      "manage": "Configurar ações",
+      "runs": "Últimas execuções",
+      "waiting": "Rodando",
+      "noAnswer": "Sem resposta"
     }
   },
   "strip": {
@@ -2121,7 +2340,14 @@
       "seo_blocked": "{product}: escondido da busca",
       "organic_dropped": "{product}: visitas da busca caíram",
       "login_failures": "{product}: pico de login falho",
-      "products_quiet": "{count} produtos pararam de mandar eventos"
+      "products_quiet": "{count} produtos pararam de mandar eventos",
+      "export_failing": "{product}: exportação para {name} falhando",
+      "nps_dropped": "{product}: NPS caiu",
+      "email_problems": "{product}: e-mail recusado ou marcado como spam",
+      "email_dkim": "{product}: {name} sem chave DKIM",
+      "email_onboarding": "{product}: o e-mail pode estar travando cadastros",
+      "activation_dropped": "{product}: menos cadastros ativando",
+      "churn_involuntary": "{product}: cancelamentos depois de cobrança recusada"
     },
     "short": {
       "monitor_down": "{product} fora do ar",
@@ -2164,7 +2390,14 @@
       "seo_blocked": "{product} escondido da busca",
       "organic_dropped": "{product} visitas da busca caíram",
       "login_failures": "{product} logins falhos",
-      "products_quiet": "{count} produtos sem eventos"
+      "products_quiet": "{count} produtos sem eventos",
+      "export_failing": "Exportação {name} falhando",
+      "nps_dropped": "{product} NPS caiu",
+      "email_problems": "{product} e-mail recusado",
+      "email_dkim": "{product} sem DKIM",
+      "email_onboarding": "{product} e-mails de boas-vindas",
+      "activation_dropped": "{product} ativação",
+      "churn_involuntary": "{product} cobranças recusadas"
     },
     "detail": {
       "monitor_down": "Monitor “{name}”: {reason}",
@@ -2207,7 +2440,14 @@
       "seo_blocked": "robots.txt ou noindex diz aos buscadores para não entrar",
       "organic_dropped": "{count} em 7 dias, {percent}% abaixo das {expected} de uma semana normal",
       "login_failures": "{count} na última hora, cerca de {expected} no normal",
-      "products_quiet": "Começou por {product}, ao mesmo tempo"
+      "products_quiet": "Começou por {product}, ao mesmo tempo",
+      "export_failing": "{error}",
+      "nps_dropped": "NPS {value}, eram {expected}",
+      "email_problems": "{bounce}% recusas, {complaint}% spam em 24 h",
+      "email_dkim": "{name}",
+      "email_onboarding": "{signups} cadastros, {delivered} e-mails de boas-vindas entregues em 24 h",
+      "activation_dropped": "{percent}% dos cadastros da semana passada ativaram em um dia, {usual}% no normal",
+      "churn_involuntary": "{lost} por mês perdidos em 7 dias, {share}% depois de cobrança recusada"
     },
     "detailNoReason": {
       "monitor_down": "Monitor “{name}” não responde",
@@ -2250,7 +2490,14 @@
       "seo_blocked": "robots.txt ou noindex diz aos buscadores para não entrar",
       "organic_dropped": "{count} em 7 dias, {percent}% abaixo das {expected} de uma semana normal",
       "login_failures": "{count} na última hora, cerca de {expected} no normal",
-      "products_quiet": "Começou por {product}, ao mesmo tempo"
+      "products_quiet": "Começou por {product}, ao mesmo tempo",
+      "export_failing": "{error}",
+      "nps_dropped": "NPS {value}, eram {expected}",
+      "email_problems": "{bounce}% recusas, {complaint}% spam em 24 h",
+      "email_dkim": "{name}",
+      "email_onboarding": "{signups} cadastros, {delivered} e-mails de boas-vindas entregues em 24 h",
+      "activation_dropped": "{percent}% dos cadastros da semana passada ativaram em um dia, {usual}% no normal",
+      "churn_involuntary": "{lost} por mês perdidos em 7 dias, {share}% depois de cobrança recusada"
     },
     "kind": {
       "monitor_down": "Fora do ar",
@@ -2293,7 +2540,14 @@
       "seo_blocked": "Escondido da busca",
       "organic_dropped": "Visitas da busca caíram",
       "login_failures": "Logins falhos",
-      "products_quiet": "Produtos pararam juntos"
+      "products_quiet": "Produtos pararam juntos",
+      "export_failing": "Exportação falhando",
+      "nps_dropped": "NPS caiu",
+      "email_problems": "Recusas e spam de e-mail",
+      "email_dkim": "Chave DKIM ausente",
+      "email_onboarding": "E-mail travando cadastros",
+      "activation_dropped": "Ativação caindo",
+      "churn_involuntary": "Cancelamentos depois de cobrança recusada"
     },
     "count": "{count, plural, one {# emergência} other {# emergências}}",
     "countProducts": "{count} emergências em {products} produtos",
@@ -2379,7 +2633,17 @@
     "seoBack": "Os buscadores podem ler {product} de novo",
     "organicBack": "As visitas da busca voltaram ao normal em {product}",
     "loginsBack": "Os logins falhos voltaram ao normal em {product}",
-    "quietBack": "Os produtos voltaram a mandar eventos"
+    "quietBack": "Os produtos voltaram a mandar eventos",
+    "exportBack": "{name}: exportação voltou a entregar",
+    "backupTitle": "O backup agendado não funcionou",
+    "backupFailed": "O último backup diário falhou. Até um dar certo, os dados estão sem cópia recente.",
+    "backupLate": "O backup diário não rodou. Até um dar certo, os dados estão sem cópia recente.",
+    "npsBack": "O NPS voltou em {product}",
+    "emailBack": "O e-mail de {product} voltou para baixo dos limites de recusa e spam",
+    "dkimBack": "{product}: a chave DKIM de {name} voltou a ser publicada",
+    "accessBack": "{product}: os e-mails de boas-vindas e de senha voltaram a chegar",
+    "activationBack": "{product}: a ativação voltou ao normal",
+    "churnBack": "{product}: os cancelamentos depois de cobrança recusada voltaram ao normal"
   },
   "traffic": {
     "title": "Tráfego",
@@ -2429,6 +2693,7 @@
       "page": "Página",
       "entry": "Página de entrada",
       "exit": "Página de saída",
+      "goal": "Meta",
       "country": "País",
       "device": "Dispositivo",
       "browser": "Navegador",
@@ -2514,7 +2779,7 @@
     "loading": "Carregando…",
     "loadFailed": "Não foi possível carregar. Tente de novo.",
     "close": "Fechar",
-    "filterBy": "Filtrar por {dimension}: {value}",
+    "filterBy": "Filtrar por {dimension}:",
     "events": {
       "title": "Eventos do mesmo script",
       "body": "O script também envia eventos como cadastro ou compra com <code>octadash.track()</code>. Eles aparecem em Uso do produto, onde ficam funis e retenção.",
@@ -2540,6 +2805,83 @@
       "label": "Fora do normal",
       "pageviewsDropped": "Visualizações caíram em {product}: {count} nas últimas 24 horas, {percent}% abaixo das {expected} de um dia normal, enquanto o servidor manteve o ritmo.",
       "see": "Ver por quê"
+    },
+    "goals": {
+      "title": "Metas",
+      "intro": "Páginas e eventos que você quer que os visitantes alcancem. Escolha uma para ver só as visitas que chegaram lá: as listas passam a mostrar de onde vieram esses visitantes.",
+      "empty": "Nenhuma meta ainda. Adicione a página que agradece a compra ou o evento de cadastro para ver quantos visitantes chegam lá, e de onde.",
+      "emptyMany": "Nenhuma meta nestes produtos. Abra um produto para adicionar a página ou o evento que você quer que os visitantes alcancem.",
+      "new": "Nova meta",
+      "newTitle": "Nova meta",
+      "editTitle": "Editar meta",
+      "edit": "Editar {name}",
+      "filter": "Mostrar só as visitas que alcançaram {name}",
+      "visitors": "{count, plural, one {# visitante} other {# visitantes}}",
+      "name": "Nome",
+      "namePlaceholder": "Comprou um plano",
+      "kind": "Alcançada quando",
+      "kindInfoLabel": "Sobre o que conta como alcançar uma meta",
+      "kindInfo": "Uma página conta quando o visitante a vê; use * para qualquer parte, como em /checkout/*/pronto. Um evento conta quando o script ou o app o envia, como signed_up.",
+      "kinds": {
+        "page": "Página",
+        "event": "Evento"
+      },
+      "page": "Página",
+      "pageHint": "Um caminho; * vale qualquer parte.",
+      "event": "Evento",
+      "eventHint": "O nome que o app manda com track().",
+      "delete": "Apagar meta",
+      "cancel": "Cancelar",
+      "save": "Salvar",
+      "create": "Adicionar meta",
+      "errors": {
+        "notFound": "Este produto não foi encontrado.",
+        "name": "Dê à meta um nome de até 80 caracteres.",
+        "kind": "Escolha página ou evento.",
+        "match": "Diga qual página ou evento, até 300 caracteres.",
+        "full": "Um produto guarda até 20 metas. Apague uma antes.",
+        "taken": "Este produto já tem uma meta para esta página ou evento."
+      }
+    },
+    "imported": {
+      "counted": "Inclui o histórico importado do Plausible (de {from} a {to}).",
+      "filtered": "O histórico importado do Plausible (de {from} a {to}) fica de fora enquanto houver filtro que não seja de produto, porque a exportação não tem visitas para filtrar."
+    },
+    "vitals": {
+      "title": "Velocidade",
+      "infoLabel": "Sobre a velocidade",
+      "info": "As Core Web Vitals do Google, medidas no navegador de quem visita pelo script do Octadash (e pelo posthog-js, se você usa). Cada número é o percentil 75 das visualizações: três em cada quatro foram pelo menos tão rápidas, que é como o Google avalia uma página. LCP, FCP e TTFB contam uma vez por carregamento; INP e CLS em cada página, inclusive as abertas sem recarregar. Os filtros acima valem aqui também.",
+      "intro": "{count, plural, one {# visualização medida} other {# visualizações medidas}} no período, pelo percentil 75.",
+      "empty": "Nenhuma página mandou a velocidade neste período ainda. O script do Octadash mede sozinho conforme as pessoas visitam, não há nada para configurar. Navegadores sem essas medidas (Safari antigo) não mandam nada.",
+      "names": {
+        "LCP": "Carregamento",
+        "INP": "Resposta",
+        "CLS": "Estabilidade",
+        "FCP": "Primeira pintura",
+        "TTFB": "Resposta do servidor"
+      },
+      "about": {
+        "LCP": "Largest Contentful Paint: quando apareceu a maior imagem ou bloco de texto.",
+        "INP": "Interaction to Next Paint: quanto a página demorou para responder a um clique, toque ou tecla, a mais lenta da visita.",
+        "CLS": "Cumulative Layout Shift: quanto a página se mexeu diante de quem lia enquanto carregava.",
+        "FCP": "First Contentful Paint: quando apareceu o primeiro texto ou imagem.",
+        "TTFB": "Time to First Byte: quanto o servidor demorou para começar a responder."
+      },
+      "vitalInfoLabel": "Sobre {name}",
+      "limits": "Bom até {good}, ruim acima de {poor}.",
+      "rating": {
+        "good": "Bom",
+        "improve": "Precisa melhorar",
+        "poor": "Ruim"
+      },
+      "notMeasured": "Sem medida",
+      "shares": "{good} bom, {poor} ruim, de {count, plural, one {# visualização} other {# visualizações}}",
+      "seconds": "{value} s",
+      "ms": "{value} ms",
+      "pagesCaption": "Velocidade das páginas com mais visualizações medidas",
+      "page": "Página",
+      "views": "Visualizações",
+      "filterPage": "Filtrar o Tráfego por {page}"
     }
   },
   "trafficSetup": {
@@ -2617,7 +2959,38 @@
     "empty": "Este produto ainda não tem origem. Adicione uma: ela ganha código e chave próprios.",
     "addSourceHint": "Um site ou app deste produto, como Docs ou App. Ganha código e chave próprios; instalado uma vez, alimenta Tráfego, Erros e Uso do produto.",
     "codeHint": "O código desta origem, as opções e a conferência ao vivo de que as visitas chegam.",
-    "close": "Fechar"
+    "close": "Fechar",
+    "history": {
+      "heading": "Histórico de outra ferramenta",
+      "intro": "Traga os números que o Plausible contou antes do Octadash: visitantes, visualizações, páginas, origens, países e aparelhos por dia. Eles somam no Tráfego nos dias antes da primeira visualização deste produto aqui, então nada conta duas vezes.",
+      "empty": "Nada importado. O Tráfego começa no dia em que chegou a primeira visualização.",
+      "button": "Importar histórico",
+      "title": "Importar do Plausible",
+      "body": "No Plausible, abra as configurações do site, depois Imports & Exports, e escolha Export data. O Plausible manda um zip por e-mail. Envie aqui do jeito que veio, ou os arquivos CSV que estão dentro dele.",
+      "file": "Arquivo exportado",
+      "fileHint": "O zip ou os arquivos CSV dele (imported_visitors é obrigatório). Até 50 MB.",
+      "fileInfoLabel": "Sobre o arquivo exportado",
+      "fileInfo": "Cada CSV guarda uma tabela por dia: visitantes, origens, páginas, páginas de entrada e de saída, países, aparelhos, navegadores, sistemas e eventos. O Octadash guarda cada linha como veio; os dias a partir da primeira visualização que o Octadash recebeu ficam de fora.",
+      "submit": "Importar",
+      "importing": "Importando…",
+      "cancel": "Cancelar",
+      "row": "Plausible, de {from} a {to}",
+      "details": "{pageviews} visualizações · por {by} {when}",
+      "delete": "Apagar",
+      "errors": {
+        "file": "{file} não é um arquivo da exportação do Plausible. Envie o zip ou os CSV cujos nomes começam com imported_.",
+        "columns": "{file} não tem a coluna {column}. Envie os arquivos como o Plausible exportou.",
+        "line": "A linha {line} de {file} não tem data como 2024-01-31 ou tem um número que não é inteiro e positivo.",
+        "visitors": "Falta o arquivo imported_visitors, que traz o total de cada dia.",
+        "tooMany": "A exportação tem mais de dois milhões de linhas. Exporte um período menor e importe um de cada vez.",
+        "tooBig": "Os arquivos passam de 50 MB. Exporte um período menor e importe um de cada vez.",
+        "zip": "O zip não abriu. Envie do jeito que o Plausible mandou, ou os CSV que estão dentro dele.",
+        "measured": "O Octadash conta este produto desde {since}, e a exportação não tem nenhum dia antes disso.",
+        "overlap": "Outra importação já trouxe os dias de {from} a {to}. Apague ela antes, ou exporte os outros dias.",
+        "empty": "A exportação não tem nenhum dia para trazer.",
+        "failed": "A importação não terminou. Tente de novo daqui a pouco."
+      }
+    }
   },
   "platforms": {
     "html": "HTML",
@@ -2828,6 +3201,11 @@
       "shorter": "Ao salvar, o que for mais antigo que isso é apagado agora.",
       "save": "Salvar",
       "saved": "Salvo."
+    },
+    "actions": {
+      "title": "Ações em uma emergência",
+      "infoLabel": "O que são ações em uma emergência",
+      "info": "Uma requisição que você configura uma vez, como o endereço de reiniciar da sua plataforma, e roda da página de uma emergência com um clique e uma confirmação. O Octadash nunca roda sozinho. Cada execução fica no histórico da emergência e no registro de auditoria."
     }
   },
   "tv": {
@@ -2902,7 +3280,9 @@
       "empty": "Nenhum pagamento ainda. Eles aparecem aqui assim que o gateway avisa.",
       "new": "{count, plural, one {Novo pagamento} other {# pagamentos novos}}: {list}",
       "justNow": "Novo"
-    }
+    },
+    "maintenanceUntil": "Em manutenção até {time}",
+    "maintenanceAt": "Manutenção às {time}"
   },
   "tvDialog": {
     "allProducts": "Todos os produtos",
@@ -3428,6 +3808,7 @@
       "inferred": "{count} descobertos"
     },
     "people": "Pessoas",
+    "surveys": "Pesquisas",
     "lifecycle": "Ativação e inativos",
     "segments": {
       "label": "Segmento",
@@ -3443,6 +3824,7 @@
     "sales": "Vendas",
     "customers": "Clientes",
     "paths": "Caminhos",
+    "clicks": "Cliques",
     "northStar": {
       "label": "Estrela do Norte",
       "title": "Estrela do Norte",
@@ -3683,6 +4065,15 @@
       "keep": "Manter",
       "turnOff": "Desligar e apagar"
     },
+    "clicks": {
+      "title": "Cliques",
+      "hint": "Veja no que as pessoas clicam em cada página, onde clicam de novo e de novo e no que clicam sem nada acontecer.",
+      "open": "Ver cliques",
+      "switch": "Capturar cliques",
+      "switchBody": "Desligado por padrão. Ligado, o script do Octadash nas páginas deste produto manda cada clique em link, botão ou outro controle com o texto e um seletor curto, além de cliques de raiva e cliques mortos. Nunca o que as pessoas digitam.",
+      "infoLabel": "O que a captura de cliques guarda",
+      "info": "O script começa a capturar depois que a primeira visualização dele é respondida, então ligar não pede mudança no seu site. Guarda o rótulo ou o texto do elemento (fica de fora quando tem número de 4 dígitos ou mais ou um @), a tag, o id e até duas classes, e a página. Nada dentro de um elemento com data-private ou com a classe ph-no-capture, e no máximo 300 cliques por carregamento de página. Desligar para os cliques novos; os já contados ficam."
+    },
     "activation": {
       "title": "Ativação e pessoas inativas",
       "hint": "O evento que mostra que uma pessoa nova viu valor, e quantos dias sem nenhum evento tornam alguém inativo.",
@@ -3912,6 +4303,7 @@
       "churn": "Churn",
       "failed": "Pagamentos com falha",
       "refunded": "{amount} estornados",
+      "tax": "{amount} de imposto pago pelos clientes, fora da receita",
       "failingNow": "{product} {share} agora",
       "mrrInfoLabel": "O que é MRR",
       "mrrInfo": "Receita recorrente mensal: o que cada assinatura ativa soma por mês, ao preço que tinha na época. Plano anual conta um doze avos. Teste grátis fica de fora até pagar.",
@@ -3955,6 +4347,7 @@
       "title": "Últimos pagamentos",
       "live": "ao vivo",
       "empty": "Nenhum pagamento ainda. Com o webhook, eles aparecem aqui segundos depois de acontecerem; sem ele, em até 5 minutos.",
+      "tax": "{amount} de imposto",
       "newPayments": "Novos pagamentos: #"
     },
     "status": {
@@ -4331,6 +4724,11 @@
     "introGroup": "Quanto os produtos de {group} custam para rodar e sua margem contra Dinheiro. Em {currency}; outras moedas convertidas pela cotação do dia.",
     "setUp": "Gerenciar custos",
     "incomplete": "Faltam alguns números: o banco de tráfego ou de pagamentos não respondeu.",
+    "waiting": {
+      "title": "Gasto esperando um produto",
+      "body": "Neste mês estas contas gastaram em projetos ou chaves que nenhum produto pega, então isso não entra no custo nem na margem de produto nenhum. Abra cada uma para dar um produto ou dividir o resto.",
+      "account": "{kind}: {name}"
+    },
     "unconverted": "Custos em {currencies} ficam fora dos totais até chegar a cotação de hoje.",
     "tiles": {
       "label": "Totais do período",
@@ -4427,7 +4825,7 @@
     "aiDetail": {
       "title": "Chamadas de IA em detalhe",
       "infoLabel": "Sobre as chamadas de IA em detalhe",
-      "info": "As mesmas chamadas de cima, separadas. Quem e o que chamou vem de atributos que o app manda em cada chamada (a função, a pessoa, a conversa, o agente, o cliente); a chamada que não disse entra na linha “não informado”, então cada aba soma o total. Velocidade é por modelo: quanto a resposta levou, quanto até o primeiro token de uma resposta em streaming, tokens por segundo depois disso, a parte da entrada lida do cache, chamadas recusadas por limite de uso e chamadas respondidas por outro modelo que não o pedido. Ferramentas vêm dos traces: spans de ferramenta (execute_tool) e chamadas MCP.",
+      "info": "As mesmas chamadas de cima, separadas. Quem e o que chamou vem de atributos que o app manda em cada chamada (a função, a pessoa, a conversa, o agente, o cliente); a chamada que não disse entra na linha “não informado”, então cada aba soma o total. Velocidade é por modelo: quanto a resposta levou, quanto até o primeiro token de uma resposta em streaming, tokens por segundo depois disso, a parte da entrada lida do cache, chamadas recusadas por limite de uso e chamadas respondidas por outro modelo que não o pedido. Ferramentas vêm dos traces: spans de ferramenta (execute_tool) e chamadas MCP. Versões de prompt compara cada versão de um prompt em cada modelo: custo por chamada, velocidade, falhas e a parte das respostas que as pessoas avaliaram mal. Loops lista os traces em que um agente pode estar andando em círculo.",
       "product": "Produto",
       "calls": "Chamadas",
       "callsCount": "{count, plural, one {# chamada} other {# chamadas}}",
@@ -4497,6 +4895,26 @@
         "mcp": "Servidor MCP",
         "function": "Do próprio app",
         "empty": "Nenhum trace mostra chamada de ferramenta ainda. Spans de ferramenta (gen_ai.operation.name = execute_tool) e chamadas de cliente MCP (mcp.method.name = tools/call) aparecem aqui."
+      },
+      "prompts": {
+        "tab": "Versões de prompt",
+        "version": "Prompt e versão",
+        "perCall": "Por chamada (US$)",
+        "ratings": "Nota ruim",
+        "since": "desde {day}",
+        "errorShare": "{share} falharam",
+        "bad": "{share} ruins",
+        "rated": "{good, plural, one {# boa} other {# boas}}, {bad, plural, one {# ruim} other {# ruins}}",
+        "empty": "Nenhum app diz ainda qual prompt e versão fez cada chamada. Mande octadash.prompt e octadash.prompt_version (ou $ai_prompt_name e $ai_prompt_version nos eventos de IA do PostHog) para comparar custo, velocidade, falhas e notas de uma versão contra a outra."
+      },
+      "loops": {
+        "tab": "Loops",
+        "what": "O que repetiu",
+        "when": "Começou",
+        "tool": "{name} chamada {times} vezes seguidas",
+        "calls": "{times} chamadas de modelo em um trace ({name})",
+        "trace": "Abrir o trace",
+        "empty": "Nenhum trace parece um agente andando em círculo: uma ferramenta chamada {run} vezes ou mais seguidas, ou {calls} chamadas de modelo ou mais em um trace."
       }
     },
     "usage": {
@@ -6409,6 +6827,45 @@
     "introGroup": "O que custou algo para os produtos de {group} no mês.",
     "back": "← Custos",
     "new": "Registrar gasto",
+    "exportCsv": "Exportar CSV",
+    "cards": {
+      "button": "Cartões",
+      "title": "Cartões",
+      "intro": "Os cartões de crédito com que você paga: o dia em que cada fatura fecha e o dia em que vence. Escolher um cartão em um gasto põe o pagamento no vencimento da fatura em que a compra entra.",
+      "empty": "Nenhum cartão ainda. Adicione os que pagam os seus gastos.",
+      "name": "Nome",
+      "namePlaceholder": "Visa da empresa",
+      "closingDay": "Fatura fecha no dia",
+      "closingHint": "Compras neste dia ou depois vão para a fatura seguinte.",
+      "dueDay": "Vence no dia",
+      "add": "Adicionar cartão",
+      "remove": "Remover {name}",
+      "days": "Fecha dia {closing}, vence dia {due}",
+      "errors": {
+        "name": "Dê ao cartão um nome de até 60 caracteres.",
+        "days": "Os dias vão de 1 a 31.",
+        "notFound": "Este cartão não existe mais."
+      }
+    },
+    "receipt": {
+      "title": "Comprovante",
+      "info": "A nota ou a foto da compra, guardada com o gasto: um PDF ou uma foto (PNG, JPEG, WebP, HEIC) de até 10 MB. Apagar o gasto apaga o comprovante junto.",
+      "download": "Baixar comprovante",
+      "remove": "Tirar comprovante",
+      "attach": "Anexar comprovante",
+      "replace": "Trocar comprovante",
+      "file": "Arquivo",
+      "noStorage": "Este Octadash não tem armazenamento de arquivos ligado no painel, então não guarda comprovantes. Peça a quem cuida dele para pôr as variáveis STORAGE_* também no painel.",
+      "listLabel": "Comprovante de {name}",
+      "errors": {
+        "notFound": "Este gasto não existe mais.",
+        "type": "Só um PDF ou uma foto (PNG, JPEG, WebP, HEIC) serve de comprovante.",
+        "size": "O arquivo passa de 10 MB.",
+        "empty": "Escolha um arquivo antes.",
+        "noStorage": "Este Octadash não tem armazenamento de arquivos ligado no painel.",
+        "failed": "O comprovante não foi salvo. Tente de novo daqui a pouco."
+      }
+    },
     "newTitle": "Registrar gasto",
     "editTitle": "Editar gasto",
     "dialogIntro": "Uma compra, um parcelamento ou uma assinatura que nenhuma integração lê. Entra em Custos e no Resultado.",
@@ -6501,7 +6958,8 @@
       "shares": "Escolha o produto (ou os produtos) que pagam.",
       "percent": "Cada percentual é maior que 0, e juntos somam 100% ou menos.",
       "product": "Um dos produtos não é desta organização.",
-      "covers": "Os meses de uso vão de 1 a 120 e não valem para assinatura."
+      "covers": "Os meses de uso vão de 1 a 120 e não valem para assinatura.",
+      "duplicate": "Parece o mesmo gasto que “{name}”, comprado em {day}: mesmo valor, moeda e fornecedor ou descrição. Se for outro gasto, salve mesmo assim."
     },
     "form": {
       "pickProduct": "Escolher produto",
@@ -6537,6 +6995,11 @@
         "month": "Mês",
         "year": "Ano"
       },
+      "card": "Cartão (opcional)",
+      "cardHint": "Pagou no cartão de crédito? Escolha o cartão e o pagamento cai no vencimento da fatura em que a compra entra. Os cartões ficam em Cartões, na página de Gastos.",
+      "noCard": "Sem cartão",
+      "cardPaid": "Pago em {date}, no vencimento da fatura do {card} em que a compra entra.",
+      "cardFirst": "Primeiro pagamento em {date}, no vencimento da fatura do {card} em que a compra entra.",
       "firstInstallment": "Primeira parcela em",
       "startsOn": "Começa em",
       "when": {
@@ -6599,9 +7062,23 @@
       "delete": "Excluir",
       "deleteTitle": "Excluir “{name}”?",
       "deleteBody": "Ele sai de todos os meses em que contou. Não dá para desfazer.",
-      "deleteConfirm": "Excluir gasto"
+      "deleteConfirm": "Excluir gasto",
+      "saveAnyway": "Salvar mesmo assim"
     },
-    "noCharge": "Sem cobrança neste mês"
+    "noCharge": "Sem cobrança neste mês",
+    "csv": {
+      "date": "Data",
+      "description": "Descrição",
+      "vendor": "Fornecedor",
+      "category": "Categoria",
+      "tag": "Etiqueta",
+      "origin": "Origem",
+      "how": "Como paga",
+      "owner": "Quem paga",
+      "amount": "Valor ({currency})",
+      "charge": "Cobrança",
+      "currency": "Moeda da cobrança"
+    }
   },
   "result": {
     "title": "Resultado",
@@ -6911,7 +7388,8 @@
       "fileHint": "O arquivo que o Google Cloud baixa quando você cria uma chave JSON. Ele é lido no servidor e guardado criptografado.",
       "keyInfoLabel": "Sobre a conta de serviço",
       "name": "Nome",
-      "nameHint": "Opcional. Para diferenciar esta conta de outras, como uma por cliente."
+      "nameHint": "Opcional. Para diferenciar esta conta de outras, como uma por cliente.",
+      "submit": "Conferir e conectar"
     },
     "change": "Trocar chave",
     "changeTitle": "Trocar a chave",
@@ -7345,28 +7823,44 @@
       "title": "Repositórios",
       "infoLabel": "Sobre repositórios",
       "info": "O Octadash lê os lockfiles de cada repositório que você dá a um produto (package-lock.json, pnpm-lock.yaml, yarn.lock, requirements.txt, poetry.lock, uv.lock, Pipfile.lock, Gemfile.lock, composer.lock, Cargo.lock, go.mod) uma vez por dia, no branch padrão, e pergunta ao OSV.dev quais das versões exatas têm vulnerabilidade conhecida. Nada é instalado nem executado, e só nomes de pacote e versões saem deste servidor.",
-      "body": "Os repositórios que um token do GitHub alcança. Dê cada um ao seu produto, e as dependências vulneráveis dele aparecem acima.",
-      "empty": "Nenhum repositório conectado. Conecte o GitHub com um token que só lê código, e o Octadash procura dependências vulneráveis nos repositórios que você der a cada produto.",
-      "connect": "Conectar GitHub",
-      "connectTitle": "Conectar GitHub",
-      "connectBody": "Um token fine-grained que só lê código. O Octadash nunca escreve nos seus repositórios.",
-      "step1": "No GitHub, abra Settings › Developer settings › Fine-grained tokens › Generate new token.",
-      "step2": "Em Repository access, escolha os repositórios dos seus produtos (ou todos). Em Permissions, dê Contents: Read-only. Metadata vem junto. Nada mais.",
-      "step3": "Gere o token, copie e cole abaixo.",
+      "body": "Os repositórios que um token do GitHub, GitLab ou Bitbucket alcança. Dê cada um ao seu produto, e as dependências vulneráveis dele aparecem acima.",
+      "empty": "Nenhum repositório conectado. Conecte o GitHub, o GitLab ou o Bitbucket com um token que só lê código, e o Octadash procura dependências vulneráveis nos repositórios que você der a cada produto.",
+      "connect": "Conectar repositórios",
+      "connectTitle": "Conectar repositórios",
+      "connectBody": "Um token que só lê código. O Octadash nunca escreve nos seus repositórios.",
+      "hostLabel": "Onde está o seu código",
+      "github": {
+        "step1": "No GitHub, abra Settings › Developer settings › Fine-grained tokens › Generate new token.",
+        "step2": "Em Repository access, escolha os repositórios dos seus produtos (ou todos). Em Permissions, dê Contents: Read-only. Metadata vem junto. Nada mais.",
+        "step3": "Gere o token, copie e cole abaixo."
+      },
+      "gitlab": {
+        "step1": "No GitLab, abra seu avatar › Edit profile › Access tokens › Add new token (ou Settings › Access tokens de um grupo, para cobrir só aquele grupo).",
+        "step2": "Dê só o escopo read_api, e uma data de validade.",
+        "step3": "Crie o token, copie e cole abaixo. Em um GitLab próprio, informe também o endereço dele."
+      },
+      "bitbucket": {
+        "step1": "No Bitbucket, abra a engrenagem › Atlassian account settings › Security › Create and manage API tokens › Create API token with scopes, e escolha Bitbucket.",
+        "step2": "Dê só o escopo read:repository:bitbucket (acrescente read:user:bitbucket para a conexão levar o seu nome). Um token de acesso de workspace ou de repositório com Repositories: Read também serve.",
+        "step3": "Crie o token, copie e cole abaixo."
+      },
+      "baseUrl": "Endereço do GitLab",
+      "baseUrlHint": "Só para um GitLab próprio, como https://git.example.com. Deixe vazio para o gitlab.com.",
+      "badAddress": "Informe o endereço do GitLab com https, como você abre no navegador. Um servidor em rede privada precisa de endereços privados liberados nesta instalação.",
       "token": "Token",
       "tokenHint": "Guardado criptografado; aqui só aparecem os 4 últimos caracteres. Quando ele vencer, conecte um novo.",
       "connectSubmit": "Conectar",
-      "badToken": "Cole o token inteiro, como o GitHub mostrou.",
-      "unreachable": "O GitHub não respondeu. Tente de novo em instantes.",
+      "badToken": "Cole o token inteiro, como o serviço mostrou.",
+      "unreachable": "O {host} não respondeu. Tente de novo em instantes.",
       "notFound": "Esta conexão não foi encontrada.",
       "remove": "Remover {name}",
-      "removeTitle": "Remover GitHub · {name}?",
-      "removeBody": "O token e os repositórios dele saem do Octadash, e as dependências vulneráveis deles saem de Segurança na próxima checagem. Revogue o token no GitHub também.",
+      "removeTitle": "Remover {name}?",
+      "removeBody": "O token e os repositórios dele saem do Octadash, e as dependências vulneráveis deles saem de Segurança na próxima checagem. Revogue o token no serviço também.",
       "removeConfirm": "Remover",
       "failing": "Token recusado",
       "synced": "Lido {when}",
       "waiting": "Esperando a primeira leitura",
-      "noRepos": "Este token não alcança nenhum repositório. Dê acesso a alguns no GitHub; a lista é lida de novo uma vez por dia.",
+      "noRepos": "Este token não alcança nenhum repositório. Dê acesso a alguns no serviço; a lista é lida de novo uma vez por dia.",
       "repo": "Repositório",
       "lastRead": "Última leitura",
       "read": "{files, plural, =0 {Nenhum lockfile} one {# lockfile} other {# lockfiles}}, {packages, plural, one {# pacote} other {# pacotes}}, {when}",
@@ -7654,7 +8148,7 @@
   "exportDestinations": {
     "title": "Exportação contínua",
     "about": "Sobre {label}",
-    "info": "O Octadash envia as linhas que grava, a cada poucos minutos, para um webhook ou um bucket seu, e assim um data warehouse, um data lake ou um backup recebe cada evento, erro, linha de log ou pagamento sem ninguém baixar nada. Cada destino começa com os dados gravados depois que ele é criado; o passado você baixa acima. O que for apagado depois no Octadash (dados de uma pessoa, retenção menor) continua onde já foi entregue.",
+    "info": "O Octadash envia as linhas que grava, a cada poucos minutos, para um webhook ou um bucket seu, e assim um data warehouse, um data lake ou um backup recebe cada evento, erro, linha de log ou pagamento sem ninguém baixar nada. Cada destino começa com os dados gravados depois que ele é criado; para mandar o passado também, use Enviar dados antigos nele, ou baixe acima. O que for apagado depois no Octadash (dados de uma pessoa, retenção menor) continua onde já foi entregue.",
     "intro": "Envie os dados brutos sozinhos, conforme chegam, para um webhook ou um bucket compatível com S3 (AWS S3, Cloudflare R2, Backblaze B2, MinIO).",
     "new": "Novo destino",
     "newTitle": "Novo destino de exportação",
@@ -7750,6 +8244,20 @@
       "type": "Escolha para onde enviar.",
       "products": "Escolha pelo menos um produto, ou todos.",
       "fields": "Confira estes campos: {fields}."
+    },
+    "backfill": {
+      "button": "Enviar dados antigos",
+      "title": "Enviar dados antigos para {name}",
+      "intro": "Um destino manda o que foi gravado depois que ele foi criado. Isto manda também o que o Octadash já guardou, a partir do dia que você escolher, do mais antigo para o mais novo, um pouco a cada rodada até alcançar. Nada vai duas vezes: o que foi gravado depois que o destino começou já foi enviado. Arquivos no bucket vão para backfill/; o webhook recebe o cabeçalho x-octadash-backfill.",
+      "from": "A partir de",
+      "fromHint": "Desde o começo deste dia (UTC). Só vai o que o Octadash ainda guarda.",
+      "start": "Começar a enviar",
+      "cancel": "Cancelar",
+      "stop": "Parar de enviar dados antigos",
+      "badDate": "Escolha um dia antes de hoje.",
+      "sending": "Enviando dados antigos desde {from}: {rows, plural, one {# linha} other {# linhas}} até agora",
+      "failing": "O envio dos dados antigos desde {from} falhou e tenta de novo na próxima rodada: {error}",
+      "done": "Dados antigos desde {from} enviados: {rows, plural, one {# linha} other {# linhas}}"
     }
   },
   "ingestLimits": {
@@ -8244,6 +8752,7 @@
       "security": "Segurança",
       "account": "Própria conta",
       "status": "Páginas de status",
+      "goal": "Metas",
       "oncall": "Plantão",
       "deploy": "Deploys",
       "tracker": "Gerenciadores de issues",
@@ -8275,7 +8784,8 @@
       "revoke": "Revogou",
       "approve": "Aprovou",
       "explain": "Pediu explicação à IA",
-      "draft": "Pediu rascunho à IA"
+      "draft": "Pediu rascunho à IA",
+      "run": "Rodou uma ação em"
     }
   },
   "onCall": {
@@ -8889,6 +9399,7 @@
       "turnOn": "Ligar",
       "evidence": "Evidências",
       "check": "Confira:",
+      "fix": "Pode resolver:",
       "likelihood": {
         "high": "Mais provável",
         "medium": "Possível",
@@ -9328,6 +9839,65 @@
     "people": "{people, plural, one {# pessoa} other {# pessoas}} · {share}%",
     "shareOf": "Parte das pessoas que fez este caminho: {people}"
   },
+  "clicks": {
+    "title": "Cliques",
+    "back": "Uso do produto",
+    "infoLabel": "Sobre cliques",
+    "info": "Enviados pelo script do Octadash onde o produto captura cliques. Um clique em link, botão ou outro controle conta com o rótulo dele. Clique de raiva são três cliques em até um segundo no mesmo lugar. Clique morto é um clique depois do qual nada mudou na página por 2,5 segundos: nenhum conteúdo novo, rolagem, seleção, digitação ou página nova. Robôs ficam de fora.",
+    "intro": "No que as pessoas clicam nas páginas de {product}, onde travam clicando e o que não reage.",
+    "off": {
+      "title": "Os cliques estão desligados neste produto",
+      "body": "Ligue a captura de cliques em Configurar uso do produto. O script que já está nas suas páginas começa sozinho, sem nada para instalar.",
+      "bodyViewer": "Um dono ou admin pode ligar a captura de cliques em Configurar uso do produto.",
+      "turnOn": "Ligar cliques"
+    },
+    "offKept": "A captura de cliques está desligada: estes são os cliques contados enquanto ela estava ligada.",
+    "page": "Página",
+    "allPages": "Todas as páginas",
+    "allPagesAgain": "Mostrar todas as páginas de novo",
+    "onlyPage": "Mostrar só {page}",
+    "period": "Período",
+    "lastDays": "Últimos {days} dias",
+    "apply": "Aplicar",
+    "unavailable": "Não deu para ler os cliques agora. Tente de novo em instantes.",
+    "none": "Nenhum clique nos últimos {days} dias ainda. Eles chegam conforme as pessoas visitam páginas com o script do Octadash.",
+    "totals": {
+      "clicks": "Cliques",
+      "rage": "Cliques de raiva",
+      "dead": "Cliques mortos",
+      "visitors": "Visitantes que clicaram"
+    },
+    "totalsNote": "Todas as páginas, últimos {days} dias.",
+    "pages": {
+      "title": "Páginas",
+      "body": "As páginas com mais cliques. Escolha uma para ver só os elementos dela."
+    },
+    "columns": {
+      "element": "Elemento",
+      "page": "Página",
+      "clicks": "Cliques",
+      "visitors": "Visitantes",
+      "sessions": "Visitas",
+      "rage": "Raiva",
+      "dead": "Mortos"
+    },
+    "noText": "(sem texto)",
+    "top": {
+      "title": "Mais clicados",
+      "body": "Links, botões e outros controles com mais cliques.",
+      "empty": "Nenhum clique em link ou botão neste período."
+    },
+    "rage": {
+      "title": "Cliques de raiva",
+      "body": "Três cliques ou mais em até um segundo no mesmo lugar: algo que as pessoas esperavam que funcionasse e não funcionou, ou demorou.",
+      "empty": "Nenhum clique de raiva neste período."
+    },
+    "dead": {
+      "title": "Cliques mortos",
+      "body": "Cliques depois dos quais nada mudou na página por 2,5 segundos: texto ou imagem que parece clicável, ou um botão que não faz nada.",
+      "empty": "Nenhum clique morto neste período."
+    }
+  },
   "chartNotes": {
     "button": "Notas",
     "buttonCount": "{count, plural, one {# nota} other {# notas}}",
@@ -9472,6 +10042,372 @@
       "sampled": "Amostragem da fonte",
       "drop_rule": "Regra de descarte da fonte",
       "invalid_span_id": "Span sem id válido"
+    }
+  },
+  "emergencyActions": {
+    "run": "Rodar",
+    "running": "Rodando…",
+    "confirmTitle": "Rodar “{name}”?",
+    "confirmBody": "O Octadash manda {method} para {address} agora, em seu nome. A resposta fica guardada nesta emergência.",
+    "confirm": "Rodar",
+    "ranOk": "Feito: o endereço respondeu {status}.",
+    "ranFailed": "O endereço respondeu {status}. Veja as últimas execuções abaixo.",
+    "ranError": "Não rodou: {detail}",
+    "errors": {
+      "fields": "Confira os campos.",
+      "url": "Use um endereço que comece com https:// ou http://.",
+      "body": "O corpo precisa ser um JSON válido.",
+      "notFound": "Esta ação ou emergência não está disponível.",
+      "recent": "Ela rodou nesta emergência há menos de um minuto. Espere a resposta."
+    },
+    "settings": {
+      "empty": "Nenhuma ação ainda. Adicione uma requisição que você rodaria à mão quando este produto tem problema, como reiniciar na sua plataforma.",
+      "add": "Nova ação",
+      "addTitle": "Nova ação",
+      "edit": "Editar",
+      "editLabel": "Editar {name}",
+      "editTitle": "Editar {name}",
+      "dialogBody": "Uma requisição para um endereço em que você confia. Só roda quando alguém confirma em uma emergência deste produto.",
+      "name": "Nome",
+      "nameHint": "O que o botão diz: “Reiniciar a API”.",
+      "note": "Quando usar",
+      "noteHint": "Aparece ao lado do botão: “Quando a API responde 502.”",
+      "method": "Método",
+      "url": "Endereço",
+      "urlHint": "Coolify: /api/v1/applications/<uuid>/restart, com um token que pode fazer deploy.",
+      "headerName": "Cabeçalho",
+      "headerValue": "Valor",
+      "headerHint": "Guardado criptografado e nunca mostrado de novo.",
+      "headerKept": "Há um valor salvo. Deixe em branco para manter.",
+      "removeSecret": "Apagar o valor salvo",
+      "body": "Corpo (JSON)",
+      "bodyHint": "Opcional. Enviado como application/json.",
+      "save": "Salvar",
+      "create": "Adicionar ação",
+      "deleteLabel": "Apagar {name}",
+      "deleteTitle": "Apagar {name}?",
+      "deleteBody": "O botão sai de todas as emergências deste produto. As execuções passadas continuam no histórico das emergências.",
+      "delete": "Apagar"
+    }
+  },
+  "email": {
+    "title": "E-mail",
+    "intro": "O que os provedores de e-mail dizem das mensagens que cada produto envia: entregues, recusadas, marcadas como spam, cada tipo de e-mail separado.",
+    "introGroup": "O que os provedores de e-mail dizem das mensagens que {group} envia: entregues, recusadas, marcadas como spam, cada tipo de e-mail separado.",
+    "introOne": "O que o provedor de e-mail diz das mensagens que {product} envia: entregues, recusadas, marcadas como spam, cada tipo de e-mail separado.",
+    "infoLabel": "O que esta página mostra",
+    "info": "Resend, Postmark e Amazon SES contam ao Octadash por webhook o que aconteceu com cada e-mail. Nada aqui envia e-mail. Endereços nunca são guardados, só o domínio de quem recebeu e um código que diferencia duas pessoas. Um e-mail de boas-vindas ou de senha que para de chegar deixa as pessoas sem entrar, por isso esses tipos vêm primeiro.",
+    "docs": "Como conectar um provedor",
+    "numbers": "Números {period}",
+    "marks": "Os provedores suspendem o envio perto de 5% de recusas definitivas ou 0,1% de reclamações de spam. A regra Recusas e spam de e-mail avisa antes disso.",
+    "allGood": "Nenhuma recusa, reclamação ou falha {period}.",
+    "empty": {
+      "title": "Nenhum provedor de e-mail conectado",
+      "body": "Conecte Resend, Postmark ou Amazon SES em Configurações › Integrações › E-mail e esta página mostra o que chegou, o que voltou e o que foi para o spam, produto por produto.",
+      "connect": "Conectar um provedor de e-mail"
+    },
+    "noSenders": {
+      "title": "Nenhum remetente destes produtos ainda",
+      "body": "Cada domínio (ou servidor do Postmark) aparece com o primeiro webhook e vai para o produto cujo endereço combina com ele. Se ficou sem produto, escolha na página da conexão.",
+      "assign": "Abrir as conexões de e-mail"
+    },
+    "tiles": {
+      "sent": "Enviados",
+      "sentNote": "{delivered} entregues",
+      "delivered": "Entregues",
+      "deliveredOnly": "O Postmark informa entregas, não envios",
+      "bounced": "Recusas definitivas",
+      "bouncedNote": "{hard} definitivas, {all, plural, one {# recusa} other {# recusas}} no total",
+      "complained": "Reclamações de spam",
+      "complainedNote": "{count, plural, one {# pessoa marcou} other {# pessoas marcaram}} como spam",
+      "failed": "Não enviados",
+      "failedNote": "Falharam ou bloqueados; {delayed} atrasados, {unsubscribed} descadastros"
+    },
+    "chart": {
+      "title": "Entregues e problemas {period}",
+      "empty": "Nenhum e-mail neste período.",
+      "delivered": "Entregues",
+      "problems": "Recusados, spam ou não enviados",
+      "when": "Quando"
+    },
+    "kinds": {
+      "title": "Tipos de e-mail",
+      "infoLabel": "De onde vêm os tipos",
+      "info": "Cada tipo é a etiqueta que o app coloca no e-mail. No Resend e no Amazon SES, uma tag chamada category. No Postmark, a Tag. E-mails de boas-vindas, confirmação, senha e convite vêm primeiro e ficam marcados, porque sem eles as pessoas não entram.",
+      "tag": "Tipo",
+      "sent": "Enviados",
+      "delivered": "Entregues",
+      "bounced": "Recusados",
+      "complained": "Spam",
+      "last": "Última entrega",
+      "lastAt": "{time}",
+      "lastProblem": "Último problema {time}",
+      "never": "Nenhum entregue",
+      "untagged": "Sem etiqueta",
+      "key": "Deixa entrar"
+    },
+    "problems": {
+      "title": "Últimos problemas",
+      "empty": "Nenhuma recusa, reclamação ou falha {period}.",
+      "to": "para {domain}",
+      "types": {
+        "bounced": "{bounce, select, hard {Recusa definitiva} other {Recusa temporária}}",
+        "complained": "Marcado como spam",
+        "failed": "Não enviado",
+        "suppressed": "Bloqueado (endereço já recusou antes)",
+        "delayed": "Atrasado"
+      }
+    },
+    "domains": {
+      "title": "Para onde vão os problemas",
+      "infoLabel": "Sobre estes domínios",
+      "info": "Os domínios dos endereços que recusaram ou reclamaram. Um domínio com muitos problemas (o servidor de e-mail de uma empresa, um provedor bloqueando você) indica outra causa além de endereços ruins.",
+      "empty": "Nenhum problema neste período.",
+      "count": "{problems} de {base}"
+    },
+    "senders": {
+      "title": "Remetentes",
+      "infoLabel": "Sobre remetentes e DKIM",
+      "info": "Um remetente é um domínio de envio (Resend, Amazon SES) ou um servidor e stream do Postmark. O Octadash confere a cada hora se a chave DKIM de cada domínio está no DNS. Sem ela, o e-mail vai para o spam ou é recusado.",
+      "manage": "Produto e seletor DKIM"
+    },
+    "dkim": {
+      "notDomain": "O DKIM é conferido por domínio, e o Postmark não diz qual enviou.",
+      "noSelector": "DKIM ainda não conferido porque nenhum seletor é conhecido. Digite na página da conexão.",
+      "waiting": "A chave DKIM {selector} é conferida em até uma hora.",
+      "ok": "A chave DKIM {selector} está publicada.",
+      "missing": "Sem chave DKIM {selector} no DNS. O e-mail pode ir para o spam.",
+      "weak": "A chave DKIM {selector} tem menos de 1024 bits e os provedores recusam."
+    }
+  },
+  "emailSettings": {
+    "sectionTitle": "E-mail",
+    "sectionIntro": "Os provedores de e-mail por onde os produtos enviam. O Octadash ouve deles o que foi entregue, recusado ou marcado como spam.",
+    "infoLabel": "O que esta conexão faz",
+    "info": "O provedor chama um endereço do Octadash a cada evento de cada e-mail. O Octadash só lê, nunca envia e-mail nem muda o provedor. Guarda o domínio de quem recebeu, nunca o endereço, e confere o registro DKIM de cada domínio de envio.",
+    "docs": "Passo a passo",
+    "providerHints": {
+      "resend": "Um webhook no Resend, conferido com o signing secret que o Resend mostra.",
+      "postmark": "Um webhook no Postmark, conferido com usuário e senha que o Octadash cria.",
+      "ses": "Uma assinatura do Amazon SNS com os eventos do configuration set, conferida com o certificado da Amazon."
+    },
+    "connect": {
+      "button": "Conectar um provedor de e-mail",
+      "title": "Conectar um provedor de e-mail",
+      "body": "O Octadash cria o endereço do webhook. A próxima página diz o que colar no provedor.",
+      "provider": "Provedor",
+      "name": "Nome",
+      "nameHint": "Opcional. Serve para diferenciar duas contas do mesmo provedor.",
+      "submit": "Conectar"
+    },
+    "sectionEmpty": "Nenhum provedor de e-mail ainda. Conecte um para ver recusas e reclamações de spam dos e-mails de boas-vindas, de senha e de todo o resto.",
+    "columns": {
+      "connection": "Conexão",
+      "state": "Último contato",
+      "senders": "Remetentes",
+      "sender": "Remetente",
+      "last": "Último e-mail",
+      "product": "Produto",
+      "dkim": "DKIM"
+    },
+    "noSecret": "Esperando o signing secret",
+    "failing": "Os últimos webhooks falharam",
+    "heard": "Último webhook {time}",
+    "waiting": "Nenhum webhook ainda",
+    "sendersCount": "{count, plural, =0 {Nenhum ainda} one {# remetente} other {# remetentes}}{count, plural, =0 {} other {, {owned} com produto}}",
+    "back": "Integrações",
+    "pageIntro": "O {provider} conta ao Octadash o que aconteceu com cada e-mail. Cada {word} vai para um produto.",
+    "setupTitle": "Configure no {provider}",
+    "guideLink": "Documentação do {provider}",
+    "hookUrl": "Endereço do webhook",
+    "basicUser": "Usuário do basic auth",
+    "basicPassword": "Senha do basic auth",
+    "basicInfo": "O Postmark manda os dois em cada webhook, então só o Postmark consegue enviar eventos de e-mail para cá. Cole os dois em Basic auth credentials do webhook.",
+    "secret": {
+      "paste": "Colar o signing secret",
+      "change": "Trocar o signing secret",
+      "title": "Signing secret do Resend",
+      "body": "Abra o webhook no Resend e copie o signing secret. Ele fica criptografado e só confere que os eventos vieram do Resend.",
+      "label": "Signing secret",
+      "hint": "Começa com whsec_.",
+      "submit": "Salvar",
+      "infoLabel": "Por que isto é preciso",
+      "why": "Até ele ser colado, o Octadash recusa os webhooks. Sem o segredo, qualquer um poderia enviar eventos de e-mail falsos."
+    },
+    "snsPinned": "Assinatura do Amazon SNS confirmada para {topic}. Mensagens de qualquer outro tópico são recusadas.",
+    "snsWaiting": "O Octadash confirma a assinatura do SNS sozinho e depois só aceita aquele tópico.",
+    "sendersTitle": "Cada {word} e o produto dele",
+    "dkimInfoLabel": "Sobre a conferência do DKIM",
+    "dkimTitle": "DKIM",
+    "dkimInfo": "DKIM é a chave no DNS que prova que o e-mail saiu do seu domínio. O Octadash aprende o seletor com o provedor ou com os próprios e-mails e confere o registro a cada hora. Digite um seletor só quando o seu for diferente.",
+    "sendersEmptyTitle": "Nenhum {word} ainda",
+    "sendersEmptyBody": "Cada {word} aparece com o primeiro webhook. Envie um e-mail ou use o botão de teste do provedor.",
+    "productsHint": "Um {word} vai sozinho para o produto cujo endereço tem o mesmo domínio. Escolha o produto dos outros.",
+    "productLabel": "Produto de {name}",
+    "noProduct": "Sem produto",
+    "selectorLabel": "Seletor DKIM de {name}",
+    "selectorPlaceholder": "seletor",
+    "selectorSave": "Salvar",
+    "remove": "Remover conexão",
+    "removeTitle": "Remover “{name}”?",
+    "removeBody": "O Octadash deixa de aceitar os webhooks dela e esquece os remetentes. Os eventos de e-mail já recebidos ficam. Apague o webhook no provedor também.",
+    "removeConfirm": "Remover",
+    "errors": {
+      "provider": "Escolha Resend, Postmark ou Amazon SES.",
+      "notFound": "Esta conexão de e-mail não existe mais.",
+      "product": "Produto não encontrado.",
+      "secret": "Cole o signing secret inteiro que o Resend mostra (começa com whsec_).",
+      "sender": "Este remetente não está mais na conexão.",
+      "selector": "Um seletor é um rótulo de DNS, com letras, números, pontos, hífens e sublinhados."
+    }
+  },
+  "deployHealth": {
+    "title": "Deploys",
+    "intro": "Como cada produto publica: deploys em produção do GitHub, Vercel, Coolify, sentry-cli e do seu CI, quantos falharam, quanto tempo até um deploy funcionar de novo, rollbacks e deploys seguidos de emergência.",
+    "period": "Período",
+    "days": "{count} dias",
+    "back": "Voltar para Disponibilidade",
+    "unrecovered": "{count, plural, one {# ainda sem correção} other {# ainda sem correção}}",
+    "recoveryInfoLabel": "Sobre o tempo até corrigir",
+    "recoveryInfo": "De um deploy que falhou até o próximo deploy do mesmo repositório ou app que terminou. É o valor do meio no período, para uma correção demorada não esconder o tempo normal.",
+    "rollbackInfoLabel": "Sobre rollbacks",
+    "rollbackInfo": "Um deploy que o Coolify marcou como rollback, ou um que colocou no ar de novo um commit ou versão de um deploy anterior (o mesmo duas vezes seguidas é um novo deploy, não rollback).",
+    "emergencyInfoLabel": "Sobre emergência depois do deploy",
+    "emergencyInfo": "Deploys terminados seguidos de uma emergência do mesmo produto em até 2 horas. Quando dois deploys vêm antes dela, conta o mais recente. O deploy pode ter causado; isso não prova que causou.",
+    "columns": {
+      "name": "Produto",
+      "deploys": "Deploys",
+      "perWeek": "Por semana",
+      "failed": "Falharam",
+      "recovery": "Até corrigir",
+      "rollbacks": "Rollbacks",
+      "emergency": "Emergência",
+      "last": "Último"
+    },
+    "duration": {
+      "minutes": "{count} min",
+      "hours": "{hours} h {minutes} min",
+      "days": "{count, plural, one {# dia} other {# dias}}",
+      "wholeHours": "{count} h"
+    },
+    "emergencies": {
+      "title": "Deploys seguidos de emergência",
+      "body": "A emergência pode ter vindo do deploy. Abra para ver as mudanças, os erros antes e depois e o que mais aconteceu.",
+      "item": "{product}: {name} entrou no ar em {at}, emergência {after} depois",
+      "open": "Abrir emergência"
+    },
+    "empty": {
+      "title": "Nenhum deploy em produção neste período",
+      "body": "Conecte o GitHub ou a Vercel, leia o Coolify ou registre deploys pelo seu CI, e cada deploy em produção aparece aqui com falhas e rollbacks. Previews e staging ficam de fora.",
+      "action": "Conectar deploys"
+    },
+    "footnote": "Só deploys em produção: previews, staging, dev e test ficam de fora, e também deploys ainda rodando. Horários em {zone}."
+  },
+  "surveys": {
+    "title": "Pesquisas",
+    "back": "Uso do produto",
+    "infoLabel": "Sobre as pesquisas",
+    "info": "O script do Octadash mostra as pesquisas no site do produto. O NPS pergunta o quanto a pessoa recomendaria o produto (0 a 10); o CSAT pergunta o quanto ela está satisfeita (1 a 5). Cada uma é feita uma vez por pessoa, alguns dias depois da primeira visita, e só onde o site pode guardar que já perguntou (sempre, a não ser que o script espere o consentimento). A múltipla escolha pergunta uma entre poucas opções do mesmo jeito. O botão de feedback abre uma caixa de texto em toda página. Qualquer uma pode valer só para uma página ou para as pessoas de um segmento. As respostas são eventos do produto, então ficam mesmo se a pesquisa for apagada.",
+    "intro": "Pergunte a quem usa {product} o que acha, sem outra ferramenta.",
+    "new": "Nova pesquisa",
+    "newTitle": "Nova pesquisa",
+    "editTitle": "Editar pesquisa",
+    "edit": "Editar a pesquisa “{question}”",
+    "dialogIntro": "A pergunta aparece em uma caixa pequena no canto das páginas do produto, com os botões no idioma da página. Nada aparece até a pesquisa ser ligada.",
+    "kind": "Tipo",
+    "kinds": {
+      "nps": "NPS (0 a 10)",
+      "csat": "CSAT (1 a 5)",
+      "feedback": "Botão de feedback",
+      "choice": "Múltipla escolha"
+    },
+    "kindHints": {
+      "nps": "Net Promoter Score: % de notas 9 e 10 menos % de 0 a 6. Depois da nota, a pessoa pode deixar um comentário.",
+      "csat": "Satisfação: a média e a parte de notas 4 e 5. Depois da nota, a pessoa pode deixar um comentário.",
+      "feedback": "Um botão Feedback em toda página abre uma caixa de texto; a página vai junto com a mensagem. O site também pode abrir pelo próprio menu com window.octadash.feedback().",
+      "choice": "Uma de 2 a 6 opções, perguntada como NPS e CSAT. O resultado conta cada opção."
+    },
+    "question": "Pergunta",
+    "questionHint": "O que a pessoa lê, até 200 caracteres.",
+    "placeholders": {
+      "nps": "Qual a chance de você nos recomendar a um amigo?",
+      "csat": "Quanto você está satisfeito com o produto?",
+      "feedback": "O que podemos melhorar?",
+      "choice": "O que quase impediu você de se cadastrar?"
+    },
+    "afterDays": "Dias depois da primeira visita",
+    "afterDaysHint": "0 pergunta já na primeira visita. Cada pessoa responde uma vez.",
+    "activeNow": "Mostrar no site agora",
+    "active": "No site",
+    "state": {
+      "on": "Ligada",
+      "off": "Desligada"
+    },
+    "rule": {
+      "score": "Feita uma vez por pessoa, {days, plural, =0 {na primeira visita} one {# dia depois da primeira visita} other {# dias depois da primeira visita}}.",
+      "feedback": "Botão de feedback em toda página.",
+      "page": "Só em {page}.",
+      "segment": "Só para {segment}.",
+      "segmentGone": "Só para um segmento apagado."
+    },
+    "save": "Salvar",
+    "create": "Criar",
+    "cancel": "Cancelar",
+    "delete": "Apagar",
+    "notFound": "Pesquisa ou produto não encontrado.",
+    "checkFields": "Confira os campos: uma pergunta de até 200 caracteres e de 0 a 365 dias.",
+    "tooMany": "Um produto tem no máximo 10 pesquisas. Apague uma que não usa mais.",
+    "period": "Período",
+    "lastDays": "Últimos {days} dias",
+    "apply": "Aplicar",
+    "unavailable": "Os resultados não estão disponíveis agora. Tente de novo em um minuto.",
+    "figures": {
+      "nps": "NPS",
+      "answers": "Respostas",
+      "average": "Média",
+      "satisfied": "Satisfeitos (4 e 5)",
+      "messages": "Mensagens",
+      "shown": "Vezes mostrada",
+      "rate": "Taxa de resposta",
+      "options": "Respostas por opção"
+    },
+    "figuresNote": "Nos últimos {days} dias. O NPS vai de -100 a 100.",
+    "comments": {
+      "title": "Últimos comentários",
+      "body": "O que as pessoas escreveram, do mais novo ao mais antigo: mensagens de feedback e comentários enviados com uma nota. E-mails, documentos e cartões neles ficam mascarados.",
+      "empty": "Nenhum comentário nos últimos {days} dias.",
+      "when": "Quando",
+      "text": "Comentário",
+      "score": "Nota",
+      "page": "Página",
+      "deleted": "Pesquisa apagada"
+    },
+    "empty": {
+      "title": "Nenhuma pesquisa ainda",
+      "body": "Crie uma pergunta de NPS ou CSAT, ou um botão de feedback. Ela aparece no site do produto pelo script do Octadash assim que for ligada.",
+      "bodyViewer": "Um dono ou admin cria as pesquisas. Elas aparecem no site do produto pelo script do Octadash."
+    },
+    "install": "As pesquisas precisam do script do Octadash no site (Tráfego ou Uso do produto). Um site esconde todas com data-surveys=\"off\" na tag do script, ou só o botão de feedback com data-feedback-button=\"off\".",
+    "options": "Opções",
+    "optionsHint": "Uma por linha, de 2 a 6, até 80 caracteres cada.",
+    "page": "Só na página",
+    "pageHint": "Vazio vale para todas as páginas. Um caminho como /precos; * vale qualquer parte, como em /docs/*. Em app de página única, vale cada caminho para onde a pessoa vai.",
+    "segment": "Só para quem está em",
+    "segmentHint": "Segmentos contam pessoas que o app identificou. A lista de quem está nele é refeita a cada 10 minutos. Apagar o segmento desliga a pesquisa.",
+    "everyone": "Todo mundo",
+    "noSegments": "Nenhum segmento ainda. Crie um em Uso › Segmentos.",
+    "errors": {
+      "options": "Uma pergunta de múltipla escolha precisa de 2 a 6 opções diferentes de até 80 caracteres.",
+      "page": "Uma página começa com / (como /precos ou /docs/*), sem espaços, até 200 caracteres.",
+      "segment": "Escolha um segmento deste produto."
+    },
+    "optionShare": "{count, plural, one {# resposta} other {# respostas}} ({share}%)",
+    "weekly": {
+      "title": "NPS por semana",
+      "week": "Semana de",
+      "nps": "NPS",
+      "answers": "Respostas",
+      "few": "A linha aparece com respostas em duas semanas ou mais."
     }
   }
 }

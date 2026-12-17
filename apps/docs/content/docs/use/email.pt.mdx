@@ -1,0 +1,127 @@
+---
+title: E-mail
+description: Veja o que o Resend, o Postmark e o Amazon SES fizeram com cada e-mail que os produtos enviam (entregue, recusado, marcado como spam), cada tipo de e-mail separado, com um sinal antes de o provedor suspender o envio e a conferência do DKIM a cada hora.
+---
+
+Quando os e-mails de boas-vindas ou de senha param de chegar, as pessoas não
+conseguem entrar e ninguém avisa. O Octadash ouve os webhooks do provedor de
+e-mail e mostra, produto por produto, o que foi entregue, o que voltou e o que
+foi para o spam, com os e-mails de boas-vindas, confirmação, senha e convite
+primeiro.
+
+O Octadash só lê. Nunca envia e-mail nem muda nada no provedor.
+
+## O que fica guardado
+
+| Guardado | Não guardado |
+| -------- | ------------ |
+| O evento (enviado, entregue, atrasado, recusado definitivo ou temporário, reclamação, falha, bloqueado, descadastro, aberto, clicado), quando, o remetente e a etiqueta | O endereço de quem recebeu |
+| O domínio de quem recebeu e um código que diferencia duas pessoas (um hash feito com o segredo da sua instalação) | Qualquer coisa que transforme o código de volta em endereço |
+| Assunto e motivo da recusa, com endereços de e-mail e números de documento mascarados | O corpo do e-mail |
+| O webhook como chegou, com os endereços mascarados | |
+
+Os eventos ficam guardados para sempre, como tudo que o Octadash recebe.
+
+## Conectar um provedor
+
+**Configurações do Octadash** > **Integrações** > **E-mail** > **Conectar um
+provedor de e-mail**. O Octadash cria o endereço do webhook, e a página da
+conexão mostra os passos e o que colar onde.
+
+### Resend
+
+1. No Resend, abra **Webhooks** > **Add endpoint** e cole o endereço.
+2. Marque os eventos de e-mail (sent, delivered, delivery delayed, bounced,
+   complained, failed, suppressed; opened e clicked se você acompanha).
+3. Copie o signing secret do webhook (começa com `whsec_`) e, na página da
+   conexão, **Colar o signing secret**. Até lá o Octadash recusa os webhooks,
+   porque não consegue conferir que vieram do Resend.
+
+Cada webhook é conferido pelo `svix-signature` e precisa ter no máximo 5
+minutos.
+
+### Postmark
+
+1. No Postmark, abra o servidor > o message stream > **Webhooks** > **Add
+   webhook** e cole o endereço.
+2. Em **Basic auth credentials**, use o usuário `octadash` e a senha que a
+   página da conexão mostra (só para donos e admins).
+3. Marque **Delivery**, **Bounce**, **Spam complaint** e **Subscription
+   change** (**Open** e **Click** se você acompanha) e salve. Repita em cada
+   stream.
+
+O Postmark informa entregas, não envios, então os percentuais dele são sobre
+entregues mais recusados.
+
+### Amazon SES
+
+1. No Amazon SNS, crie um tópico Standard e uma assinatura nele, com protocolo
+   HTTPS e o endereço como endpoint. O Octadash confirma sozinho.
+2. No Amazon SES > **Configuration sets**, abra o set que os e-mails usam >
+   **Event destinations** > **Add destination**. Marque Sends, Deliveries,
+   Delivery delays, Hard bounces, Complaints, Rejects e Subscriptions, com
+   destino Amazon SNS e o tópico acima.
+
+Cada mensagem do SNS é conferida com o certificado da Amazon (só de um
+endereço `sns.<região>.amazonaws.com`). O primeiro tópico confirmado fica
+fixo, e mensagens de qualquer outro tópico são recusadas.
+
+## Remetentes e produtos
+
+Um remetente é um domínio de envio (Resend, Amazon SES) ou um servidor e
+stream do Postmark. Cada um aparece com o primeiro webhook. Um domínio vai
+sozinho para o único produto cujo endereço tem o mesmo domínio (ou um
+subdomínio dele). Escolha o produto dos outros na página da conexão, e os
+e-mails antigos vão junto.
+
+## Tipos de e-mail
+
+Cada tipo é a etiqueta que o app coloca no e-mail. No Resend e no Amazon SES,
+uma tag chamada `category`. No Postmark, a **Tag**. Envie os e-mails de
+boas-vindas e de senha com etiqueta própria (`welcome`, `password-reset`) para
+ver cada um separado. Etiquetas com palavras como welcome, boas-vindas,
+confirm, verify, password, senha, reset, login, code ou invite vêm primeiro e
+ficam marcadas como **Deixa entrar**, com a hora da última entrega.
+
+## A página E-mail
+
+No menu depois de **Uso do produto**, para um produto, um grupo ou todos:
+
+- Enviados (ou entregues, no Postmark), recusas definitivas, reclamações de
+  spam e não enviados no período.
+- Entregues e problemas ao longo do tempo, com tabela para leitor de tela.
+- Cada tipo de e-mail com enviados, entregues, recusados, spam e a última
+  entrega.
+- Os últimos problemas, com o domínio de quem recebeu, assunto e motivo.
+- Para onde vão os problemas, os domínios com mais recusas e reclamações.
+- Cada remetente com a conferência do DKIM.
+
+## Sinais
+
+| Regra | Quando | Padrão |
+| ----- | ------ | ------ |
+| **Recusas e spam de e-mail** | Recusas definitivas ou reclamações de spam de um produto acima dos limites nas últimas 24 horas. Conferido a cada 15 minutos; termina quando os dois ficam abaixo de três quartos dos limites. | 4% de recusas definitivas, 1 reclamação a cada 1.000 e-mails, só com 25 e-mails ou mais |
+| **E-mail travando cadastros** | As pessoas continuam se cadastrando enquanto os e-mails que deixam entrar (etiquetas com welcome, confirm, verify, password, reset, login, code ou invite) não tiveram nenhuma entrega, quando chegou pelo menos um por dia na semana anterior, ou têm recusa definitiva no limite. Últimas 24 horas, a cada 15 minutos. Diz que o e-mail **pode** estar impedindo a entrada. | 5 cadastros, 10% de recusas definitivas |
+| **Chave DKIM ausente** | Um domínio que enviou nos últimos 7 dias não tem chave DKIM no DNS, ou tem uma com menos de 1024 bits. Conferido a cada hora; termina quando a chave volta. | nenhum |
+
+Os provedores suspendem o envio perto de 5% de recusas ou 0,1% de
+reclamações, então os limites avisam antes. Os três são sinais por padrão.
+Transforme em emergência em **Configurações do Octadash** > **Regras de
+alerta**.
+
+## DKIM
+
+DKIM é a chave no DNS que prova que o e-mail saiu do seu domínio. O Octadash
+aprende o seletor com o provedor (o Resend usa `resend`) ou com o
+`DKIM-Signature` dos e-mails que o Amazon SES informa, e confere
+`<seletor>._domainkey.<domínio>` a cada hora. Quando o seu for diferente,
+digite o seletor na página da conexão. Deixe vazio para voltar ao que o
+Octadash encontra.
+
+## Pergunte a um assistente
+
+O [servidor MCP](/use/mcp) tem `email` (entregas, recusas, reclamações, cada
+tipo de e-mail e os últimos problemas de um período), `email_connections`,
+`connect_email` (responde com o link da página onde fica o segredo),
+`set_email_sender` (produto e seletor DKIM) e `remove_email_connection`. Um
+segredo nunca passa pelo chat.

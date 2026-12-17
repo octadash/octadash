@@ -12,7 +12,9 @@ import type { AnyDb } from '../client'
 export async function up(db: AnyDb): Promise<void> {
   await sql`alter table monitor drop constraint monitor_kind_check`.execute(db)
   await sql`alter table monitor add constraint monitor_kind_check
-    check (kind in ('site', 'health', 'heartbeat', 'tcp', 'udp', 'dns', 'ping'))`.execute(db)
+    check (kind in ('site', 'health', 'heartbeat', 'tcp', 'udp', 'status', 'dns', 'ping'))`.execute(
+    db,
+  )
   await sql`alter table monitor add column dns_answer text[]`.execute(db)
 }
 
@@ -21,5 +23,5 @@ export async function down(db: AnyDb): Promise<void> {
   await sql`alter table monitor drop column dns_answer`.execute(db)
   await sql`alter table monitor drop constraint monitor_kind_check`.execute(db)
   await sql`alter table monitor add constraint monitor_kind_check
-    check (kind in ('site', 'health', 'heartbeat', 'tcp', 'udp'))`.execute(db)
+    check (kind in ('site', 'health', 'heartbeat', 'tcp', 'udp', 'status'))`.execute(db)
 }

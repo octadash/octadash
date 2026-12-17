@@ -123,6 +123,11 @@ the assistant sees.
 | `databases`        | Monitors: read | Each Postgres database a collector reads: size and growth in 24 hours, connections and the server's limit, and the queries that took the most time (24 hours by default), with calls and time per call. |
 | `open_emergencies` | Alerts: read | What is open now: emergencies and signals, since when, whether someone is on it, its runbook, and for a monitor that went down the ping and route from this server.    |
 | `traffic`          | Traffic: read | Visitors and page views over the last days (7 by default, up to 90) against the days before, with the bounce rate and time on page, the top pages (with their time), entry and exit pages and channels (with their bounce rate), sources and countries, and any open "Page views dropped" signal. |
+| `goals`, `save_goal` | Traffic: read, write | The [goals](/send-data/traffic#goals) of the products with the visitors who reached each one, how many times and the rate; adds or changes one (a page, `*` for any part, or an event). Give a goal's id to `traffic` as `goal` to see where its visitors came from. |
+| `delete_goal`      | Traffic: write and delete | Deletes a goal. The page views and events stay. |
+| `traffic_imports`, `import_traffic` | Traffic: read, write | The [history imported](/send-data/traffic#import-history) from Plausible, with its days and page views, and the page to upload an export; imports one export (each CSV file's name and text). Days from the product's first own page view on are left out. |
+| `delete_traffic_import` | Traffic: write and delete | Deletes an import and its numbers. Octadash's own page views stay. |
+| `web_vitals`       | Traffic: read | Page speed as visitors' browsers measured it: LCP, INP, CLS, FCP and TTFB at the 75th percentile of page views, with how many were good, needed improvement or poor by Google's limits, and the pages with the most measured views. By device or page.  |
 | `app_store`        | Traffic: read | The App Store of a product's iOS apps (App Store Connect): the store funnel by day with the rate of each step and the conversion, against the period before; downloads by country and source; sessions, devices and crashes by version; and every app with its product and state (waiting for Apple, refused, reading). |
 | `google_play`      | Traffic: read | Google Play of a product's Android apps (Play Console bucket and Android vitals): the store listing funnel by day against the period before, by country and source; installs, uninstalls and devices with the app; crash and ANR rates and counts, overall and by version code; the average rating, new reviews and the top issues; and every app and account with its state (no product, waiting for data, failing, reading; whether the Reporting API is off). |
 | `usage`            | Product usage: read | Active people, sign-ups and key events over the last days against the days before, the top events with the people behind them, and any open "Sign-ups dropped" signal. |
@@ -139,7 +144,10 @@ the assistant sees.
 | `list_source_maps` | Errors: read | The source map uploads of a product's builds (release, maps, files, uploaded, last used) and the variables a build needs to upload. |
 | `delete_source_map` | Errors: write and delete | Removes one upload: errors from that build stop showing the source. |
 | `deploys`          | Errors: read | Deploys from every source (GitHub, Vercel, Coolify, sentry-cli, `record_deploy`), newest first: status, environment, whether it is production, version, commit, message, author and link; plus the GitHub and Vercel connections with the product of each repository or project. |
+| `deploy_health`    | Errors: read | How each product ships, per product and per repository or app: production deploys per week, failed and the failure rate, the middle time until a deploy worked again, rollbacks and deploys followed by an emergency within 2 hours (with links). |
 | `record_deploy`    | Errors: write | Records a deploy from a CI or a script (`POST /api/v1/record_deploy`); the same `id` moves the same deploy. |
+| `email`            | Product usage: read | What Resend, Postmark and Amazon SES said about the e-mails of a period: sent, delivered, hard and soft bounces, spam complaints, failed, with percents; each kind of e-mail (tag) with its last delivery; the last problems (recipient domain only) and each sender with its DKIM check. |
+| `email_connections` | Settings: read | The e-mail webhook connections, whether their proof is set, and each sender with its product and DKIM selector and check. |
 | `issue_trackers`   | Errors: read | The issue trackers connected (GitHub Issues, Linear, Jira) with where each sends issues, and the issues already opened from an error or an emergency. |
 | `open_tracker_issue` | Errors: write (alerts: write for an emergency) | Opens an issue on a tracker from an error or an emergency, as **Open issue**; writes the title and text when none is given, and keeps the link. |
 | `money`            | Money: read | Revenue, MRR, new subscriptions, churn and failed charges for a period (or `from` and `to` days) against the one before, per product, with the latest payments, and how MRR moved (`mrrMovements`, churn voluntary and involuntary). |
@@ -147,7 +155,7 @@ the assistant sees.
 | `costs`            | Costs: read | Spend, revenue and margin for a period (or `from` and `to` days) against the one before, the month's forecast against budgets, AI today, per product and provider. |
 | `customers`        | Product usage: read | A product's customers (named with `$customer` or PostHog groups): events, people, errors, last seen and inactive, the busiest first; revenue, cost and margin with Costs: read too. See [Customers](/use/customers). |
 | `customer`         | Product usage: read | One customer: day by day, its events by name and the errors that hit it; revenue, cost and margin with Costs: read too. |
-| `ai_usage`         | Costs: read | Model calls the products reported (OpenTelemetry `gen_ai`, PostHog AI events): calls, tokens and cost per product and model over the last days; with `by`, the calls by feature, person, session, agent, customer or kind, the speed per model (answer time, first token, cache, rate limits, fallbacks) or the tools agents called. |
+| `ai_usage`         | Costs: read | Model calls the products reported (OpenTelemetry `gen_ai`, PostHog AI events): calls, tokens and cost per product and model over the last days; with `by`, the calls by feature, person, session, agent, customer or kind, the speed per model (answer time, first token, cache, rate limits, fallbacks), the tools agents called, prompt versions with the ratings of their answers (`prompts`) or traces that look like an agent loop (`loops`). |
 | `list_sources`     | Sources: read | A product's sources, the areas each feeds and when each last sent a page view, an event, an error or a log line. |
 | `source_setup`     | Sources and keys: read | A source's public key, DSN and the exact install code per area, the same code the panel shows. |
 | `create_product`   | Products: write | Creates a product by name, or returns the one with that name. |
@@ -167,18 +175,23 @@ the assistant sees.
 | `list_keys`        | Sources and keys: read | A source's keys: the current one and old ones still inside their overlap. |
 | `rotate_key`       | Sources: read, keys: write | Makes a new key; the old one keeps working now, for an hour, a day or a week. |
 | `stop_old_key`     | Sources: read, keys: write | Stops an old key before its overlap ends. |
-| `check_url`        | Monitors: write | One real check, the same as **Check now** in the panel: status, time, certificate and http to https for an address; whether a TCP or UDP port answers, and what it said; the records a DNS name answers; whether a host answers ping; what a provider's status page reports. |
-| `create_monitor`   | Monitors: write | Watches a site, a `/health` endpoint, a heartbeat (every interval, every day at a time, or a cron) a TCP or UDP port (with a payload, `sip_options` for SIP, and a keyword the answer must contain) a DNS record (`host` and `record_type`, with a value a record must contain), a ping (`host`), or a [provider](/use/uptime#providers) (`kind: "status"` with `provider`, or `url` for another status page). Takes a `runbook` (what to do when it goes down) and `slow_ms` (its slow line). Returns the heartbeat address. Same product and address returns the existing one. |
-| `update_monitor`   | Monitors: write | Changes a monitor's name, address, payload, keyword, interval, timeout, grace, schedule, runbook or slow line, or pauses it. |
+| `check_url`        | Monitors: write | One real check, the same as **Check now** in the panel: status, time, certificate and http to https for an address; whether a TCP or UDP port answers, and what it said; the records a DNS name answers; whether a host answers ping; what a provider's status page reports, with every part it lists (`parts`). |
+| `create_monitor`   | Monitors: write | Watches a site, a `/health` endpoint, a heartbeat (every interval, every day at a time, or a cron) a TCP or UDP port (with a payload, `sip_options` for SIP, and a keyword the answer must contain) a DNS record (`host` and `record_type`, with a value a record must contain), a ping (`host`), or a [provider](/use/uptime#providers) (`kind: "status"` with `provider`, or `url` for another status page, `parts` for only the parts the product uses, and `used_by` for the other products that use it). Takes a `runbook` (what to do when it goes down) and `slow_ms` (its slow line). Returns the heartbeat address. Same product and address returns the existing one. |
+| `update_monitor`   | Monitors: write | Changes a monitor's name, address, payload, keyword, status page parts, interval, timeout, grace, schedule, runbook or slow line, or pauses it; `used_by` sets the products that use a provider. |
 | `set_slo`          | Monitors: write | Sets or removes the monthly availability target (SLO) of a product or one of its monitors. |
 | `set_container_product` | Monitors: write | Gives apps, services or databases of a platform their product (or none), as the picker on the connection page. |
+| `remove_infra_connection` | Settings: write and delete | Removes a hosting platform connection (Coolify) with its apps, services, databases and their history, as "Remove connection" on its page. |
 | `set_store_app_product` | Traffic: write | Gives App Store Connect apps their product (or none), as the picker on the account page, and asks Apple for their reports. |
+| `remove_store_connection` | Settings: write and delete | Removes an App Store Connect, Google Play or Search Console account with its apps or sites and every row read from it, as "Remove account" on its page. |
 | `set_play_app_product` | Traffic: write | Gives Google Play apps their product (or none), as the picker on the account page; they are read at the next read. |
 | `search_console` | Traffic: read | Google Search numbers of a product's sites from [Search Console](/use/search-console): clicks, impressions, CTR and average position over the last final days (28 by default) against the days before, per day, and the top queries and pages; also every account and site with its product. |
 | `set_search_site_product` | Traffic: write | Gives Search Console sites their product (null for none); read at the next read, within three hours. |
 | `connect_deploys`  | Settings: write | Makes the webhook address GitHub or Vercel sends deploys to and answers with the connection's page, where the secret is shown or pasted. |
 | `set_deploy_target_product` | Settings: write | Gives a GitHub repository or a Vercel project its product (or none), with its past deploys, as the picker on the connection page. |
 | `remove_deploy_connection` | Settings: write and delete | Removes a GitHub or Vercel connection with the deploys it brought. |
+| `connect_email`    | Settings: write | Makes the webhook address Resend, Postmark or Amazon SES sends e-mail events to and answers with the connection's page, where the secret or password is. |
+| `set_email_sender` | Settings: write | Gives a sending domain or Postmark stream its product (or none) and its DKIM selector, as the connection page does. |
+| `remove_email_connection` | Settings: write and delete | Removes an e-mail connection with its senders. Events already received stay. |
 | `connect_issue_tracker` | Settings: write | Answers with the page where a tracker is connected and what each needs; the token is pasted there, never in the chat. |
 | `remove_issue_tracker` | Settings: write and delete | Removes a tracker connection and its token. Issues already opened stay. |
 | `delete_monitor`   | Monitors: write and delete | Stops and deletes a monitor. |
@@ -200,9 +213,9 @@ the assistant sees.
 | `accept_finding` | Monitors: write | Accepts the risk of one finding, with the reason, or takes it back (`accepted: false`). |
 | `login_failures` | Monitors: read | Failed logins per product: the event chosen, the last 24 hours and 7 days, and event names that look like a failed login. |
 | `set_login_event` | Monitors: write | Picks the event a product sends when a login fails, or stops counting (`event: null`). |
-| `repositories` | Monitors: read | The GitHub connections and the repositories they reach, with product and last read of the lockfiles. |
+| `repositories` | Monitors: read | The GitHub, GitLab and Bitbucket connections and the repositories they reach, with product and last read of the lockfiles. |
 | `set_repositories` | Monitors: write | Gives repositories to a product, sets them aside or puts them back as not assigned. |
-| `remove_code_host` | Monitors: write and delete | Removes a GitHub connection with its token and repositories. |
+| `remove_code_host` | Monitors: write and delete | Removes a code host connection (GitHub, GitLab or Bitbucket) with its token and repositories. |
 | `seo_findings` | Monitors: read | What the daily [SEO checks](/use/seo) found on the pages the Site monitors watch (robots.txt, sitemap, noindex, canonical, title, Open Graph, structured data, broken links), with severity and state, and the visits from search of the last 7 days against a usual week. |
 | `set_seo_finding_aside` | Monitors: write | Sets one SEO finding aside, with the reason, or brings it back (`aside: false`). |
 | `subdomains` | Monitors: read | The subdomains certificate transparency logs show under the monitored domains, each with its product, not assigned or set aside, and whether it is new. |
@@ -227,6 +240,10 @@ the assistant sees.
 | `postmortem` | Alerts: read | The post-mortem of an incident: its state, summary, impact, cause, what fixed it, the actions and the incident's timeline. See [Post-mortems](/use/postmortems). |
 | `save_postmortem` | Alerts: write | Writes an incident's post-mortem (only the parts given change) and moves it between draft, review and done. |
 | `draft_postmortem` | Alerts: write | Asks the organization's own AI to write the empty parts of a post-mortem and waits for it. It never replaces what someone wrote. |
+| `list_actions` | Alerts: read | The [actions on an emergency](/use/actions) of a product, without their secret, and with an emergency id its runs. |
+| `save_action` | Alerts: write | Adds or changes an action: name, when to use it, method, address, a secret header and a JSON body. |
+| `delete_action` | Alerts: delete | Deletes an action; its past runs stay in their emergencies. |
+| `run_action` | Alerts: write | Runs an action on an emergency of its product, as you, and returns what the address answered. Only when you ask for it. |
 | `update_issue`     | Errors: write | Resolve, resolve in next release, ignore (until more events, more people, a day or never), reopen, take or leave an issue. |
 | `list_comments`    | Errors: read | The comments on an error issue: who, when, the text and whom it mentioned. |
 | `add_comment`      | Errors: write | Comments on an error issue as you; `mention` tells members as they chose in Notifications. |
@@ -246,6 +263,8 @@ the assistant sees.
 | `data_kept`        | Products: read | Days each product keeps its events, errors and logs, with the choices. |
 | `set_data_kept`    | Products: write | Changes one of them. A shorter choice deletes the older data, so it also needs Delete on that item (events: traffic and product usage). |
 | `set_person_profiles` | Product usage: write | Turns person profiles on or off in a product; off deletes the profiles kept. See [Person profiles](/send-data/product-usage#person-profiles). |
+| `set_click_capture`, `clicks` | Product usage: write, read | Turns [click capture](/send-data/product-usage#clicks) on or off in a product; the most clicked links and buttons, rage clicks and dead clicks of every page or one, with the busiest pages. |
+| `surveys`, `save_survey`, `delete_survey` | Product usage: read, write, delete | A product's [surveys](/send-data/product-usage#surveys) (NPS, CSAT, multiple choice, feedback button) with the page and segment each is limited to, times shown, answers by score or option, NPS (and by week) or CSAT and the latest comments; creates, changes, turns on or off and deletes them. |
 | `search_people` | Product usage: read | People of a product with profiles on, last seen first; finds an exact id, part of an id or part of a property value. |
 | `person` | Product usage: read | One person: the properties the app set, first and last seen, and their latest events, errors and payments. |
 | `set_activation` | Product usage: write | Chooses a product's activation event and the days without any event that make a person inactive. See [Activation and inactive people](/send-data/product-usage#activation-and-inactive-people). |
@@ -267,7 +286,8 @@ the assistant sees.
 | `verify_sso_domains` | Settings: write (owners and admins) | Looks for the DNS record on each domain; found on all, single sign-on is on. |
 | `set_item_quota`   | Settings: write (owners) | The organization's monthly item quota; null removes it. |
 | `watcher_status`   | Any | Whether the outside watcher is set and its last ping worked. |
-| `backups`          | Any (owners) | The backups and checks this install ran: when, the result, sizes, what a check read back, and the error of one that failed. |
+| `backups`          | Any (owners) | The backups and checks this install ran: when, the result, sizes, what a check read back, the error of one that failed, and the daily schedule with its state. |
+| `set_backup_schedule` | Settings: write (owners) | Turns the worker's daily backup on at a time (organization time zone), checked right after or not, or off. |
 | `uptime_locations` | Settings: read | The places that check the monitors (this server and each probe), when each last sent a check, and how many must agree. See [Check locations](/self-hosting/check-locations). |
 | `delete_uptime_location` | Settings: write and delete | Removes a check location (owners only). Its past checks stay. |
 | `export_config`    | Products, monitors and alerts: read | The setup as the file of [Monitoring as code](/use/config-as-code): products, monitors with their settings, alert rules that differ from the defaults, channels (never their secrets). |
@@ -297,6 +317,8 @@ the assistant sees.
 | `delete_usage_price` | Costs: write and delete | Deletes a price and free tier with its history. The uses stay. |
 | `list_expenses` | Costs: read | The [expenses](/use/result) typed in (once, installments, recurring) and who pays each; with a month, its charges. |
 | `add_expense`, `update_expense` | Costs: write | Registers or changes an expense: amount, how it is paid, when the first charge falls, the months of use it pays for (`covers_months`), and who pays it (a product, chosen products by percent, equal parts, traffic or revenue, all, general, ignore). |
+| `list_cards`, `save_card`, `delete_card` | Costs: read, write, delete | The credit cards the organization pays with (the day each bill closes and is due). `add_expense` and `update_expense` take `card` to put the payment on the due day of its bill. |
+| `attach_receipt`, `remove_receipt` | Costs: write | Attaches a receipt to an expense (a PDF or a photo up to 10 MB, as base64), replacing the one it had, or takes it away. `list_expenses` shows the name, type and size. |
 | `delete_expense` | Costs: write and delete | Deletes an expense from every month it counted in. |
 | `result` | Money: read, Costs: read | [Result](/use/result): gross revenue, gateway fees, tax, net revenue, costs and result per product, for the month, the year and since the start; by month of use (default) or when paid. |
 | `set_tax_rate` | Costs: write | The percent of revenue paid in tax, the organization's or a product's, for the estimate until the tax paid is registered. |

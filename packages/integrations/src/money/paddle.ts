@@ -28,7 +28,7 @@ export interface PaddleTransaction {
   billed_at?: string | null
   custom_data?: Record<string, unknown> | null
   items: { price: PaddlePrice; quantity: number }[]
-  details?: { totals?: { total: string; fee?: string | null } } | null
+  details?: { totals?: { total: string; fee?: string | null; tax?: string | null } } | null
   payments?: { status: string; error_code?: string | null; method_details?: { type?: string } }[]
 }
 
@@ -101,6 +101,8 @@ export function paddlePayment(t: PaddleTransaction): MoneyPayment | null {
     amount: Number(totals?.total ?? 0),
     refunded: 0,
     fee: totals?.fee == null ? null : Number(totals.fee),
+    // Paddle sells as merchant of record: the tax in the total goes to the government.
+    tax: totals?.tax == null ? null : Number(totals.tax),
     currency: t.currency_code.toUpperCase(),
     method: t.payments?.[0]?.method_details?.type ?? '',
     customer: t.customer_id ?? '',

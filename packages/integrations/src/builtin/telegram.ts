@@ -84,10 +84,13 @@ export async function telegramApi<T = unknown>(
   const answer = (await response.json().catch(() => null)) as {
     ok?: boolean
     description?: string
+    error_code?: number
     result?: T
   } | null
   if (!response.ok || !answer?.ok) {
-    throw new Error(answer?.description ?? `Telegram answered ${response.status}`)
+    throw Object.assign(new Error(answer?.description ?? `Telegram answered ${response.status}`), {
+      status: answer?.error_code ?? response.status,
+    })
   }
   return answer.result as T
 }
@@ -99,7 +102,7 @@ async function callTelegram(
   signal?: AbortSignal,
   replyMarkup?: { inline_keyboard: InlineButton[][] },
 ) {
-  await telegramApi(
+  return telegramApi<{ message_id: number; chat: { id: number | string } }>(
     cfg.botToken,
     'sendMessage',
     {
@@ -139,7 +142,11 @@ export const telegram = defineNotification({
       message.buttons && cfg.buttons
         ? keyboard(message.buttons, message.url, message.buttons.ref, ['take', 'resolve'])
         : undefined
-    await callTelegram(cfg, telegramText(message), ctx.fetch, ctx.signal, markup)
+    const sent = await callTelegram(cfg, telegramText(message), ctx.fetch, ctx.signal, markup)
+    // A message with buttons can follow its emergency: remember where it is.
+    if (markup && message.buttons?.ref && sent?.message_id) {
+      return `${sent.chat?.id ?? cfg.chatId}:${sent.message_id}`
+    }
   },
 })
 
@@ -309,6 +316,26 @@ export const telegramButtons: ChatButtons<TelegramConfig> = {
       // The action already happened; a message Telegram would not edit changes nothing.
     }
     return new Response(null, { status: 200 })
+  },
+  async edit(sent, message, state, cfg, ctx) {
+    const at = sent.lastIndexOf(':')
+    if (at <= 0) return
+    await telegramApi(
+      cfg.botToken,
+      'editMessageText',
+      {
+        chat_id: sent.slice(0, at),
+        message_id: Number(sent.slice(at + 1)),
+        text: `${telegramText(message)}\n\n${escapeHtml(state.line)}`.slice(0, 4096),
+        parse_mode: 'HTML',
+        link_preview_options: { is_disabled: true },
+        reply_markup: message.buttons
+          ? keyboard(message.buttons, message.url, message.buttons.ref, state.left)
+          : undefined,
+      },
+      ctx.fetch,
+      ctx.signal,
+    )
   },
 }
 

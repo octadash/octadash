@@ -7,6 +7,7 @@ import { diskLeft } from '@/lib/incident-title'
 import { describeFailure } from '@/lib/monitors'
 import { storageState } from '@/lib/storage'
 import { statusCodeOf } from '@/lib/uptime-board'
+import { loadBackups } from './backups'
 import { services } from './context'
 import { readStorageStatus } from './live'
 
@@ -42,8 +43,15 @@ const KINDS: StripKind[] = [
   'pageviews_dropped',
   'people_inactive',
   'log_volume',
+  'nps_dropped',
+  'email_problems',
+  'email_dkim',
+  'email_onboarding',
+  'activation_dropped',
+  'churn_involuntary',
   'login_failures',
   'products_quiet',
+  'export_failing',
   'security_critical',
   'security_high',
   'security_medium',
@@ -66,14 +74,17 @@ export async function loadStrip(
   /** TV mode shows signals too, on their products' tiles. */
   withSignals = false,
   access: string[] | null = null,
+  /** Owners also hear about install-wide problems only they can fix (backups). */
+  owner = false,
 ): Promise<StripData> {
   const { db } = services()
-  const [open, ended, members, watcher, storage, t, tu, te, locale] = await Promise.all([
+  const [open, ended, members, watcher, storage, backups, t, tu, te, locale] = await Promise.all([
     listOpenIncidents(db, orgId),
     listResolvedSince(db, orgId, new Date(now.getTime() - RESOLVED_SHOW_MS)),
     listMembers(db, orgId),
     canManage ? getWatcher(db) : Promise.resolve(undefined),
     canManage ? readStorageStatus() : Promise.resolve(null),
+    owner ? loadBackups(10, now) : Promise.resolve(null),
     getTranslations('strip'),
     getTranslations('uptime'),
     getTranslations('emergency'),
@@ -112,6 +123,7 @@ export async function loadStrip(
         service: typeof data.service === 'string' ? data.service : '',
         search: typeof data.search === 'string' ? data.search : '',
         alert: typeof data.alert === 'string' ? data.alert : '',
+        error: typeof data.error === 'string' ? data.error : '',
         value: typeof data.value === 'number' ? data.value : 0,
         threshold: typeof data.threshold === 'number' ? data.threshold : 0,
         comparison: typeof data.comparison === 'string' ? data.comparison : 'at_least',
@@ -127,6 +139,21 @@ export async function loadStrip(
         stage: data.stage === 'over' ? 'over' : 'near',
         by: typeof data.by === 'string' ? data.by : '',
         ms: typeof data.ms === 'number' ? data.ms : 0,
+        bounce: typeof data.bouncePercent === 'number' ? data.bouncePercent : 0,
+        complaint: typeof data.complaintPercent === 'number' ? data.complaintPercent : 0,
+        emails: typeof data.emails === 'number' ? data.emails : 0,
+        signups: typeof data.signups === 'number' ? data.signups : 0,
+        delivered: typeof data.delivered === 'number' ? data.delivered : 0,
+        access: data.reason === 'bouncing' ? 'bouncing' : 'missing',
+        usual: typeof data.usual === 'number' ? data.usual : 0,
+        activated: typeof data.activated === 'number' ? data.activated : 0,
+        churned: typeof data.churned === 'number' ? data.churned : 0,
+        share: typeof data.share === 'number' ? data.share : 0,
+        lost: formatMoney(
+          typeof data.lost === 'number' ? data.lost : 0,
+          typeof data.currency === 'string' && data.currency ? data.currency : 'USD',
+          locale,
+        ),
         hours: typeof data.hours === 'number' ? data.hours : 0,
         hit: typeof data.hit === 'number' ? data.hit : 0,
         forecast: formatMoney(
@@ -199,6 +226,10 @@ export async function loadStrip(
     resolved,
     watcherFailing: watcher?.watcher_status === 'failing' && !!watcher.watcher_url,
     storageFailing: storageState(storage, now.getTime()) === 'failing',
+    backupFailing:
+      backups?.health.state === 'failed' || backups?.health.state === 'late'
+        ? backups.health.state
+        : null,
   }
 }
 
@@ -239,8 +270,15 @@ const BACK_KEYS: Record<string, string> = {
   pageviews_dropped: 'pageviewsBack',
   people_inactive: 'inactiveBack',
   log_volume: 'logVolumeBack',
+  nps_dropped: 'npsBack',
+  email_problems: 'emailBack',
+  email_dkim: 'dkimBack',
+  email_onboarding: 'accessBack',
+  activation_dropped: 'activationBack',
+  churn_involuntary: 'churnBack',
   login_failures: 'loginsBack',
   products_quiet: 'quietBack',
+  export_failing: 'exportBack',
   seo_blocked: 'seoBack',
   organic_dropped: 'organicBack',
 }
