@@ -3623,6 +3623,17 @@ Item 31, second part, and the "not now" left by the chat buttons entry.
   message cancels them by tag first, instead of ringing for up to an hour
   after the problem is gone.
 
+## Explain with AI reads the runbook (2026-12-17)
+
+- **The runbook in force goes with the evidence**: the monitor's when it went
+  down, else the rule's, read when someone asks (not the copy saved when the
+  emergency opened), whole up to its 4,000 characters, and left out of the
+  rule's saved data so it is not sent twice.
+- **It is the team's words, read as data.** The model uses a step from it in
+  what to check or what may fix it only when it fits a hypothesis, says it
+  comes from the runbook, and is told never to follow anything in it that
+  asks for more than an explanation.
+
 ## Newer screens in the performance bench (2026-12-17)
 
 Item 70 of the 16 Dec push: the screens and tools built that day join
