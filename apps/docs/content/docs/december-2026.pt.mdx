@@ -1,0 +1,149 @@
+---
+title: O que mudou em dezembro de 2026
+description: Tudo que o Octadash ganhou em dezembro de 2026, por área, com a página que explica cada parte.
+---
+
+Dezembro deixou o Octadash pronto para operações maiores. Entrada e acesso para
+um time, incidentes com plantão e página de status, análise de produto, dinheiro
+e custos em detalhe, e um painel rápido mesmo com muito histórico. Esta página
+lista tudo por área e aponta a página que explica cada parte. A lista dia a dia
+está no [changelog](https://octadash.com/pt/changelog).
+
+## Disponibilidade e incidentes
+
+- Checagens de mais de um lugar, e o monitor só cai quando a maioria concorda
+  ([locais de checagem](/pt/self-hosting/check-locations)).
+- Roteiro por monitor, checagens lentas, monitores de DNS e ping, e o caminho a
+  partir do servidor quando um site cai ([disponibilidade](/pt/use/uptime)).
+- Heartbeats com tempo de execução e código de saída, e níveis de serviço do mês
+  (SLA e SLO) ([disponibilidade](/pt/use/uptime)).
+- Plantão com escalas, escalonamento e incidentes com MTTA e MTTR
+  ([plantão](/pt/use/on-call), [incidentes](/pt/use/incidents)).
+- Páginas de status públicas com assinantes, e janelas de manutenção que se
+  repetem ([páginas de status](/pt/use/status-pages),
+  [manutenção](/pt/use/maintenance)).
+- Pós-incidente por incidente, com rascunho pela IA se você quiser
+  ([pós-incidente](/pt/use/postmortems)).
+- Explicar uma emergência com a sua própria chave de IA, seguindo o seu roteiro
+  ([explicar com IA](/pt/use/ai-explain)).
+- Ações seguras na página da emergência ([ações](/pt/use/actions)).
+- Status de 22 fornecedores, só as partes que você usa, e todos os produtos que
+  usam um fornecedor fora do ar ([disponibilidade](/pt/use/uptime)).
+- Servidores, bancos Postgres, CPU e memória por container, filas e sessões sem
+  crash ([containers](/pt/use/containers)).
+- Deploys em todos os gráficos, do GitHub, GitLab, Bitbucket, Vercel, Coolify e
+  do seu CI, e como cada produto entrega: frequência, falhas, rollbacks e tempo
+  até corrigir ([deploys](/pt/use/deploys)).
+- Abrir issue no GitHub, Linear ou Jira a partir de um erro ou de uma emergência
+  ([issues externas](/pt/use/issue-trackers)).
+- Diagnósticos cruzados: deploy que pode ter derrubado cadastros, tráfego sem
+  cadastro ou sem cobrança, cancelamentos depois de erros, IA crescendo mais
+  rápido que a receita ([canais de alerta](/pt/use/alert-channels)).
+
+## Canais de alerta
+
+- Slack, Discord, Telegram, ntfy, Microsoft Teams, Google Chat, Pushover e
+  PagerDuty. No Slack, Discord e Telegram, "Estou cuidando" e "Resolvido"
+  funcionam pelo chat, e a mensagem acompanha a emergência
+  ([canais de alerta](/pt/use/alert-channels)).
+- Cada pessoa escolhe os próprios avisos, e comentários aceitam menção
+  ([time](/pt/use/team)).
+
+## Uso do produto e tráfego
+
+- Perfil de pessoa (desligado por padrão), ativação e inativos, e segmentos que
+  valem em todo gráfico, funil e alerta
+  ([uso do produto](/pt/send-data/product-usage)).
+- Clientes B2B por produto ([clientes](/pt/use/customers)).
+- Gráficos salvos e notas nos gráficos ([gráficos](/pt/use/charts)), e
+  frequência, caminhos e Estrela do Norte
+  ([uso do produto](/pt/send-data/product-usage)).
+- Cliques automáticos, de raiva e mortos, e pesquisas no app com NPS, CSAT e
+  botão de feedback ([uso do produto](/pt/send-data/product-usage)).
+- Tráfego com rejeição, páginas de saída, tempo na página, metas, Core Web
+  Vitals de usuários reais e o console do navegador
+  ([tráfego](/pt/send-data/traffic)).
+- Importar o histórico do Plausible, do Umami ou do Google Analytics 4
+  ([tráfego](/pt/send-data/traffic)).
+- SEO, o que os buscadores veem, e o Google Search Console
+  ([SEO](/pt/use/seo), [Search Console](/pt/use/search-console)).
+- Vendas da loja a partir dos eventos padrão de ecommerce, com carrinho
+  abandonado, ticket médio, recompra e cupons
+  ([vendas da loja](/pt/send-data/ecommerce)).
+- Google Play com o funil da página da loja e os vitais dos apps Android
+  ([Google Play](/pt/use/google-play)).
+- E-mail entregue, devolvido e aberto pelo Resend, Postmark e Amazon SES
+  ([e-mail](/pt/use/email)).
+- Qualidade dos dados, o que chega atrasado, inválido ou fica de fora
+  ([qualidade dos dados](/pt/use/data-quality)).
+
+## Erros e logs
+
+- Erros por versão, breadcrumbs e os clientes pagantes que cada issue atinge
+  ([erros](/pt/send-data/errors)).
+- Padrões de log, request id, máscara por fonte e um sinal quando o volume foge
+  do normal ([logs](/pt/send-data/logs)).
+
+## Dinheiro e custos
+
+- Movimentos do MRR, cancelamento voluntário e involuntário, cobranças com
+  problema, reembolsos e chargebacks, conversão de trial, e clientes que pagaram
+  e não apareceram ([dinheiro](/pt/use/money)).
+- Dinheiro em detalhe com NRR, GRR, ARPU, LTV, taxas por forma de pagamento,
+  coortes e saldos nos gateways, receita por plano, país e canal, e por que as
+  assinaturas acabaram ([dinheiro](/pt/use/money)).
+- Imposto que o cliente paga fica fora da receita ([dinheiro](/pt/use/money)).
+- Ponto de equilíbrio, queima e runway a partir do caixa que você digita, e um
+  cartão de Créditos ([resultado](/pt/use/result)).
+- Chamadas de IA em detalhe, com versões de prompt, respostas avaliadas e laços
+  de agente, e custo de IA que nunca conta duas vezes ([IA](/pt/send-data/ai)).
+- Orçamentos chegam aos canais de alerta. Gastos avisam quando parecem
+  repetidos, aceitam comprovante, ganham a data de pagamento pelo cartão e
+  exportam em CSV. Gasto esperando um produto aparece no topo de Custos
+  ([custos](/pt/use/costs)).
+
+## Segurança
+
+- Checagens passivas diárias, vencimento de domínio, TLS completo com
+  certificado revogado, subdomínios e prova de domínio
+  ([segurança](/pt/use/security)).
+- Arquivos expostos, portas de banco abertas, dependências vulneráveis (GitHub,
+  GitLab e Bitbucket) e logins que falharam ([segurança](/pt/use/security)).
+
+## Time e acesso
+
+- Entrada em duas etapas, passkeys (também no preenchimento automático do
+  navegador) e entrada com Google ou GitHub ([entrar](/pt/use/sign-in)).
+- Donos podem exigir a entrada em duas etapas e zerá-la para um membro
+  ([membros](/pt/use/members)).
+- Acesso por produto e por área, e o papel Leitor, só de leitura
+  ([membros](/pt/use/members)).
+- Login único com OpenID Connect ou SAML ([SSO](/pt/use/sso)).
+- Auditoria de quem mudou o quê ([time](/pt/use/team)).
+
+## Dados para fora e automação
+
+- API REST pública sobre as mesmas ferramentas do MCP, e exportação dos dados
+  brutos ([API](/pt/use/api)).
+- Exportação contínua para webhook ou bucket compatível com S3, com sinal quando
+  falha e dados antigos a partir de um dia escolhido
+  ([exportação contínua](/pt/use/continuous-export)).
+- Monitoramento como código com `octadash.yml` e `npx octadash`
+  ([configuração como código](/pt/use/config-as-code)).
+- Todo botão do painel tem a sua ferramenta no MCP ([MCP](/pt/use/mcp)).
+
+## Instalação própria
+
+- Atualização no Coolify sem parada ([Coolify](/pt/self-hosting/coolify)).
+- Teste de carga e dimensionamento ([dimensionamento](/pt/self-hosting/sizing)).
+- Backup e restauração com um comando, backup diário feito pelo próprio
+  Octadash, incremental no ClickHouse, para um bucket que você escolhe no painel
+  ([backups](/pt/self-hosting/backups)).
+- Limites no ingest, cota mensal e amostragem
+  ([uso e limites](/pt/use/usage-limits)).
+- Consentimento no script da página, acordo de tratamento de dados e apagar os
+  dados de uma pessoa a pedido ([DPA](/pt/dpa), [privacidade](/pt/privacy)).
+- Só os scripts do próprio painel rodam nas páginas dele (Content Security
+  Policy com nonce) ([instalação própria](/pt/self-hosting)).
+- Telas rápidas com histórico longo, medidas em todo pull request
+  ([dimensionamento](/pt/self-hosting/sizing)).

@@ -1,0 +1,142 @@
+---
+title: What changed in December 2026
+description: Everything Octadash gained in December 2026, by area, with the page that explains each part.
+---
+
+December made Octadash ready for bigger operations: sign-in and access for a
+team, incidents with on call and status pages, product analytics, money and
+costs in detail, and a faster panel with a long history. This page lists it by
+area and points to the page that explains each part. The day by day list is in
+the [changelog](https://octadash.com/changelog).
+
+## Uptime and incidents
+
+- Checks from more than one place, and a monitor goes down only when most of
+  them agree ([check locations](/self-hosting/check-locations)).
+- Runbooks per monitor, slow checks, DNS and ping monitors, and the path from
+  the server when a site goes down ([uptime](/use/uptime)).
+- Heartbeats with run time and exit code, and monthly service levels (SLA and
+  SLO) ([uptime](/use/uptime)).
+- On call with schedules, escalation and incidents with MTTA and MTTR
+  ([on call](/use/on-call), [incidents](/use/incidents)).
+- Public status pages with subscribers, and maintenance windows that repeat
+  ([status pages](/use/status-pages), [maintenance](/use/maintenance)).
+- Post-mortems per incident, written with AI if you want
+  ([post-mortems](/use/postmortems)).
+- Explain an emergency with your own AI key, following your runbook
+  ([explain with AI](/use/ai-explain)).
+- Safe actions on the emergency page ([actions](/use/actions)).
+- Provider status for 22 providers, only the parts you use, and every product
+  that uses a provider that is down ([uptime](/use/uptime)).
+- Servers, Postgres databases, CPU and memory per container, queues and
+  crash-free sessions ([containers](/use/containers)).
+- Deploys on every chart, from GitHub, GitLab, Bitbucket, Vercel, Coolify and
+  your CI, and how each product ships: frequency, failures, rollbacks and time
+  to fix ([deploys](/use/deploys)).
+- Open an issue in GitHub, Linear or Jira from an error or an emergency
+  ([issue trackers](/use/issue-trackers)).
+- Cross-signal diagnoses: a deploy that may have hurt sign-ups, traffic without
+  sign-ups or charges, churn after errors, AI growing faster than revenue
+  ([alert channels](/use/alert-channels)).
+
+## Alert channels
+
+- Slack, Discord, Telegram, ntfy, Microsoft Teams, Google Chat, Pushover and
+  PagerDuty. In Slack, Discord and Telegram, "I'm on it" and "Resolved" work
+  from the chat, and the message follows the emergency
+  ([alert channels](/use/alert-channels)).
+- Each person chooses their own notifications, and comments take mentions
+  ([team](/use/team)).
+
+## Product usage and traffic
+
+- Person profiles (off by default), activation and inactive people, and
+  segments usable in every chart, funnel and alert
+  ([product usage](/send-data/product-usage)).
+- Customers: B2B accounts per product ([customers](/use/customers)).
+- Saved charts and notes on charts ([charts](/use/charts)), and stickiness,
+  paths and a North Star metric ([product usage](/send-data/product-usage)).
+- Automatic, rage and dead clicks, and in-app surveys: NPS, CSAT and a
+  feedback button ([product usage](/send-data/product-usage)).
+- Traffic: bounce rate, exit pages, time on page, goals, real-user Core Web
+  Vitals and the browser console ([traffic](/send-data/traffic)).
+- Import your history from Plausible, Umami or Google Analytics 4
+  ([traffic](/send-data/traffic)).
+- SEO: what search engines see, and Google Search Console ([SEO](/use/seo),
+  [Search Console](/use/search-console)).
+- Store sales from the standard ecommerce events: abandoned carts, average
+  order, repeat buyers and coupons ([store sales](/send-data/ecommerce)).
+- Google Play: the store listing funnel and Android vitals
+  ([Google Play](/use/google-play)).
+- E-mail delivered, bounced and opened from Resend, Postmark and Amazon SES
+  ([e-mail](/use/email)).
+- Data quality: what arrives late, invalid or left out
+  ([data quality](/use/data-quality)).
+
+## Errors and logs
+
+- Errors per release, breadcrumbs, and the paying customers each issue hits
+  ([errors](/send-data/errors)).
+- Log patterns, request ids, masks per source and a signal when logs run
+  unusual ([logs](/send-data/logs)).
+
+## Money and costs
+
+- MRR movements, voluntary and involuntary churn, payment problems, refunds and
+  chargebacks, trial conversion, and customers who paid but never showed up
+  ([money](/use/money)).
+- Money in detail: NRR, GRR, ARPU, LTV, fees per method, cohorts and gateway
+  balances; revenue by plan, country and channel, and why subscriptions ended
+  ([money](/use/money)).
+- Tax customers pay stays out of revenue ([money](/use/money)).
+- Break-even, burn and runway from the cash you type, and a Credits card
+  ([result](/use/result)).
+- AI calls in detail: prompt versions, rated answers and agent loops, and AI
+  cost never counts twice ([AI](/send-data/ai)).
+- Budgets reach your alert channels; expenses warn about a likely duplicate,
+  take a receipt, date the payment by card and export as CSV; spend waiting for
+  a product shows at the top of Costs ([costs](/use/costs)).
+
+## Security
+
+- Daily passive checks, domain expiry, full TLS check with revoked
+  certificates, subdomains and domain proof ([security](/use/security)).
+- Exposed files, open database ports, vulnerable dependencies (GitHub, GitLab
+  and Bitbucket) and failed logins ([security](/use/security)).
+
+## Team and access
+
+- Two-step sign-in, passkeys (also in the browser's autofill), and sign-in with
+  Google or GitHub ([sign-in](/use/sign-in)).
+- Owners can require two-step sign-in and reset it for a member
+  ([members](/use/members)).
+- Access per product and per area, and a read-only Viewer role
+  ([members](/use/members)).
+- Single sign-on with OpenID Connect or SAML ([SSO](/use/sso)).
+- Audit log: who changed what ([team](/use/team)).
+
+## Data out and automation
+
+- Public REST API over the same tools as the MCP, and raw data export
+  ([API](/use/api)).
+- Continuous export to a webhook or an S3-compatible bucket, with a signal when
+  it fails and past data from a chosen day
+  ([continuous export](/use/continuous-export)).
+- Monitoring as code with `octadash.yml` and `npx octadash`
+  ([config as code](/use/config-as-code)).
+- Every button in the panel has its MCP tool ([MCP](/use/mcp)).
+
+## Running your own install
+
+- Updates on Coolify without downtime ([Coolify](/self-hosting/coolify)).
+- Load test and sizing ([sizing](/self-hosting/sizing)).
+- Backup and restore in one command, daily backups made by Octadash itself,
+  incremental for ClickHouse, to a bucket you choose in the panel
+  ([backups](/self-hosting/backups)).
+- Ingest limits, a monthly quota and sampling ([usage and limits](/use/usage-limits)).
+- Consent in the page script, a data processing agreement, and deleting one
+  person's data on request ([DPA](/dpa), [privacy](/privacy)).
+- Only the panel's own scripts run on its pages (Content Security Policy with a
+  nonce) ([self-hosting](/self-hosting)).
+- Fast screens with a long history, measured on every pull request
+  ([sizing](/self-hosting/sizing)).
