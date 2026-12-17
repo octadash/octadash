@@ -16,6 +16,8 @@ import {
   DialogTrigger,
 } from './ui/dialog'
 import { Input } from './ui/input'
+import { Label } from './ui/label'
+import { RadioGroup, RadioGroupItem } from './ui/radio-group'
 
 type Problem = {
   kind: string
@@ -25,11 +27,18 @@ type Problem = {
   since?: string
   firstDay?: string
   lastDay?: string
+  message?: string
 }
 
+const TOOLS = ['plausible', 'umami', 'google-analytics'] as const
+type Tool = (typeof TOOLS)[number]
+const TOOL_KEY = { plausible: 'plausible', umami: 'umami', 'google-analytics': 'ga' } as const
+
 /**
- * "Import history" on Set up Traffic: a Plausible export (the zip it sends,
- * or its CSV files) for one product, read on the server.
+ * "Import history" on Set up Traffic, for one product: a Plausible export
+ * (the zip it sends, or its CSV files), Umami's raw events, or a Google
+ * Analytics 4 property read with a service account key, all read on the
+ * server. The key is sent once and not kept.
  */
 export function TrafficImportDialog({ slug }: { slug: string }) {
   const t = useTranslations('trafficSetup.history')
@@ -38,6 +47,8 @@ export function TrafficImportDialog({ slug }: { slug: string }) {
   const [open, setOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
+  const [tool, setTool] = useState<Tool>('plausible')
+  const key = TOOL_KEY[tool]
 
   const day = (value?: string) =>
     value ? format.dateTime(new Date(`${value}T12:00:00Z`), { dateStyle: 'medium' }) : ''
@@ -46,9 +57,20 @@ export function TrafficImportDialog({ slug }: { slug: string }) {
       case 'file':
         return t('errors.file', { file: problem.file ?? '' })
       case 'columns':
-        return t('errors.columns', { file: problem.file ?? '', column: problem.column ?? '' })
+        return t(tool === 'umami' ? 'errors.umamiColumns' : 'errors.columns', {
+          file: problem.file ?? '',
+          column: problem.column ?? '',
+        })
       case 'line':
+        if (tool === 'umami')
+          return t('errors.umamiLine', { file: problem.file ?? '', line: problem.line ?? 0 })
         return t('errors.line', { file: problem.file ?? '', line: problem.line ?? 0 })
+      case 'property':
+        return t('errors.property')
+      case 'key':
+        return t('errors.key')
+      case 'google':
+        return t('errors.google', { message: problem.message ?? '' })
       case 'visitors':
         return t('errors.visitors')
       case 'too_many':
@@ -90,7 +112,10 @@ export function TrafficImportDialog({ slug }: { slug: string }) {
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
-        if (!next) setError(null)
+        if (!next) {
+          setError(null)
+          setTool('plausible')
+        }
       }}
     >
       <DialogTrigger asChild>
@@ -102,7 +127,7 @@ export function TrafficImportDialog({ slug }: { slug: string }) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription>{t('body')}</DialogDescription>
+          <DialogDescription>{t('lead')}</DialogDescription>
         </DialogHeader>
         <form
           className="flex flex-col gap-4"
@@ -112,13 +137,62 @@ export function TrafficImportDialog({ slug }: { slug: string }) {
           }}
         >
           <input type="hidden" name="slug" value={slug} />
-          <Field
-            label={t('file')}
-            hint={t('fileHint')}
-            info={{ label: t('fileInfoLabel'), body: t('fileInfo') }}
-          >
-            <Input name="file" type="file" accept=".zip,.csv,text/csv" multiple required />
-          </Field>
+          <input type="hidden" name="tool" value={tool} />
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-sm font-medium">{t('tool')}</legend>
+            <RadioGroup
+              value={tool}
+              onValueChange={(value) => {
+                setTool(
+                  (TOOLS as readonly string[]).includes(value) ? (value as Tool) : 'plausible',
+                )
+                setError(null)
+              }}
+              className="flex flex-wrap gap-4"
+            >
+              {TOOLS.map((item) => (
+                <div key={item} className="flex items-center gap-2">
+                  <RadioGroupItem id={`import-${item}`} value={item} />
+                  <Label htmlFor={`import-${item}`} className="font-normal">
+                    {t(`tools.${TOOL_KEY[item]}`)}
+                  </Label>
+                </div>
+              ))}
+            </RadioGroup>
+          </fieldset>
+          <p className="text-sm text-muted-foreground">{t(`how.${key}`)}</p>
+          {tool === 'google-analytics' ? (
+            <>
+              <Field label={t('property')} hint={t('propertyHint')}>
+                <Input name="property" inputMode="numeric" autoComplete="off" required />
+              </Field>
+              <Field
+                label={t('key')}
+                hint={t('keyHint')}
+                info={{ label: t('keyInfoLabel'), body: t('keyInfo') }}
+              >
+                <Input name="keyFile" type="file" accept=".json,application/json" required />
+              </Field>
+              <Field label={t('since')} hint={t('sinceHint')}>
+                <Input name="since" type="date" />
+              </Field>
+            </>
+          ) : (
+            <Field
+              label={t('file')}
+              hint={t(`fileHint.${key}`)}
+              info={{ label: t('fileInfoLabel'), body: t(`fileInfo.${key}`) }}
+            >
+              <Input
+                key={tool}
+                name="file"
+                type="file"
+                accept={tool === 'umami' ? '.csv,.gz,.zip,text/csv' : '.zip,.csv,text/csv'}
+                multiple
+                required
+              />
+            </Field>
+          )}
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}

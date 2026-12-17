@@ -3097,6 +3097,29 @@ The first Traffic items of the backlog's "high" list.
   and counts visits, not clicks. Using clicks when Search Console is there is a
   later step.
 
+## Traffic history from Umami and Google Analytics 4 (2026-12-16)
+
+- **Umami from its raw events**, not from its export API: Umami's
+  `/api/websites/{id}/export` gives totals of the whole range, not days, and
+  Umami Cloud's Export emails the raw events. Octadash adds them up the way it
+  counts its own (a visit is a visitor in a day, in the organization's time
+  zone), so imported days read like Octadash's. Self-hosted Umami has no
+  export: the docs give one `COPY` query with the same columns.
+- **Query strings are not kept** from Umami lines (they can carry e-mails and
+  tokens); UTM tags are read from them when there are no `utm_` columns.
+  Titles, regions, cities, screens and languages become kinds of their own in
+  `imported_traffic`, so nothing useful in the export is lost.
+- **Google Analytics 4 through the Data API**, with a service account the
+  owner adds as Viewer (the same way as Search Console and Google Play), one
+  report per kind by day. The key is used for that import only and not kept:
+  an import is one-off, and a stored key would be one more secret to guard.
+  For the same reason the MCP does not import from GA (keys never go through
+  the chat); it points to the panel.
+- GA4's sessions count as visits and a bounce is a session that was not
+  engaged (GA4's definition); GA has no exit page, so exit pages stay
+  Octadash's own. Universal Analytics is gone (Google deleted its data in
+  2024), so only GA4.
+
 ## Site goals (2026-12-16)
 
 - **A goal is a page or an event of one product** (`traffic_goal`, up to 20

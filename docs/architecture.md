@@ -363,7 +363,10 @@ package covers JavaScript errors, with debug ids read from
   scope with `imported: true` adds it in `trafficSummary`, `trafficEngagement`,
   day series, `trafficBreakdown` and `trafficDistinct` (a `UNION ALL` with the
   dimension's imported kind, see `IMPORTED`), only while every filter is a
-  product filter (`importedCounts`).
+  product filter (`importedCounts`). Plausible's CSV files, Umami's raw events
+  (counted into days in `traffic-import-umami.ts`) and Google Analytics 4
+  reports (`traffic-import-ga.ts`, read through `runGaReport` in
+  `packages/integrations`) all become the same rows.
 - Core Web Vitals are `$web_vitals` events in `events` (PostHog's name and
   properties, `$web_vitals_LCP_value` and so on), from the script (measured
   as Google's web-vitals library does, one event per view, sent again when a

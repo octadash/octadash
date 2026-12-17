@@ -247,6 +247,9 @@ export default async function TrafficSetupPage({
                       <div className="flex min-w-48 flex-1 flex-col gap-0.5">
                         <span className="text-sm font-medium">
                           {t('history.row', {
+                            tool: t(
+                              `history.tools.${item.tool === 'google-analytics' ? 'ga' : item.tool}`,
+                            ),
                             from: format.dateTime(new Date(`${item.firstDay}T12:00:00Z`), {
                               dateStyle: 'medium',
                             }),
