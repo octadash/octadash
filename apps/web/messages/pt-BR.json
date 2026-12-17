@@ -425,6 +425,9 @@
         "security_low": "Problemas novos de segurança baixos",
         "manual": "Aberto à mão: “{name}”",
         "people_inactive": "Pessoas ficando inativas",
+        "paid_not_seen": "Pagou e não apareceu",
+        "checkout_errors": "Erros nas páginas de compra",
+        "customer_unprofitable": "Clientes que custam mais do que pagam",
         "monitor_slow": "“{name}” lento",
         "log_volume": "Logs fora do normal",
         "seo_blocked": "Site escondido da busca",
@@ -1075,6 +1078,20 @@
       "riseUnit": "% acima da média semanal das 4 semanas anteriores",
       "people": "Pelo menos",
       "peopleUnit": "pessoas ficando inativas em 7 dias",
+      "unseenCustomers": "Pelo menos",
+      "unseenCustomersUnit": "clientes novos sem aparecer em 7 dias",
+      "unseenShare": "Pelo menos",
+      "unseenShareUnit": "% dos clientes novos",
+      "checkoutPeople": "Pelo menos",
+      "checkoutPeopleUnit": "pessoas com erro em páginas de compra em 6 h",
+      "salesDrop": "Vendas abaixo do normal",
+      "salesDropUnit": "% abaixo das mesmas horas das 4 semanas anteriores",
+      "usualSales": "Pelo menos",
+      "usualSalesUnit": "cobranças pagas normais nessas 6 h",
+      "costShare": "Custos em",
+      "costShareUnit": "% do que o cliente paga por mês",
+      "minCost": "Pelo menos",
+      "minCostUnit": "em custos em 30 dias, na sua moeda",
       "checks": "Lento",
       "checksUnit": "checagens seguidas acima do limite",
       "lines": "Pelo menos",
@@ -1324,6 +1341,21 @@
         "title": "Pessoas ficando inativas",
         "body": "Um sinal, sem mensagem: mais pessoas de um produto ficaram inativas nos últimos 7 dias do que em uma semana normal.",
         "info": "Uma pessoa fica inativa depois dos dias de inatividade do produto (14 por padrão, na configuração do Uso do produto) sem nenhum evento. Compara os últimos 7 dias com a média semanal das 4 semanas anteriores, e só contam pessoas que o seu app identifica com distinct_id. Checado uma vez por dia; fecha quando a semana volta ao normal. Transforme em emergência para receber mensagem."
+      },
+      "paid_not_seen": {
+        "title": "Pagou e não apareceu",
+        "body": "Um sinal, sem mensagem: clientes novos pagaram e o produto não os viu depois, mais do que o normal. Pode ser que não tenham conseguido entrar.",
+        "info": "Conta clientes cuja primeira cobrança foi paga nos últimos 7 dias (com um dia de folga) e que nenhum evento, chamada de IA ou custo citou com $customer depois de pagar. Só para produtos que mandam $customer com o id do cliente no gateway, e só quando as 4 semanas anteriores mostram que eles costumam aparecer. Checado a cada 6 horas; fecha quando a parcela volta ao normal. Transforme em emergência para receber mensagem."
+      },
+      "checkout_errors": {
+        "title": "Erros nas páginas de compra",
+        "body": "Um sinal, sem mensagem: erros em páginas de checkout, pagamento, cobrança, planos ou carrinho enquanto as vendas caíram. Podem estar impedindo compras.",
+        "info": "Lê os erros das últimas 6 horas em páginas cujo endereço tem uma palavra de compra (checkout, pagamento, pagar, assinar, assinatura, planos, carrinho, comprar, pedido, e o mesmo em inglês) e compara as cobranças pagas dessas 6 horas com as mesmas horas das 4 semanas anteriores. Checado a cada 15 minutos; fecha quando os erros param ou as vendas voltam."
+      },
+      "customer_unprofitable": {
+        "title": "Clientes que custam mais do que pagam",
+        "body": "Um sinal, sem mensagem: clientes pagantes cujos custos em 30 dias chegaram ao que eles pagam por mês.",
+        "info": "Custos são as chamadas de IA e os custos de uso que o seu app manda com $customer, como Custos conta. O que o cliente paga por mês são as assinaturas dele agora, senão o que ele pagou nos últimos 30 dias. Quem usa de graça fica de fora. Checado uma vez por dia; fecha quando nenhum cliente pagante passa."
       },
       "monitor_slow": {
         "title": "Monitor lento",
@@ -2045,6 +2077,9 @@
       "security_low": "{product} · {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · pessoas ficando inativas",
+      "paid_not_seen": "{product} · pagou e não apareceu",
+      "checkout_errors": "{product} · erros nas páginas de compra",
+      "customer_unprofitable": "{product} · clientes que custam mais do que pagam",
       "monitor_slow": "{product} · {name} está lento",
       "log_volume": "{product} · logs fora do normal",
       "seo_blocked": "{product} · escondido da busca",
@@ -2097,6 +2132,9 @@
       "security": "As checagens diárias acharam {count, plural, one {este problema} other {estes problemas}}. Fecha sozinho quando cada um for corrigido (a próxima checagem vê) ou aceito como risco em Segurança.",
       "manual": "{by} abriu à mão. Só acaba quando alguém encerrar.",
       "peopleInactive": "{count} pessoas ficaram {days} dias sem usar o produto nos últimos 7 dias; o normal é cerca de {expected} por semana.",
+      "paidNotSeen": "{count} de {total} clientes novos que pagaram nos últimos 7 dias não apareceram no produto depois de pagar; o normal é {usual}% não aparecerem. Pode ser que tenham pago e não conseguido entrar.",
+      "checkoutErrors": "Erros nas páginas de compra atingiram {people} pessoas nas últimas {hours} h, e {sales} cobranças foram pagas contra cerca de {expected} no normal. Podem estar impedindo compras.",
+      "customerUnprofitable": "{count, plural, one {# cliente pagante custou} other {# clientes pagantes custaram}} {cost} em 30 dias e {count, plural, one {paga} other {pagam}} {revenue} por mês.",
       "slow": "Respondeu em {ms, number} ms, acima do limite de {threshold, number} ms, {checks} checagens seguidas. Acaba sozinho na primeira resposta abaixo do limite.",
       "logVolume": "{count} linhas de log nos últimos {minutes} min; o normal neste horário é cerca de {normal}.",
       "logErrors": "{errors} linhas de erro, {share}% dos últimos {minutes} min; o normal neste horário é cerca de {normalShare}%.",
@@ -2244,6 +2282,9 @@
       "security_low": "{product} · problemas novos de segurança baixos resolvidos",
       "manual": "{product} · {name}",
       "people_inactive": "{product} · pessoas ficando inativas",
+      "paid_not_seen": "{product} · pagou e não apareceu",
+      "checkout_errors": "{product} · erros nas páginas de compra",
+      "customer_unprofitable": "{product} · clientes que custam mais do que pagam",
       "monitor_slow": "{product} · {name} estava lento",
       "log_volume": "{product} · logs fora do normal",
       "seo_blocked": "{product} · os buscadores podem ler de novo",
@@ -2284,6 +2325,24 @@
     "findings": {
       "title": "O que as checagens acharam",
       "all": "Todos os achados de segurança de {product}"
+    },
+    "moneySignal": {
+      "paid_not_seen": {
+        "title": "Quem pagou e não apareceu",
+        "hint": "Dinheiro lista cada cobrança em \"Pagaram e não apareceram no produto\", com o id dela no gateway. Confira se o acesso é liberado depois do pagamento (webhook, e-mail, criação da conta).",
+        "link": "Ver em Dinheiro"
+      },
+      "checkout_errors": {
+        "title": "Páginas de compra com erro",
+        "hint": "As páginas com mais erros. Abra Erros para ver o que falhou e desde qual versão.",
+        "link": "Ver os erros"
+      },
+      "customer_unprofitable": {
+        "title": "Clientes acima",
+        "hint": "Custos dos últimos 30 dias contra o que cada um paga por mês. Um limite no plano ou um preço maior pode caber.",
+        "link": "Ver custos por cliente",
+        "line": "{cost} em custos · paga {revenue} por mês"
+      }
     },
     "runbook": {
       "title": "O que fazer",
@@ -2378,6 +2437,9 @@
       "security_low": "{product}: {count, plural, one {# problema novo de segurança baixo} other {# problemas novos de segurança baixos}}",
       "manual": "{product}: {name}",
       "people_inactive": "{product}: pessoas ficando inativas",
+      "paid_not_seen": "{product}: pagou e não apareceu",
+      "checkout_errors": "{product}: erros nas páginas de compra",
+      "customer_unprofitable": "{product}: clientes custam mais do que pagam",
       "monitor_slow": "{product} está lento",
       "log_volume": "{product}: logs fora do normal",
       "seo_blocked": "{product}: escondido da busca",
@@ -2428,6 +2490,9 @@
       "security_low": "{product} segurança",
       "manual": "{product} {name}",
       "people_inactive": "{product} pessoas ficando inativas",
+      "paid_not_seen": "{product} pagou e não apareceu",
+      "checkout_errors": "{product} páginas de compra",
+      "customer_unprofitable": "{product} clientes acima do custo",
       "monitor_slow": "{product} lento",
       "log_volume": "{product} logs fora do normal",
       "seo_blocked": "{product} escondido da busca",
@@ -2478,6 +2543,9 @@
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
       "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
+      "paid_not_seen": "{count} de {total} clientes novos em 7 dias",
+      "checkout_errors": "{count} pessoas atingidas, {total} vendas contra cerca de {expected}",
+      "customer_unprofitable": "{count} clientes pagantes",
       "monitor_slow": "Monitor “{name}”: {ms, number} ms, acima do limite de {threshold, number} ms",
       "log_volume": "{count} linhas em {minutes} min",
       "seo_blocked": "robots.txt ou noindex diz aos buscadores para não entrar",
@@ -2528,6 +2596,9 @@
       "security_low": "{count, plural, one {# problema baixo} other {# problemas baixos}} achados pelas checagens de segurança",
       "manual": "Aberto por {by}",
       "people_inactive": "{count} em 7 dias, o normal é cerca de {expected}",
+      "paid_not_seen": "{count} de {total} clientes novos em 7 dias",
+      "checkout_errors": "{count} pessoas atingidas, {total} vendas contra cerca de {expected}",
+      "customer_unprofitable": "{count} clientes pagantes",
       "monitor_slow": "Monitor “{name}”: {ms, number} ms, acima do limite de {threshold, number} ms",
       "log_volume": "{count} linhas em {minutes} min",
       "seo_blocked": "robots.txt ou noindex diz aos buscadores para não entrar",
@@ -2578,6 +2649,9 @@
       "security_low": "Segurança, baixo",
       "manual": "Aberto à mão",
       "people_inactive": "Pessoas ficando inativas",
+      "paid_not_seen": "Pagou e não apareceu",
+      "checkout_errors": "Erros nas páginas de compra",
+      "customer_unprofitable": "Clientes que custam mais do que pagam",
       "monitor_slow": "Lento",
       "log_volume": "Logs fora do normal",
       "seo_blocked": "Escondido da busca",
@@ -4495,6 +4569,84 @@
         "charge": "Cobrança",
         "amount": "Valor"
       }
+    },
+    "breakdown": {
+      "label": "De onde vem o dinheiro e por que ele vai embora",
+      "title": "Receita por plano, país e canal",
+      "infoLabel": "Como a receita é dividida",
+      "info": "Receita: pago menos devolvido no período, cada pagamento pelo câmbio do dia. Clientes: quem pagou no período. MRR e assinaturas: no fim do período, sem trials. Plano: o plano ou produto do gateway (Asaas: a descrição da assinatura); uma renovação conta no plano da assinatura dela. País: onde está quem comprou, pelo endereço de cobrança ou pelo cartão (Stripe), pelo endereço (Paddle), pela conta da loja (RevenueCat); o Asaas cobra no Brasil. Um pagamento que não diz usa o último país conhecido do mesmo cliente. Canal: onde foi vendido, a loja para apps vendidos pelo RevenueCat, senão o gateway.",
+      "tabs": {
+        "plan": "Plano",
+        "country": "País",
+        "channel": "Canal"
+      },
+      "columns": {
+        "plan": "Plano",
+        "country": "País",
+        "channel": "Canal",
+        "revenue": "Receita",
+        "share": "Parte",
+        "customers": "Clientes",
+        "mrr": "MRR",
+        "subscriptions": "Assinaturas"
+      },
+      "unknown": {
+        "plan": "Sem plano",
+        "country": "Não informado",
+        "channel": "Não informado"
+      },
+      "others": "Outros",
+      "promotional": "Promocional (loja)",
+      "empty": "Nenhuma receita e nenhuma assinatura neste período.",
+      "unconverted": "Fora da conta, ainda sem câmbio: {currencies}.",
+      "cancellations": {
+        "title": "Por que cancelaram",
+        "infoLabel": "De onde vêm os motivos",
+        "info": "Assinaturas que terminaram no período, sem os trials que nunca pagaram, com o preço por mês que tinham. O motivo é o que o gateway diz: no Stripe, o que o cliente escolheu ao cancelar (nas configurações do Portal do cliente, em Cancellation survey, ligue \"Ask customers why they’re canceling\"); no RevenueCat, o motivo da loja. Pagamento que falhou conta como \"Pagamento falhou\", também quando o Octadash deduz por uma cobrança recusada nos 30 dias antes do fim. Asaas e Paddle não dizem o motivo.",
+        "empty": "Nenhuma assinatura terminou neste período.",
+        "summary": "{count, plural, one {# assinatura terminou} other {{n} assinaturas terminaram}}, {mrr} de MRR.",
+        "reason": "Motivo",
+        "lost": "MRR perdido"
+      },
+      "reasons": {
+        "too_expensive": "Caro demais",
+        "missing_features": "Faltam recursos",
+        "switched_service": "Trocou por outro serviço",
+        "unused": "Não usa o bastante",
+        "customer_service": "Atendimento",
+        "too_complex": "Complicado demais",
+        "low_quality": "Qualidade abaixo do esperado",
+        "other": "Outro motivo",
+        "unsubscribe": "Desligou a renovação",
+        "developer_initiated": "Encerrada por você",
+        "price_increase": "Não aceitou o aumento de preço",
+        "customer_support": "Reembolsada pela loja",
+        "unknown": "A loja não disse",
+        "payment_failed": "Pagamento falhou",
+        "payment_disputed": "Chargeback",
+        "voluntary": "Cancelou sem dizer o motivo",
+        "none": "Não informado"
+      }
+    },
+    "credits": {
+      "title": "Créditos",
+      "infoLabel": "De onde vêm os créditos",
+      "info": "Do que seus apps mandam nos eventos: $credits_used (gasto por este evento), $credits_added (comprado ou dado) e $credits_left (o saldo depois dele, como seu app conta). Usados e adicionados: no período. Restantes: o último saldo que cada cliente informou no último ano, somado: créditos vendidos e ainda não gastos. Sem créditos: em zero depois de gastar nos últimos 30 dias. Acabando: com menos do que gastaram nos últimos 30 dias. Cliente é o $customer do evento, senão a pessoa.",
+      "tiles": {
+        "used": "Usados",
+        "added": "Adicionados",
+        "left": "Restantes agora",
+        "out": "Sem créditos"
+      },
+      "spenders": "{count, plural, one {por # cliente} other {por {n} clientes}}",
+      "holders": "{count, plural, one {com # cliente} other {com {n} clientes}}",
+      "low": "{count, plural, one {mais # acabando} other {mais {n} acabando}}",
+      "top": "Quem mais usou",
+      "customer": "Cliente",
+      "product": "Produto",
+      "used": "Usados",
+      "left": "Restantes",
+      "person": "Uma pessoa (sem $customer)"
     }
   },
   "moneyDepth": {
@@ -7189,7 +7341,46 @@
       "save": "Salvar"
     },
     "unconverted": "Alguns valores em {currencies} ainda não têm cotação e contam como zero.",
-    "incomplete": "Alguns dados não puderam ser lidos agora; os números podem estar menores do que são."
+    "incomplete": "Alguns dados não puderam ser lidos agora; os números podem estar menores do que são.",
+    "pace": {
+      "title": "Ponto de equilíbrio, queima e runway",
+      "infoLabel": "Como são calculados",
+      "info": "Pela média dos últimos meses fechados, até 3, antes do mês mostrado (o mês atual ainda está aberto e fica fora). Ponto de equilíbrio: a receita por mês em que o resultado fica zero, com os custos de hoje e a mesma parte de taxas do gateway e imposto. Queima: o que sai por mês além do que entra, o resultado médio quando é negativo. Runway: o caixa informado dividido pela queima, contado a partir do dia informado. O Octadash não lê banco: informe o caixa você mesmo e atualize quando mudar.",
+      "noMonth": "Precisa de um mês fechado. Volte quando este acabar.",
+      "span": "{from} a {to}",
+      "perMonth": "{amount}/mês",
+      "breakEven": "Ponto de equilíbrio",
+      "gap": "Faltam {gap} por mês além dos {gross} de hoje ({share} a mais).",
+      "past": "Já passou: entra {gross} por mês.",
+      "noBreakEven": "Taxas e imposto levam toda a receita: nenhuma receita chega lá.",
+      "burn": "Queima",
+      "burning": "Resultado médio de {span}.",
+      "notBurning": "Não está queimando: resultado médio de {span}.",
+      "runway": "Runway",
+      "months": "{n} meses",
+      "lasts": "Não acaba",
+      "until": "{cash} em {day}: acaba por volta de {month}.",
+      "cashOn": "{cash} em {day}, e não diminui neste ritmo.",
+      "noRate": "Informado em {currency}, ainda sem câmbio.",
+      "noCash": "Informe quanto tem em caixa para ver quanto tempo dura.",
+      "typeCash": "Informar caixa",
+      "changeCash": "Atualizar caixa",
+      "surplus": "Sobra"
+    },
+    "cash": {
+      "title": "Caixa",
+      "intro": "Quanto a organização tem hoje, no banco e nos gateways. O Octadash não lê banco: informe e atualize quando mudar. Todos ficam guardados; vale o mais novo.",
+      "amount": "Caixa ({currency})",
+      "amountHint": "Na moeda da organização.",
+      "onDay": "Em",
+      "onDayHint": "O dia do saldo; o runway conta a partir dele.",
+      "save": "Salvar",
+      "errors": {
+        "wholeOrg": "Só quem vê todos os produtos pode informar o caixa.",
+        "amount": "Digite um valor, 0 ou mais.",
+        "day": "Escolha um dia até hoje."
+      }
+    }
   },
   "stores": {
     "sectionTitle": "Lojas de apps",

@@ -186,6 +186,62 @@ up. It works for products that send `$customer` with the gateway's customer id
 how. Only first charges count (a renewal of someone who stopped using the
 product is not this) and only a day after the charge.
 
+### Revenue by plan, country and channel
+
+One card with three tabs. Each row has the revenue of the period (paid less
+refunded, each payment at its day's rate), its share, the customers who paid,
+and the MRR and subscriptions at the end of the period (trials left out). The
+10 largest show; the rest add up to **Others**.
+
+| Tab     | Read from                                                                                                                                                                                        |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Plan    | the gateway's plan or product, by name when the gateway lists it (Stripe, Paddle, RevenueCat); in Asaas, the subscription's description. A renewal counts under its subscription's plan.     |
+| Country | the billing address or the card (Stripe), the address (Paddle), the store account (RevenueCat); Asaas charges in Brazil. A payment that does not say takes the last country of the same customer. |
+| Channel | where it was sold: the store for apps sold through RevenueCat (App Store, Google Play...), else the gateway (Stripe, Asaas, Paddle).                                                           |
+
+Payments and subscriptions read before December 16, 2026 show as **No plan**
+and **Not known** until the gateway sends them again or the account is read
+again.
+
+### Why they canceled
+
+Subscriptions that ended in the period by reason, with the price per month they
+had. Trials that never paid are left out (they are in Trial conversion). The
+reason is what the gateway says: in Stripe, what the customer picked when
+canceling (in the Customer portal settings, **Cancellation survey**, turn on
+**Ask customers why they're canceling**); in RevenueCat, the store's expiration
+reason. A payment that failed shows as **Payment failed**, also when Octadash
+infers it as in [How MRR moved](#how-mrr-moved). A customer who canceled
+without saying why shows as **Canceled, no reason given**. Asaas and Paddle do
+not say why.
+
+### Credits
+
+For products sold as credit packs or prepaid usage. Your app says what happens
+on its own events, with three number properties:
+
+| Property         | On an event that                                      |
+| ---------------- | ----------------------------------------------------- |
+| `$credits_used`  | spends credits (a generation, an export, a message)   |
+| `$credits_added` | adds them (a pack bought, a bonus, a monthly refill)  |
+| `$credits_left`  | says the balance after it, as your app counts it      |
+
+```js
+octadash.track('image_generated', {
+  distinctId: user.id,
+  properties: { $customer: 'cus_123', $credits_used: 5, $credits_left: 45 },
+})
+```
+
+The card shows what was used and added in the period, what customers have
+left now (the last `$credits_left` each one sent in the last year, summed:
+credits sold and not spent yet), who is out (at zero after spending in the
+last 30 days), who is running low (less left than they spent in the last 30
+days), and who used most. The holder is the event's `$customer`, else the
+person. Your app keeps the balance; Octadash only reads it, so an old event
+leaving the retention does not change it. The card shows once an event carries
+one of these properties.
+
 ### How MRR moved
 
 Each customer is compared between the start and the end of the period, so the
@@ -273,9 +329,9 @@ not read yet.
 
 ## Signals across areas
 
-Two signals read Money together with another area. Both are signals (they
+Five signals read Money together with another area. All are signals (they
 show on the strip and the timeline, and reach a channel only if you set it in
-**Alert rules**), and both say what may be happening, never what is.
+**Alert rules**), and all say what may be happening, never what is.
 
 - **Visits but no charges**: no charge at all on a product in the last 12
   hours, not even a failed one, while its page views kept at least 70% of the
@@ -291,6 +347,22 @@ show on the strip and the timeline, and reach a channel only if you set it in
   names the issues that hit the most of those who left. It needs the errors
   to name the customer with the `customer` tag, the same id the gateway uses
   (see [Customers](/use/customers)). Read once a day.
+- **Paid and not seen**: new customers of the last 7 days who paid and that the
+  product did not name after (the same reading as "Paid, not seen in the
+  product"), at least 2 and half of the new customers, in a product where the 4
+  weeks before show they usually are seen. They may have paid and not got in.
+  Checked every 6 hours.
+- **Errors on the buying pages**: errors on pages whose address has a buying
+  word (checkout, pay, billing, subscribe, upgrade, pricing, plans, cart,
+  order, and the same in Portuguese) hit at least 3 people in 6 hours, while
+  the paid charges of those hours are half or less of the same hours over the
+  4 weeks before. Checked every 15 minutes.
+- **Customers who cost more than they pay**: paying customers whose costs in
+  the last 30 days (AI calls and usage costs sent with `$customer`, as
+  [Costs](/send-data/costs) counts them) reached what they pay a month (their
+  subscriptions now, else what they paid in 30 days), with at least 5 in your
+  currency. People who use it for free are left out. Checked once a day.
+
 
 ## Ask your AI
 
@@ -299,7 +371,8 @@ same totals for a period against the one before, per product, with the latest
 payments, and `mrrMovements`: how MRR moved, with churn split into
 `churnVoluntary` and `churnInvoluntary`. `problems` (overdue, pending, refused
 by reason), `refunds`, `chargebacks`, `trials` and `paidNotSeen` match the
-cards above.
+cards above. `money_breakdown` answers the plan, country and channel tabs and
+the cancellation reasons, and `credits` the Credits card.
 `money_depth` answers Money in depth:
 `retention` (NRR, GRR, ARPU, churn per month, LTV), `paymentMethods`,
 `concentration`, `cohorts`, `recoveredCharges` and `balances`.

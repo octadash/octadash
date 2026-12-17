@@ -190,6 +190,15 @@ interface Words {
   quietTogether: (count: number) => string
   quietWhich: (names: string[], all: boolean) => string
   quietBack: () => string
+  unseenPaid: (product: string, count: number) => string
+  unseenShare: (count: number, total: number, usual: number) => string
+  unseenBack: (product: string) => string
+  checkoutErrors: (product: string, people: number) => string
+  checkoutSales: (sales: number, expected: number, hours: number) => string
+  checkoutBack: (product: string) => string
+  unprofitable: (product: string, count: number) => string
+  unprofitableTotals: (cost: string, revenue: string) => string
+  unprofitableBack: (product: string) => string
   exportFailing: (name: string, backfill: boolean) => string
   exportError: (error: string) => string
   exportBack: (name: string) => string
@@ -440,6 +449,21 @@ const words: Record<AlertLocale, Words> = {
     quietWhich: (n, all) =>
       `${n.join(', ')}. ${all ? 'Every product that sends steadily stopped: check the Octadash ingest and the network to it first.' : 'Look at what they share: the network to the ingest, a key rotated, an SDK update, a deploy of all of them.'}`,
     quietBack: () => 'Products are sending events again',
+    unseenPaid: (p, c) =>
+      `${c} new customers paid for ${p} and were not seen in it after; they may not have got in`,
+    unseenShare: (c, t, u) =>
+      `${c} of ${t} new customers in the last 7 days; usually ${u}% are not seen.`,
+    unseenBack: (p) => `New customers of ${p} are seen in it again after paying`,
+    checkoutErrors: (p, n) =>
+      `Errors on the buying pages of ${p} hit ${n} people while sales fell; they may be stopping purchases`,
+    checkoutSales: (s, e, h) => `${s} paid charges in the last ${h} h; about ${e} usual.`,
+    checkoutBack: (p) => `The buying pages of ${p} are back to usual`,
+    unprofitable: (p, c) =>
+      c === 1
+        ? `A paying customer of ${p} costs more than they pay`
+        : `${c} paying customers of ${p} cost more than they pay`,
+    unprofitableTotals: (c, r) => `Costs of ${c} in 30 days against ${r} a month.`,
+    unprofitableBack: (p) => `Every paying customer of ${p} costs less than they pay again`,
     exportFailing: (n, b) =>
       b ? `Sending past data to ${n} is failing` : `Continuous export to ${n} is failing`,
     exportError: (e) =>
@@ -742,6 +766,22 @@ const words: Record<AlertLocale, Words> = {
     quietWhich: (n, all) =>
       `${n.join(', ')}. ${all ? 'Todos os produtos que mandam sempre pararam: confira primeiro o ingest do Octadash e a rede até ele.' : 'Veja o que eles têm em comum: a rede até o ingest, uma chave trocada, uma atualização de SDK, um deploy de todos.'}`,
     quietBack: () => 'Os produtos voltaram a mandar eventos',
+    unseenPaid: (p, c) =>
+      `${c} clientes novos pagaram ${p} e não apareceram no produto depois; pode ser que não tenham conseguido entrar`,
+    unseenShare: (c, t, u) =>
+      `${c} de ${t} clientes novos nos últimos 7 dias; o normal é ${u}% não aparecerem.`,
+    unseenBack: (p) => `Os clientes novos de ${p} voltaram a aparecer depois de pagar`,
+    checkoutErrors: (p, n) =>
+      `Erros nas páginas de compra de ${p} atingiram ${n} pessoas enquanto as vendas caíram; podem estar impedindo compras`,
+    checkoutSales: (s, e, h) =>
+      `${s} cobranças pagas nas últimas ${h} h; o normal é cerca de ${e}.`,
+    checkoutBack: (p) => `As páginas de compra de ${p} voltaram ao normal`,
+    unprofitable: (p, c) =>
+      c === 1
+        ? `Um cliente pagante de ${p} custa mais do que paga`
+        : `${c} clientes pagantes de ${p} custam mais do que pagam`,
+    unprofitableTotals: (c, r) => `Custos de ${c} em 30 dias contra ${r} por mês.`,
+    unprofitableBack: (p) => `Todo cliente pagante de ${p} voltou a custar menos do que paga`,
     exportFailing: (n, b) =>
       b
         ? `O envio dos dados antigos para ${n} está falhando`
@@ -891,6 +931,7 @@ interface IncidentData {
   lost?: number
   churned?: number
   delivered?: number
+  /** E-mail: the usual; paid and not seen: the usual percent not seen in the 4 weeks before. */
   usual?: number
   /** DKIM: the selector looked up and what was found. */
   selector?: string
@@ -988,6 +1029,11 @@ interface IncidentData {
   hours?: number
   views?: number
   usualViews?: number
+  /**
+   * Customers who cost more than they pay: their total cost, in minor units
+   * of `currency` like `revenue`.
+   */
+  cost?: number
   /** Page views dropped: which server signal they were compared with. */
   server?: 'spans' | 'logs'
   /**
@@ -1386,6 +1432,31 @@ export function describe(
           detail: w.loginsCount(data.event ?? '', data.expected ?? 0),
         }
   }
+  if (incident.kind === 'paid_not_seen') {
+    return event === 'resolve'
+      ? { title: w.unseenBack(incident.project_name), detail: '' }
+      : {
+          title: w.unseenPaid(incident.project_name, data.count ?? 0),
+          detail: w.unseenShare(data.count ?? 0, data.total ?? 0, data.usual ?? 0),
+        }
+  }
+  if (incident.kind === 'checkout_errors') {
+    return event === 'resolve'
+      ? { title: w.checkoutBack(incident.project_name), detail: '' }
+      : {
+          title: w.checkoutErrors(incident.project_name, data.count ?? 0),
+          detail: w.checkoutSales(data.total ?? 0, data.expected ?? 0, data.hours ?? 6),
+        }
+  }
+  if (incident.kind === 'customer_unprofitable') {
+    const money = (minor: number) => formatMoney(minor, data.currency ?? 'USD', locale)
+    return event === 'resolve'
+      ? { title: w.unprofitableBack(incident.project_name), detail: '' }
+      : {
+          title: w.unprofitable(incident.project_name, data.count ?? 0),
+          detail: w.unprofitableTotals(money(data.cost ?? 0), money(data.revenue ?? 0)),
+        }
+  }
   if (incident.kind === 'pageviews_dropped') {
     return event === 'resolve'
       ? {
@@ -1655,6 +1726,9 @@ const PRODUCT_KINDS = new Set<string>([
   'churn_involuntary',
   'login_failures',
   'products_quiet',
+  'paid_not_seen',
+  'checkout_errors',
+  'customer_unprofitable',
   'export_failing',
   'security_critical',
   'security_high',

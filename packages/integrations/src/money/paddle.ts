@@ -30,6 +30,8 @@ export interface PaddleTransaction {
   items: { price: PaddlePrice; quantity: number }[]
   details?: { totals?: { total: string; fee?: string | null; tax?: string | null } } | null
   payments?: { status: string; error_code?: string | null; method_details?: { type?: string } }[]
+  /** Only when read with `include=address`: webhooks carry just its id. */
+  address?: { country_code?: string | null } | null
 }
 
 export interface PaddleSubscription {
@@ -111,6 +113,7 @@ export function paddlePayment(t: PaddleTransaction): MoneyPayment | null {
     failure: status === 'failed' ? (failed?.error_code ?? 'past_due') : '',
     products: [...new Set(t.items.map((i) => i.price.product_id))],
     tag: tagOf(t.custom_data),
+    ...(t.address?.country_code ? { country: t.address.country_code.toUpperCase() } : {}),
   }
 }
 
@@ -243,7 +246,7 @@ export const paddle: MoneyGateway = {
     for await (const page of pages<PaddleTransaction>(
       config,
       ctx,
-      `/transactions?per_page=30&status=billed,paid,completed,past_due,canceled&created_at%5BGTE%5D=${since.toISOString()}`,
+      `/transactions?per_page=30&status=billed,paid,completed,past_due,canceled&include=address&created_at%5BGTE%5D=${since.toISOString()}`,
     )) {
       const payments = page.map(paddlePayment).filter((p) => p !== null)
       if (payments.length > 0) yield payments

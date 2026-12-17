@@ -112,6 +112,22 @@ a mês mostra os últimos 12 meses.
 Assinaturas mensais e integrações contam igual nas duas. Um link com
 `?basis=bought`, o nome antigo, abre por mês de uso.
 
+### Ponto de equilíbrio, queima e runway
+
+Um cartão abaixo dos totais, pela média dos últimos meses fechados (até 3)
+antes do mês mostrado; o mês atual ainda está aberto e fica fora.
+
+- **Ponto de equilíbrio**: a receita por mês em que o resultado fica zero, com
+  os custos de hoje e a mesma parte de taxas do gateway e imposto, e quanto
+  falta para chegar lá.
+- **Queima**: o que sai por mês além do que entra (o resultado médio, quando é
+  negativo).
+- **Runway**, com todos os produtos: o caixa que você informou dividido pela
+  queima, contado a partir do dia do saldo, e o mês em que ele acaba. O
+  Octadash não lê banco: **Informar caixa** (donos e admins que veem todos os
+  produtos) recebe quanto a organização tem no banco e nos gateways, na moeda
+  dela, e o dia. Todos ficam guardados; vale o mais novo.
+
 ## Imposto
 
 O Octadash nunca calcula imposto. **Resultado** > **Imposto** recebe o
@@ -130,4 +146,5 @@ Imposto que o cliente paga por cima do preço (VAT) não é receita sua.
 ## Com um app de IA
 
 O [servidor MCP](/pt/use/mcp) faz o mesmo: `add_expense`, `update_expense`,
-`delete_expense`, `list_expenses`, `result` e `set_tax_rate`.
+`delete_expense`, `list_expenses`, `result` (com `pace` e `cash`),
+`set_tax_rate` e `set_cash_balance`.

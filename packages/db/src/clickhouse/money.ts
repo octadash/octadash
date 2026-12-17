@@ -38,6 +38,10 @@ export interface PaymentRow {
   failure: string
   /** A chargeback: open, won, lost, or '' (ClickHouse migration 0027). */
   dispute?: string
+  /** The gateway's plan or product, '' when none (migration 0028). */
+  plan?: string
+  /** ISO 3166 code of the buyer's country, '' when not known (migration 0028). */
+  country?: string
   updated_at: string
 }
 
@@ -57,6 +61,12 @@ export interface SubscriptionRow {
   end_reason?: string
   /** When the free trial ends or ended; null without one (ClickHouse migration 0027). */
   trial_end?: string | null
+  /** The gateway's plan or product, '' when none (migration 0028). */
+  plan?: string
+  /** The store a RevenueCat subscription is sold in, '' for the gateway itself (migration 0028). */
+  store?: string
+  /** The reason the gateway gives for the end, '' when none (migration 0028). */
+  cancel_reason?: string
   updated_at: string
 }
 
@@ -102,6 +112,8 @@ export interface KnownSubscription {
   endReason?: string
   /** When its trial ends or ended, once a read said it. */
   trialEnd?: Date | null
+  /** The reason the gateway gave for the end, once a read said it. */
+  cancelReason?: string
 }
 
 export async function knownSubscriptions(
@@ -121,7 +133,8 @@ export async function knownSubscriptions(
         argMaxIf(mrr, updated_at, mrr > 0) AS last_mrr,
         argMaxIf(currency, updated_at, mrr > 0) AS last_currency,
         argMaxIf(end_reason, updated_at, end_reason != '') AS last_reason,
-        max(trial_end) AS trial_end
+        max(trial_end) AS trial_end,
+        argMaxIf(cancel_reason, updated_at, cancel_reason != '') AS cancel_reason
       FROM subscriptions
       WHERE org_id = {org:UUID} AND connection_id = {connection:UUID} AND id IN {ids:Array(String)}
       GROUP BY id`,
@@ -138,6 +151,7 @@ export async function knownSubscriptions(
     last_currency: string
     last_reason: string
     trial_end: string | null
+    cancel_reason: string
   }>()
   return new Map(
     rows.map((r) => [
@@ -149,6 +163,7 @@ export async function knownSubscriptions(
         currency: r.last_currency,
         endReason: r.last_reason,
         trialEnd: r.trial_end ? iso(r.trial_end) : null,
+        cancelReason: r.cancel_reason,
       },
     ]),
   )
@@ -380,7 +395,7 @@ export interface MrrPoint {
  * Versions are read by connection and id: a subscription moved to another
  * product keeps its history.
  */
-const PRICED = `
+export const PRICED = `
   SELECT
     s.project_id AS project_id,
     s.connection_id AS connection_id,
@@ -391,6 +406,9 @@ const PRICED = `
     s.canceled_at AS canceled_at,
     s.end_reason AS end_reason,
     s.mrr AS mrr,
+    s.gateway AS gateway,
+    s.plan AS plan,
+    s.store AS store,
     v.vs AS vs
   FROM (SELECT * FROM subscriptions FINAL WHERE ${IN_SCOPE} AND status != 'trialing') AS s
   LEFT JOIN (
@@ -405,7 +423,7 @@ const PRICED = `
  * by then, or its current price when none says (it was first seen later).
  * Zero when it was not active at `t`.
  */
-const priceAt = (t: string) => `
+export const priceAt = (t: string) => `
   if(started_at <= ${t} AND (canceled_at IS NULL OR canceled_at > ${t}),
     if(empty(arrayFilter(x -> x.1 <= ${t} AND x.2 > 0, vs)), mrr,
       arraySort(x -> x.1, arrayFilter(x -> x.1 <= ${t} AND x.2 > 0, vs))[-1].2),
@@ -542,7 +560,7 @@ export interface MrrMovement {
 }
 
 /** Days before a subscription ended in which a failed charge, not paid after, makes the end involuntary. */
-const FAILED_BEFORE_END_DAYS = 30
+export const FAILED_BEFORE_END_DAYS = 30
 
 /**
  * How MRR moved in each period, per product and currency: start + new +
@@ -788,6 +806,10 @@ export interface StorablePayment {
   products: string[]
   tag: string
   dispute?: string
+  /** The plan; the first product when absent. */
+  plan?: string
+  /** ISO 3166 country code of the buyer. */
+  country?: string
 }
 
 export interface StorableSubscription {
@@ -803,6 +825,12 @@ export interface StorableSubscription {
   endReason?: 'voluntary' | 'involuntary' | ''
   /** When its trial ends or ended; null: none; absent: not said this time. */
   trialEnd?: Date | null
+  /** The reason the gateway gives for the end; absent: not said this time. */
+  cancelReason?: string
+  /** The plan; the first product when absent. */
+  plan?: string
+  /** The store it is sold in (RevenueCat). */
+  store?: string
   products: string[]
   tag: string
 }
@@ -828,6 +856,7 @@ export function mergeSubscription<T extends StorableSubscription>(
     currency: s.currency || (unpriced ? before.currency : ''),
     endReason: s.endReason || (before.endReason as StorableSubscription['endReason']) || '',
     trialEnd: s.trialEnd === undefined ? (before.trialEnd ?? null) : s.trialEnd,
+    cancelReason: s.cancelReason || before.cancelReason || '',
   }
 }
 
@@ -840,6 +869,7 @@ export function keptOf(
   const ends = [before?.endedAt, merged.canceledAt].filter((d): d is Date => !!d)
   const priced = merged.mrr !== null && merged.mrr > 0
   const endReason = merged.endReason || before?.endReason || ''
+  const cancelReason = merged.cancelReason || before?.cancelReason || ''
   return {
     startedAt: merged.startedAt,
     endedAt: ends.length > 0 ? new Date(Math.min(...ends.map((d) => d.getTime()))) : null,
@@ -847,6 +877,7 @@ export function keptOf(
     currency: priced ? merged.currency : (before?.currency ?? merged.currency),
     ...(endReason ? { endReason } : {}),
     ...(merged.trialEnd ? { trialEnd: merged.trialEnd } : {}),
+    ...(cancelReason ? { cancelReason } : {}),
   }
 }
 
@@ -925,6 +956,31 @@ export const customerHash = (connectionId: string, customer: string) =>
     ? createHash('sha256').update(`${connectionId}:${customer}`).digest('hex').slice(0, 32)
     : ''
 
+/** The plan an item is counted under: the one the gateway names, else its first product. */
+const planOf = (item: { plan?: string; products: string[] }) => item.plan || item.products[0] || ''
+
+/** The country already kept for these payments, for those that have one. */
+async function knownCountries(
+  client: ClickHouseClient,
+  orgId: string,
+  connectionId: string,
+  ids: string[],
+): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map()
+  const result = await client.query({
+    query: `
+      SELECT id, argMax(country, updated_at) AS known
+      FROM payments
+      WHERE org_id = {org:UUID} AND connection_id = {connection:UUID}
+        AND id IN {ids:Array(String)} AND country != ''
+      GROUP BY id`,
+    query_params: { org: orgId, connection: connectionId, ids },
+    format: 'JSONEachRow',
+  })
+  const rows = await result.json<{ id: string; known: string }>()
+  return new Map(rows.map((r) => [r.id, r.known]))
+}
+
 /**
  * Writes what a gateway gave: each item goes to the product `projectOf`
  * picks, and items no product picks are left out. A subscription keeps the
@@ -949,6 +1005,13 @@ export async function storeMoney(
     gateway: connection.gateway,
     updated_at: toClickHouseTime(now),
   }
+  // A webhook may not say the country a read said before (Paddle's): keep it.
+  const countries = await knownCountries(
+    client,
+    connection.orgId,
+    connection.connectionId,
+    items.payments.filter((p) => !p.country).map((p) => p.id),
+  )
   const payments: PaymentRow[] = []
   for (const p of items.payments) {
     const project = projectOf(p)
@@ -969,6 +1032,8 @@ export async function storeMoney(
       at: toClickHouseTime(p.at),
       failure: p.failure,
       dispute: p.dispute ?? '',
+      plan: planOf(p),
+      country: (p.country || countries.get(p.id) || '').toUpperCase(),
     })
   }
   const known = await knownSubscriptions(
@@ -1010,6 +1075,9 @@ export async function storeMoney(
       canceled_at: s.canceledAt ? toClickHouseTime(s.canceledAt) : null,
       end_reason: s.endReason ?? '',
       trial_end: s.trialEnd ? toClickHouseTime(s.trialEnd) : null,
+      plan: planOf(s),
+      store: s.store ?? '',
+      cancel_reason: s.cancelReason ?? '',
     })
   }
   await insertPayments(client, payments)
