@@ -1,6 +1,6 @@
 ---
 title: Money
-description: Revenue, MRR, churn and failed payments of every product, read from Stripe, Paddle, Asaas and RevenueCat with a read-only key.
+description: Revenue, MRR, churn and failed payments of every product, read from Stripe, Paddle, Asaas, RevenueCat and the App Store with a read-only key.
 ---
 
 Money reads payments and subscriptions from your payment gateways. It never
@@ -82,6 +82,15 @@ purchase received so far.
 - The authorization header value is shown once. A lost one is replaced in
   **Update keys** > **Make a new authorization header value**.
 
+### App Store
+
+Paid apps never pass through RevenueCat, so the App Store account brings them:
+connect [App Store Connect](/use/app-store#sales-in-money-and-result) in
+**Integrations**, give each app its product and add the vendor number. The
+product's Money and Result then have what each app sold, a day late, with no
+key to paste here. In-app purchases come from there too, unless a RevenueCat
+account already brings that app: nothing counts twice.
+
 ## Where accounts live
 
 A payment account belongs to the organization: you type its key once, and
@@ -135,6 +144,8 @@ says it:
 - **RevenueCat**: the store's share of the price (`tax_percentage`), out of
   the payment and of MRR.
 - **Asaas** says no tax: its payments count whole.
+- **App Store Connect** gives the price and what Apple pays you, not the tax
+  between them: the tax Apple keeps is part of the fees.
 
 Revenue, revenue per customer, margins and the [Result](/use/result) count each
 payment without its tax. A refund gives the tax back in the same share. The
@@ -197,7 +208,7 @@ and the MRR and subscriptions at the end of the period (trials left out). The
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Plan    | the gateway's plan or product, by name when the gateway lists it (Stripe, Paddle, RevenueCat); in Asaas, the subscription's description. A renewal counts under its subscription's plan.     |
 | Country | the billing address or the card (Stripe), the address (Paddle), the store account (RevenueCat); Asaas charges in Brazil. A payment that does not say takes the last country of the same customer. |
-| Channel | where it was sold: the store for apps sold through RevenueCat (App Store, Google Play...), else the gateway (Stripe, Asaas, Paddle).                                                           |
+| Channel | where it was sold: the store for apps sold through RevenueCat or App Store Connect (App Store, Google Play...), else the gateway (Stripe, Asaas, Paddle).                                                           |
 
 Payments and subscriptions read before December 16, 2026 show as **No plan**
 and **Not known** until the gateway sends them again or the account is read
@@ -298,7 +309,8 @@ With one-off sales only, the retention row is left out: nothing recurs.
 **Fees per payment method**: charges paid, what they paid and the fees per
 method (card, Pix, boleto, PayPal, App Store...). The fee share counts only
 charges whose fee the gateway reported (Stripe, Asaas and Paddle per charge,
-RevenueCat the store's commission); the rest are noted under their method.
+RevenueCat the store's commission, the App Store its commission and the tax it
+keeps); the rest are noted under their method.
 
 **Revenue concentration**: of the period's revenue less refunds, the share from
 the biggest customer and the 10 biggest, and how few customers make half of it.

@@ -103,6 +103,16 @@ export interface StorePlatform {
     ctx: IntegrationContext,
     reportId: string,
   ): Promise<StoreInstance[]>
+  /**
+   * One day of sales of every app of the vendor ("2026-12-21"): no rows when
+   * nothing was sold, null when the store has not made that day yet.
+   */
+  salesDay(
+    config: StoreConfig,
+    ctx: IntegrationContext,
+    vendorNumber: string,
+    day: string,
+  ): Promise<StoreRow[] | null>
   segments(
     config: StoreConfig,
     ctx: IntegrationContext,

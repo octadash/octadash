@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import type { IntegrationContext } from '../types'
 import { getJson, perMonth, sameText, toMinor } from './shared'
 import {
+  type GatewayProduct,
   type MoneyConfig,
   type MoneyGateway,
   type MoneyPayment,
@@ -427,11 +428,14 @@ export const revenuecat: MoneyGateway = {
 
   async apps(config, ctx) {
     const project = await projectOf(config, ctx)
-    const out: { id: string; name: string }[] = []
+    const out: GatewayProduct[] = []
     let path: string | null = `/projects/${project}/apps?limit=100`
     for (let page = 0; path && page < 20; page++) {
       const list: V2List<V2App> = await get(config, ctx, path)
-      for (const a of list.items) out.push({ id: a.id, name: appName(a) })
+      for (const a of list.items) {
+        const bundle = a.app_store?.bundle_id ?? a.mac_app_store?.bundle_id
+        out.push({ id: a.id, name: appName(a), ...(bundle ? { appleBundleId: bundle } : {}) })
+      }
       path = list.next_page ?? null
     }
     return out

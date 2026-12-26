@@ -1,4 +1,4 @@
-import { listConnectionProjects, listConnections } from '@octadash/db'
+import { APP_STORE_GATEWAY, listConnectionProjects, listConnections } from '@octadash/db'
 import { moneyGateway } from '@octadash/integrations'
 import { TriangleAlertIcon } from 'lucide-react'
 import Link from 'next/link'
@@ -35,7 +35,7 @@ export async function MoneySources({
   ])
   const names = new Map(projects.map((p) => [p.id, p.name]))
   const rows = connections.flatMap((c) => {
-    if (!moneyGateway(c.integration)) return []
+    if (!moneyGateway(c.integration) && c.integration !== APP_STORE_GATEWAY) return []
     const mine = links.find((l) => l.connectionId === c.id && l.projectId === product.id)
     if (!mine) return []
     const others = links
@@ -62,6 +62,7 @@ export async function MoneySources({
         <ul className="flex flex-col divide-y divide-border">
           {rows.map(({ connection: c, rule, others }) => {
             const values = rule.mode === 'all' ? [] : rule.values
+            const store = c.integration === APP_STORE_GATEWAY
             return (
               <li
                 key={c.id}
@@ -75,8 +76,10 @@ export async function MoneySources({
                     {accountLabel(c)}
                   </Link>
                   <span className="text-muted-foreground">
-                    {ta(`rule.${rule.mode}`, { count: values.length })}
-                    {values.length > 0 && values.length <= 3 && (
+                    {store
+                      ? t('appStore', { count: values.length })
+                      : ta(`rule.${rule.mode}`, { count: values.length })}
+                    {!store && values.length > 0 && values.length <= 3 && (
                       <>
                         {': '}
                         <span className="font-mono text-xs">
@@ -103,7 +106,10 @@ export async function MoneySources({
                     <span className="text-muted-foreground">{t('importing')}</span>
                   ) : null}
                   {manager && (
-                    <Link href={setup} className="text-brand underline underline-offset-4">
+                    <Link
+                      href={store ? `/settings/integrations/${c.id}` : setup}
+                      className="text-brand underline underline-offset-4"
+                    >
                       {t('change')}
                     </Link>
                   )}

@@ -204,6 +204,8 @@ export async function salesPace(
           AND ({nowMs:Int64} - toUnixTimestamp64Milli(at)) % 86400000 < {windowMs:Int64}) AS before
       FROM payments FINAL
       WHERE project_id IN {projects:Array(UUID)} AND status IN ('paid', 'refunded')
+        -- The App Store tells its sales a day later and with no hour: not a pace.
+        AND gateway != 'app-store-connect'
         AND at >= {from:DateTime64(3, 'UTC')} AND at <= {now:DateTime64(3, 'UTC')}
       GROUP BY project_id`,
     query_params: {

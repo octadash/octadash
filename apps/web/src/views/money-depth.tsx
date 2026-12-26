@@ -25,6 +25,7 @@ const METHODS = [
   'google_pay',
   'link',
   'app_store',
+  'mac_app_store',
   'play_store',
   'amazon',
   'promotional',

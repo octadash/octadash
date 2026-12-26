@@ -78,6 +78,7 @@ import { EventRouter } from './routing'
 import { createSearchConsole, registerSearchConsoleJobs } from './search-console'
 import { createRdap } from './security-checks'
 import { createReleaseKeeper, createSymbolicator, registerSourceMapJobs } from './source-maps'
+import { createStoreSales, registerStoreSalesJobs } from './store-sales'
 import { createStores, registerStoreJobs } from './stores'
 import { createSummaries, registerSummaryJob } from './summary'
 import { registerSurveyJobs } from './survey-audience'
@@ -158,6 +159,10 @@ await registerMoneyJobs(
 await registerCostJobs(boss, createCosts({ db, secret: env.OCTADASH_SECRET, log }))
 await registerInfraJobs(boss, createInfra({ db, secret: env.OCTADASH_SECRET, log, boss, live }))
 await registerStoreJobs(boss, createStores({ db, clickhouse, secret: env.OCTADASH_SECRET, log }))
+await registerStoreSalesJobs(
+  boss,
+  createStoreSales({ db, clickhouse, secret: env.OCTADASH_SECRET, log }),
+)
 await registerPlayJobs(boss, createPlay({ db, clickhouse, secret: env.OCTADASH_SECRET, log }))
 const surveyAudience = new ValkeySurveyAudience(valkey)
 await registerSurveyJobs(boss, {

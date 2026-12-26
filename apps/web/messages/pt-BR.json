@@ -4516,7 +4516,8 @@
       "failing": "Falhando ao ler",
       "importing": "Lendo o histórico…",
       "change": "Mudar",
-      "add": "Adicionar ou conectar uma conta"
+      "add": "Adicionar ou conectar uma conta",
+      "appStore": "Vendas de {count, plural, one {# app} other {# apps}} na App Store"
     },
     "movements": {
       "title": "Como o MRR mudou",
@@ -4745,6 +4746,7 @@
       "google_pay": "Google Pay",
       "link": "Link",
       "app_store": "App Store",
+      "mac_app_store": "Mac App Store",
       "play_store": "Google Play",
       "amazon": "Amazon Appstore",
       "promotional": "Promocional"
@@ -7414,7 +7416,7 @@
   },
   "stores": {
     "sectionTitle": "Lojas de apps",
-    "sectionIntro": "Suas contas do App Store Connect e do Google Play. Cada produto escolhe os seus apps e ganha o funil da loja, as instalações e as falhas em Tráfego.",
+    "sectionIntro": "Suas contas do App Store Connect e do Google Play. Cada produto escolhe os seus apps e ganha o funil da loja, as instalações e as falhas em Tráfego, e as vendas da App Store em Dinheiro.",
     "infoLabel": "Sobre o App Store Connect",
     "sectionInfoLabel": "Sobre as lojas de apps",
     "pageInfo": "O Octadash lê os Analytics Reports da Apple com uma chave de API: impressões, visitas à página do app, downloads, sessões, instalações e falhas de cada app, por dia, país, origem, aparelho e versão. Uma conta serve a todos os produtos: cada app escolhe o seu produto. A Apple faz os primeiros relatórios um ou dois dias depois do pedido, e depois um arquivo novo por dia. Nada muda no App Store Connect.",
@@ -7457,14 +7459,14 @@
     "pageIntro": "Os apps desta conta e o produto de cada um.",
     "remove": "Remover",
     "removeTitle": "Remover {name}?",
-    "removeBody": "O Octadash para de ler esta conta e esquece os apps dela, os produtos deles e todos os relatórios que leu. Nada muda no App Store Connect; os pedidos de relatório continuam lá.",
+    "removeBody": "O Octadash para de ler esta conta e esquece os apps dela, os produtos deles, todos os relatórios que leu e as vendas que ela trouxe para Dinheiro. Nada muda no App Store Connect; os pedidos de relatório continuam lá.",
     "removeConfirm": "Remover conta",
     "issuer": "Issuer ID",
     "keyId": "Key ID",
     "state": "Estado",
     "emptyTitle": "Nenhum app nesta conta",
     "emptyBody": "A Apple não listou apps para esta chave. Confira se a chave é do time que tem o app e se o app foi criado no App Store Connect.",
-    "productsHint": "Escolha o produto de cada app. Aí o Octadash pede os relatórios à Apple, e o funil da loja aparece em Tráfego do produto, aba App Store.",
+    "productsHint": "Escolha o produto de cada app. Aí o Octadash pede os relatórios à Apple: o funil da loja aparece em Tráfego do produto, aba App Store, e o que ele vendeu, em Dinheiro.",
     "appsTitle": "Apps",
     "states": {
       "noProduct": "Sem produto: não é lido",
@@ -7489,7 +7491,35 @@
       "notFound": "Conta ou app não encontrado.",
       "product": "Produto não encontrado.",
       "request": "A Apple recusou começar os relatórios. A chave precisa ser de time com papel Admin; o produto ficou salvo e o Octadash tenta de novo a cada poucas horas.",
-      "requestWith": "O produto ficou salvo, mas a Apple recusou começar os relatórios: {message}. A chave precisa ser de time com papel Admin; o Octadash tenta de novo a cada poucas horas."
+      "requestWith": "O produto ficou salvo, mas a Apple recusou começar os relatórios: {message}. A chave precisa ser de time com papel Admin; o Octadash tenta de novo a cada poucas horas.",
+      "vendor": "O Vendor Number só tem números, como 80000001.",
+      "vendorRefused": "A Apple recusou o Vendor Number. Confira em Pagamentos e relatórios financeiros, e se a chave tem papel Admin, Finanças ou Vendas.",
+      "vendorRefusedWith": "A Apple recusou o Vendor Number: {message}. Confira em Pagamentos e relatórios financeiros, e se a chave tem papel Admin, Finanças ou Vendas."
+    },
+    "sales": {
+      "title": "Vendas",
+      "infoLabel": "Sobre as vendas da App Store",
+      "info": "Com o Vendor Number, o Octadash lê os relatórios diários de vendas da Apple: apps pagos e compras dentro do app, feitas em qualquer aparelho, incluindo o Apple Watch, na moeda de quem comprou. Elas entram em Dinheiro e Resultado do produto de cada app, com um dia de atraso, e a comissão da Apple e o imposto que ela retém aparecem como taxas. O app cujas compras internas já vêm do RevenueCat só conta daqui o preço dele, então nada conta duas vezes. Sem o Vendor Number, o Octadash usa as compras dos Analytics Reports da Apple, que deixam o Apple Watch de fora.",
+      "empty": "Adicione o Vendor Number para ver em Dinheiro e Resultado o que cada app vendeu. Sem ele, as vendas vêm dos Analytics Reports da Apple, que deixam de fora as compras no Apple Watch.",
+      "add": "Adicionar Vendor Number",
+      "addTitle": "Adicionar um Vendor Number",
+      "addBody": "O Octadash confere com a Apple, lê o último ano em alguns minutos e depois cada dia novo. Quem vende por mais de uma empresa ou pessoa tem um número para cada: adicione todos.",
+      "open": "Abrir Pagamentos e relatórios financeiros",
+      "number": "Vendor Number",
+      "numberHint": "No App Store Connect, em Pagamentos e relatórios financeiros, no alto à esquerda. Só números.",
+      "submit": "Conferir e adicionar",
+      "listLabel": "Vendor Numbers",
+      "read": "Lido {time}",
+      "waiting": "Primeira leitura em alguns minutos",
+      "failing": "Leitura falhou",
+      "remove": "Remover",
+      "removeLabel": "Remover o Vendor Number {number}",
+      "removeTitle": "Remover {number}?",
+      "removeBody": "As vendas dele saem de Dinheiro e Resultado em alguns minutos. Adicione de novo para trazer de volta.",
+      "removeConfirm": "Remover número",
+      "revenuecat": "Compras dentro do app contadas pelo RevenueCat",
+      "unknown": "Compras dentro do app em espera: o RevenueCat ainda não respondeu",
+      "missing": "Fora dos relatórios de vendas destes números: pode vender por outro Vendor Number"
     }
   },
   "storeArea": {

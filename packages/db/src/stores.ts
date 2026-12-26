@@ -1,6 +1,9 @@
 import { sql } from 'kysely'
 import type { Db } from './client'
 
+/** Who counts an app's in-app purchases (see migration 0101). */
+export type IapBy = 'apple' | 'revenuecat' | 'unknown'
+
 /** An app of an app store account, as the panel and the worker read it. */
 export interface StoreAppRow {
   connectionId: string
@@ -17,6 +20,8 @@ export interface StoreAppRow {
   /** The last day with rows ("2026-11-29"); null while the store makes the first files. */
   dataThrough: string | null
   importedAt: Date | null
+  /** Who counts its in-app purchases in Money; 'unknown' until checked. */
+  iapBy: IapBy
   seenAt: Date
   goneAt: Date | null
 }
@@ -38,6 +43,7 @@ function selectApps(db: Db) {
       'request_error',
       sql<string | null>`to_char(data_through, 'YYYY-MM-DD')`.as('through'),
       'imported_at',
+      'iap_by',
       'seen_at',
       'gone_at',
     ])
@@ -59,6 +65,7 @@ const toRow = (r: Raw): StoreAppRow => ({
   requestError: r.request_error,
   dataThrough: r.through,
   importedAt: r.imported_at,
+  iapBy: r.iap_by as IapBy,
   seenAt: r.seen_at,
   goneAt: r.gone_at,
 })
@@ -303,4 +310,88 @@ export async function setConnectionNotice(db: Db, connectionId: string, notice: 
     .set({ notice: notice?.slice(0, 500) ?? null })
     .where('id', '=', connectionId)
     .execute()
+}
+
+/** One vendor number of an App Store Connect account, and how its reads go. */
+export interface StoreVendor {
+  number: string
+  /** The last time the store was asked for its sales; null before the first. */
+  readAt: Date | null
+  error: string | null
+}
+
+export async function listStoreVendors(db: Db, connectionId: string): Promise<StoreVendor[]> {
+  const rows = await db
+    .selectFrom('store_sales')
+    .select(['vendor_number', 'read_at', 'error'])
+    .where('connection_id', '=', connectionId)
+    .orderBy('created_at')
+    .orderBy('vendor_number')
+    .execute()
+  return rows.map((r) => ({ number: r.vendor_number, readAt: r.read_at, error: r.error }))
+}
+
+export async function addStoreVendor(db: Db, connectionId: string, number: string) {
+  await db
+    .insertInto('store_sales')
+    .values({ connection_id: connectionId, vendor_number: number })
+    .onConflict((oc) => oc.columns(['connection_id', 'vendor_number']).doNothing())
+    .execute()
+}
+
+/** Stops reading a vendor number. Its rows stay kept; added again, its days are read again. */
+export async function removeStoreVendor(db: Db, connectionId: string, number: string) {
+  await db
+    .deleteFrom('store_sales')
+    .where('connection_id', '=', connectionId)
+    .where('vendor_number', '=', number)
+    .execute()
+  await db
+    .deleteFrom('store_day')
+    .where('connection_id', '=', connectionId)
+    .where('app_id', '=', vendorKey(number))
+    .execute()
+}
+
+export async function markStoreVendor(
+  db: Db,
+  connectionId: string,
+  number: string,
+  patch: { readAt: Date; error: string | null },
+) {
+  await db
+    .updateTable('store_sales')
+    .set({ read_at: patch.readAt, error: patch.error?.slice(0, 500) ?? null })
+    .where('connection_id', '=', connectionId)
+    .where('vendor_number', '=', number)
+    .execute()
+}
+
+/** Where a vendor's days are in `store_day`: a report of the vendor, not of one app. */
+export const vendorKey = (number: string) => `vendor:${number}`
+
+export async function setStoreAppIapBy(db: Db, connectionId: string, appId: string, by: IapBy) {
+  await db
+    .updateTable('store_app')
+    .set({ iap_by: by })
+    .where('connection_id', '=', connectionId)
+    .where('id', '=', appId)
+    .execute()
+}
+
+/** Changes when a file of these reports (matched by name) was read for the app. */
+export async function lastStoreImport(
+  db: Db,
+  connectionId: string,
+  appId: string,
+  reportLike: string,
+): Promise<string> {
+  const row = await db
+    .selectFrom('store_import')
+    .select(sql<string | null>`max(at)::text`.as('at'))
+    .where('connection_id', '=', connectionId)
+    .where('app_id', '=', appId)
+    .where('report', 'ilike', reportLike)
+    .executeTakeFirst()
+  return row?.at ?? ''
 }

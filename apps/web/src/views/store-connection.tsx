@@ -1,4 +1,4 @@
-import { listConnectionApps } from '@octadash/db'
+import { appsInSales, listConnectionApps, listStoreVendors } from '@octadash/db'
 import {
   ArrowLeftIcon,
   CircleCheckIcon,
@@ -27,6 +27,7 @@ import { canManage } from '@/server/session'
 import { appState, type storeConnection, storeIssuer } from '@/server/stores'
 import { listProjects } from '@/server/visible'
 import { storeConnectProps } from './store-connections'
+import { StoreSales } from './store-sales'
 
 /**
  * One App Store Connect account: its key and state, every app it lists and
@@ -41,14 +42,16 @@ export async function StoreConnectionView({
   connection: NonNullable<Awaited<ReturnType<typeof storeConnection>>>
 }) {
   const { id } = connection
-  const { db } = services()
-  const [t, tc, format, apps, products, change] = await Promise.all([
+  const { db, clickhouse } = services()
+  const [t, tc, format, apps, products, change, vendors, selling] = await Promise.all([
     getTranslations('stores'),
     getTranslations('common'),
     getFormatter(),
     listConnectionApps(db, id),
     listProjects(db, org.id),
     storeConnectProps(true),
+    listStoreVendors(db, id),
+    appsInSales(clickhouse, org.id, id).catch(() => null),
   ])
   const manager = canManage(org.role)
   const slugOf = new Map(products.map((p) => [p.id, p.slug]))
@@ -56,6 +59,18 @@ export async function StoreConnectionView({
   const live = apps.filter((a) => !a.goneAt)
   const gone = apps.filter((a) => a.goneAt)
   const now = new Date()
+  const read = vendors.length > 0 && vendors.every((v) => v.readAt && !v.error)
+  /** What a person should know about an app's sales, if anything. */
+  const salesNote = (a: (typeof apps)[number]) =>
+    !a.projectId
+      ? null
+      : read && selling && selling.size > 0 && !selling.has(a.id)
+        ? t('sales.missing')
+        : a.iapBy === 'revenuecat'
+          ? t('sales.revenuecat')
+          : a.iapBy === 'unknown' && a.projectId && vendors.length > 0 && read
+            ? t('sales.unknown')
+            : null
   const day = (value: string) =>
     format.dateTime(new Date(`${value}T12:00:00Z`), {
       day: 'numeric',
@@ -134,6 +149,8 @@ export async function StoreConnectionView({
           )}
         </dd>
       </dl>
+
+      <StoreSales connection={connection.id} vendors={vendors} manager={manager} />
 
       {live.length === 0 ? (
         <Empty className="border border-dashed border-border">
@@ -227,6 +244,11 @@ export async function StoreConnectionView({
                                 </Link>
                               )}
                             </span>
+                          </span>
+                        )}
+                        {salesNote(a) && (
+                          <span className="mt-1 block text-xs text-muted-foreground">
+                            {salesNote(a)}
                           </span>
                         )}
                       </TableCell>

@@ -43,6 +43,7 @@ export interface Database {
   store_app: StoreAppTable
   store_import: StoreImportTable
   store_day: StoreDayTable
+  store_sales: StoreSalesTable
   service_watch: ServiceWatchTable
   security_finding: SecurityFindingTable
   code_host: CodeHostTable
@@ -463,6 +464,8 @@ export interface StoreAppTable {
   /** The last day with rows ("2026-11-29"); null while the store makes the first files. */
   data_through: ColumnType<string | null, string | null | undefined, string | null>
   imported_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  /** Who counts its in-app purchases: 'apple', 'revenuecat', or 'unknown' until checked. */
+  iap_by: Generated<string>
   seen_at: Generated<Date>
   gone_at: ColumnType<Date | null, Date | null | undefined, Date | null>
   created_at: CreatedAt
@@ -640,6 +643,17 @@ export interface StoreDayTable {
   day: string
   hash: string
   at: Generated<Date>
+}
+
+/** A vendor number of an App Store Connect account, and how reading its sales reports goes. */
+export interface StoreSalesTable {
+  connection_id: string
+  vendor_number: string
+  created_at: CreatedAt
+  /** The last time Apple was asked. */
+  read_at: ColumnType<Date | null, Date | null | undefined, Date | null>
+  /** Why the last read failed; null when it did not. */
+  error: ColumnType<string | null, string | null | undefined, string | null>
 }
 
 /** One change read from a hosting platform: state, restart, deploy, added, removed. */

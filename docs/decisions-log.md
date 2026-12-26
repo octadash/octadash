@@ -3701,3 +3701,35 @@ Item 70 of the 16 Dec push: the screens and tools built that day join
   step for that page.
 - **The bench works without `system.query_log`** (the bundled ClickHouse turns
   it off): it says so and gives times only, instead of failing.
+
+## App Store sales in Money and Result (2026-12-26)
+
+- **Two reports, one per day.** The owner asked for the Analytics Reports API,
+  since Apple is retiring Sales and Trends, as long as it has purchases made on
+  Apple Watch. It does not: Apple's page of the App Store Purchases report
+  lists iOS, iPadOS, macOS, tvOS and visionOS, no watchOS, while the sales
+  report's product types name watchOS. So the Summary Sales Report is the
+  source while it exists, and App Store Purchases fills the days it does not
+  have: without a vendor number, for an app the sales reports never list, and
+  by itself once Apple stops them (during 2027). No day adds both.
+- **Several vendor numbers per account.** A team can sell through more than one
+  legal entity, each with its number. They are not secrets, so they are kept
+  as they are (`store_sales`), one read apart from the other: a refused one
+  never holds the rest.
+- **Never twice with RevenueCat.** An app whose bundle id a RevenueCat account
+  in use brings (its rule includes the app) has its in-app purchases counted
+  there; Apple gives only the app's price, which RevenueCat never sees. While
+  RevenueCat has not answered, in-app purchases wait instead of risking it.
+- **Payments made from the kept rows.** Apple gives units per day, not
+  purchases. The rows go to `store_rows` as every store report does, and the
+  worker makes one payment per unit from them, with ids that come from the
+  content, so a report made again, another product or a RevenueCat account
+  changes only what differs. Above 1,000 units in one row, the rest is one
+  payment: the total is exact, the count is not.
+- **Refunds** mark the latest sale of the same thing before them. One whose
+  sale is older than Apple's year comes in and out at once, so it takes nothing
+  from sales that were never counted.
+- **The fee is the price less the proceeds**: commission and the tax Apple
+  keeps, which the report does not tell apart.
+- **No hour, a day late**, so these payments are left out of "Visits but no
+  charges" and "Sales stopped", which compare the last hours.

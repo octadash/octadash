@@ -99,6 +99,7 @@ import * as m0097 from './0097_monitor_dns_ping'
 import * as m0098 from './0098_cash_balances'
 import * as m0099 from './0099_traffic_import_tools'
 import * as m0100 from './0100_oncall_layers'
+import * as m0101 from './0101_store_sales'
 
 /**
  * Migrations are imported statically (not read from disk) so they survive
@@ -205,4 +206,5 @@ export const migrations: Record<string, Migration> = {
   '0098_cash_balances': m0098,
   '0099_traffic_import_tools': m0099,
   '0100_oncall_layers': m0100,
+  '0101_store_sales': m0101,
 }
