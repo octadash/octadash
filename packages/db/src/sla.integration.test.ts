@@ -8,7 +8,7 @@ import { createProject } from './projects'
 import { serviceLevels, setMonitorSlo, setProductSlo, syncOutages } from './sla'
 
 const url = process.env.DATABASE_URL
-const org = '00000000-0000-4000-8000-0000000005a1'
+const org = '00000000-0000-4000-8000-000000009f10'
 const H = 3_600_000
 
 describe.skipIf(!url)('service levels (needs DATABASE_URL)', () => {

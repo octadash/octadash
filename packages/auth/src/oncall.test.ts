@@ -27,8 +27,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { migrateAll } from './migrate'
 
 const url = process.env.DATABASE_URL
-const org = '00000000-0000-4000-8000-0000000000e1'
-const other = '00000000-0000-4000-8000-0000000000e2'
+const org = '00000000-0000-4000-8000-000000009f02'
+const other = '00000000-0000-4000-8000-000000009f03'
 
 describe.skipIf(!url)('on call (needs DATABASE_URL)', () => {
   const { db, pool } = createDb(url ?? '', { max: 2 })

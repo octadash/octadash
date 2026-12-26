@@ -31,7 +31,7 @@ import {
 
 const url = process.env.DATABASE_URL
 const chUrl = process.env.CLICKHOUSE_URL
-const org = '00000000-0000-4000-8000-0000000003a1'
+const org = '00000000-0000-4000-8000-000000009f0e'
 const DAY = 86_400_000
 /** A Monday, so weeks are easy to read. */
 const T0 = new Date('2026-11-02T12:00:00Z')
@@ -122,7 +122,7 @@ describe.skipIf(!url)('key events and funnels (needs DATABASE_URL)', () => {
 
 describe.skipIf(!chUrl)('product usage queries (needs CLICKHOUSE_URL)', () => {
   const client = createClickHouse(chUrl ?? '')
-  const project = '00000000-0000-4000-8000-0000000003a2'
+  const project = '00000000-0000-4000-8000-000000009f0f'
   let n = 0
   const row = (time: Date, event: string, person: string, visitor = ''): EventRow => ({
     org_id: org,

@@ -4,7 +4,7 @@ import { migrateToLatest } from './migrate'
 import { getOrganizationSettings, getRequireTwoFactor, setRequireTwoFactor } from './organization'
 
 const url = process.env.DATABASE_URL
-const org = '00000000-0000-4000-8000-0000000000e1'
+const org = '00000000-0000-4000-8000-000000009f04'
 
 describe.skipIf(!url)('require two-step sign-in (needs DATABASE_URL)', () => {
   const { db, pool } = createDb(url ?? '', { max: 2 })
