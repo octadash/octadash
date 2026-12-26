@@ -1,6 +1,6 @@
 ---
 title: App Store (iOS apps)
-description: Connect App Store Connect with an API key and see each iOS app's store funnel (impressions, page views, downloads, conversion), downloads by country and source, and sessions and crashes by version.
+description: Connect App Store Connect with an API key and see each iOS app's store funnel (impressions, page views, downloads, conversion), downloads by country and source, sessions and crashes by version, and what it sold in Money and Result.
 ---
 
 Octadash reads Apple's **Analytics Reports** for the iOS apps of your App Store
@@ -29,11 +29,6 @@ Store Connect**. Paste the Issuer ID and the Key ID and choose the `.p8` file.
 Octadash checks the three with Apple before keeping them, encrypted; the key
 never comes back to the browser and is never asked for in a chat.
 
-<Callout title="Sales and the vendor number">
-  This first step reads Analytics Reports only. Sales and proceeds (Sales and
-  Trends, with the vendor number) come in a later step.
-</Callout>
-
 ## Give each app its product
 
 The account's page lists its apps. Pick the product of each one. Octadash then
@@ -45,6 +40,43 @@ and Octadash tries again every few hours.
 
 Apps with no product are not read. Taking a product away stops the reads; what
 was read stays.
+
+## Sales in Money and Result
+
+What each app sold goes to **Money** and **Result** of its product: the price
+of a paid app and its in-app purchases.
+
+On the account's page, under **Sales**, click **Add vendor number**. It is in
+App Store Connect, **Payments and Financial Reports**, at the top left (only
+digits). A team that sells through more than one legal entity has one number
+for each: add them all. Octadash checks it with Apple, reads the past year in a
+few minutes, and then asks for new days every three hours.
+
+| | With the vendor number | Without it |
+| --- | --- | --- |
+| Apple's report | Summary Sales Report, every day | App Store Purchases, in Analytics Reports |
+| Bought on Apple Watch | Counted | Left out: Apple does not list watchOS in that report |
+| Currency | What the buyer paid in | US dollars |
+| Days | The past year, then a day late | What Apple keeps, one or two days late |
+
+- **Nothing counts twice.** Each day comes from one of the two reports. When a
+  [RevenueCat](/use/money#revenuecat) account already brings the app (the same
+  bundle ID), its in-app purchases come from RevenueCat and only the price of
+  the app itself comes from Apple. The app says so on the account's page.
+- **Fees** are the price less what Apple pays you: its commission and the tax
+  it keeps, which the report does not tell apart.
+- **Refunds** take from the day of the sale they give back.
+- **One payment per unit**, at noon of its day: Apple gives a day and no hour.
+  It never says who bought, so these sales have no customer. In-app
+  subscriptions count as payments, not in MRR: for MRR, connect RevenueCat.
+- An app that is **not in these numbers' sales reports** says so: it may sell
+  under another vendor number.
+
+<Callout title="Apple is retiring sales reports">
+  Apple says Sales and Trends goes away during 2027. When its reports stop,
+  Octadash goes on with Analytics Reports by itself, from the first day missing.
+  Purchases on Apple Watch then stop showing, until Apple adds them there.
+</Callout>
 
 ## What each product shows
 
@@ -74,11 +106,12 @@ run, so a long history arrives over a few runs. Every row of every file is
 kept, with the file it came from. When Apple delivers a newer file for a day
 it already sent, the page counts the newer one, as Apple says to. Removing the
 account removes what was read from it; the report requests stay in App Store
-Connect.
+Connect, and the sales it brought leave Money.
 
 ## Ask an assistant
 
 The [MCP server](/use/mcp) has `app_store` (the funnel, countries, sources,
-versions and the state of each app) and `set_store_app_product` (the same
-product picker as the account page). Connecting stays in the panel, since it
+versions and the state of each app), `set_store_app_product` (the same product
+picker as the account page) and `set_store_vendor_numbers` (the numbers under
+Sales). `money` and `result` have what was sold. Connecting stays in the panel, since it
 takes the key: `panel_page` with `app_store_keys` gives the link.

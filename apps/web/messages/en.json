@@ -4516,7 +4516,8 @@
       "failing": "Failing to read",
       "importing": "Reading the history…",
       "change": "Change",
-      "add": "Add or connect an account"
+      "add": "Add or connect an account",
+      "appStore": "Sales of {count, plural, one {# app} other {# apps}} on the App Store"
     },
     "movements": {
       "title": "How MRR moved",
@@ -4745,6 +4746,7 @@
       "google_pay": "Google Pay",
       "link": "Link",
       "app_store": "App Store",
+      "mac_app_store": "Mac App Store",
       "play_store": "Google Play",
       "amazon": "Amazon Appstore",
       "promotional": "Promotional"
@@ -7414,7 +7416,7 @@
   },
   "stores": {
     "sectionTitle": "App stores",
-    "sectionIntro": "Your App Store Connect and Google Play accounts. Each product picks its apps and gets the store funnel, installs and crashes in Traffic.",
+    "sectionIntro": "Your App Store Connect and Google Play accounts. Each product picks its apps and gets the store funnel, installs and crashes in Traffic, and App Store sales in Money.",
     "infoLabel": "About App Store Connect",
     "sectionInfoLabel": "About app stores",
     "pageInfo": "Octadash reads Apple's Analytics Reports with an API key: impressions, product page views, downloads, sessions, installs and crashes of each app, by day, country, source, device and version. One account serves every product: each app picks its product. Apple makes the first reports one or two days after they are asked for, then a new file every day. Nothing is ever changed in App Store Connect.",
@@ -7457,14 +7459,14 @@
     "pageIntro": "The apps of this account and the product of each one.",
     "remove": "Remove",
     "removeTitle": "Remove {name}?",
-    "removeBody": "Octadash stops reading this account and forgets its apps, their products and every report it read. Nothing changes in App Store Connect; the report requests stay there.",
+    "removeBody": "Octadash stops reading this account and forgets its apps, their products, every report it read and the sales it brought to Money. Nothing changes in App Store Connect; the report requests stay there.",
     "removeConfirm": "Remove account",
     "issuer": "Issuer ID",
     "keyId": "Key ID",
     "state": "State",
     "emptyTitle": "No apps in this account",
     "emptyBody": "Apple listed no apps for this key. Check that the key belongs to the team that has the app, and that the app was created in App Store Connect.",
-    "productsHint": "Pick each app's product. Octadash then asks Apple for its reports, and the store funnel appears in the product's Traffic, App Store tab.",
+    "productsHint": "Pick each app's product. Octadash then asks Apple for its reports: the store funnel appears in the product's Traffic, App Store tab, and what it sold in Money.",
     "appsTitle": "Apps",
     "states": {
       "noProduct": "No product: not read",
@@ -7489,7 +7491,35 @@
       "notFound": "No such account or app.",
       "product": "No such product.",
       "request": "Apple refused to start the reports. The key must be a Team key with the Admin role; the product is saved and Octadash tries again every few hours.",
-      "requestWith": "The product is saved, but Apple refused to start the reports: {message}. The key must be a Team key with the Admin role; Octadash tries again every few hours."
+      "requestWith": "The product is saved, but Apple refused to start the reports: {message}. The key must be a Team key with the Admin role; Octadash tries again every few hours.",
+      "vendor": "A vendor number has only digits, such as 80000001.",
+      "vendorRefused": "Apple refused the vendor number. Check it in Payments and Financial Reports, and that the key has the Admin, Finance or Sales role.",
+      "vendorRefusedWith": "Apple refused the vendor number: {message}. Check it in Payments and Financial Reports, and that the key has the Admin, Finance or Sales role."
+    },
+    "sales": {
+      "title": "Sales",
+      "infoLabel": "About App Store sales",
+      "info": "With the vendor number, Octadash reads Apple's daily sales reports: paid apps and in-app purchases, bought on any device, Apple Watch included, in the buyer's currency. They go to Money and Result of each app's product, a day late, with Apple's commission and the tax it keeps shown as fees. An app whose in-app purchases already come from RevenueCat only counts its own price from here, so nothing counts twice. Without a vendor number, Octadash uses the purchases in Apple's Analytics Reports, which leave out Apple Watch.",
+      "empty": "Add the vendor number to see what each app sold in Money and Result. Without it, sales come from Apple's Analytics Reports, which leave out purchases on Apple Watch.",
+      "add": "Add vendor number",
+      "addTitle": "Add a vendor number",
+      "addBody": "Octadash checks it with Apple, reads the past year in a few minutes and then every new day. A company with more than one legal entity has one number for each: add them all.",
+      "open": "Open Payments and Financial Reports",
+      "number": "Vendor number",
+      "numberHint": "In App Store Connect, Payments and Financial Reports, at the top left. Only digits.",
+      "submit": "Check and add",
+      "listLabel": "Vendor numbers",
+      "read": "Read {time}",
+      "waiting": "First read in a few minutes",
+      "failing": "Reading failed",
+      "remove": "Remove",
+      "removeLabel": "Remove vendor number {number}",
+      "removeTitle": "Remove {number}?",
+      "removeBody": "Its sales leave Money and Result in a few minutes. Add it again to bring them back.",
+      "removeConfirm": "Remove number",
+      "revenuecat": "In-app purchases counted from RevenueCat",
+      "unknown": "In-app purchases wait: RevenueCat did not answer yet",
+      "missing": "Not in these numbers' sales reports: it may sell under another vendor number"
     }
   },
   "storeArea": {

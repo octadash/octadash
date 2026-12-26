@@ -1,6 +1,6 @@
 ---
 title: Dinheiro
-description: Receita, MRR, churn e pagamentos falhos de cada produto, lidos do Stripe, do Paddle, do Asaas e do RevenueCat com uma chave só de leitura.
+description: Receita, MRR, churn e pagamentos falhos de cada produto, lidos do Stripe, do Paddle, do Asaas, do RevenueCat e da App Store com uma chave só de leitura.
 ---
 
 Dinheiro lê pagamentos e assinaturas dos seus gateways de pagamento. Ele nunca
@@ -85,6 +85,15 @@ conta, vale para todas as compras recebidas até ali.
   trocado em **Atualizar chaves** > **Gerar um novo valor do cabeçalho de
   autorização**.
 
+### App Store
+
+App pago não passa pelo RevenueCat, então quem traz é a conta da App Store:
+conecte o [App Store Connect](/pt/use/app-store#vendas-em-dinheiro-e-resultado)
+em **Integrações**, dê a cada app o seu produto e adicione o Vendor Number.
+Dinheiro e Resultado do produto passam a ter o que cada app vendeu, com um dia
+de atraso, sem chave para colar aqui. As compras dentro do app também vêm dali,
+a não ser que uma conta do RevenueCat já traga aquele app: nada conta duas vezes.
+
 ## Onde ficam as contas
 
 Uma conta de pagamento é da organização: você digita a chave uma vez, e cada
@@ -139,6 +148,8 @@ gateway informa:
 - **RevenueCat**: a parte do preço da loja que foi para o imposto
   (`tax_percentage`), fora do pagamento e do MRR.
 - **Asaas** não informa imposto: os pagamentos contam inteiros.
+- **App Store Connect** dá o preço e o que a Apple repassa, não o imposto entre
+  os dois: o imposto que a Apple retém fica nas taxas.
 
 Receita, receita por cliente, margens e o [Resultado](/pt/use/result) contam
 cada pagamento sem o imposto. Um estorno devolve o imposto na mesma
@@ -202,7 +213,7 @@ aparecem; o resto soma em **Outros**.
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Plano | o plano ou produto do gateway, pelo nome quando o gateway lista (Stripe, Paddle, RevenueCat); no Asaas, a descrição da assinatura. Uma renovação conta no plano da assinatura dela.                          |
 | País  | o endereço de cobrança ou o cartão (Stripe), o endereço (Paddle), a conta da loja (RevenueCat); o Asaas cobra no Brasil. Um pagamento que não diz usa o último país do mesmo cliente.                          |
-| Canal | onde foi vendido: a loja, para apps vendidos pelo RevenueCat (App Store, Google Play...), senão o gateway (Stripe, Asaas, Paddle).                                                                          |
+| Canal | onde foi vendido: a loja, para apps vendidos pelo RevenueCat ou pelo App Store Connect (App Store, Google Play...), senão o gateway (Stripe, Asaas, Paddle).                                                                          |
 
 Pagamentos e assinaturas lidos antes de 16 de dezembro de 2026 aparecem como
 **Sem plano** e **Não informado** até o gateway mandar de novo ou a conta ser
@@ -306,7 +317,8 @@ Só com vendas avulsas, a linha de retenção não aparece: nada se repete.
 **Taxas por meio de pagamento**: cobranças pagas, quanto pagaram e as taxas por
 meio (cartão, Pix, boleto, PayPal, App Store...). A fatia da taxa conta só as
 cobranças cuja taxa o gateway informou (Stripe, Asaas e Paddle por cobrança,
-RevenueCat a comissão da loja); as outras aparecem anotadas no seu meio.
+RevenueCat a comissão da loja, App Store a comissão e o imposto que ela retém);
+as outras aparecem anotadas no seu meio.
 
 **Concentração da receita**: da receita do período sem os reembolsos, a fatia
 do maior cliente e dos 10 maiores, e quantos poucos clientes fazem metade dela.

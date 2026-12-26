@@ -3,9 +3,11 @@ import type { StorePlatform } from './types'
 
 export {
   appStoreToken,
+  isVendorNumber,
   parseTable,
   pemOf,
   readReport,
+  readSalesReport,
   readsAsKey,
   STORE_METRICS,
 } from './app-store-connect'

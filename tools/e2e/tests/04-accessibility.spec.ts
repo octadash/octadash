@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, OWNER, signedIn, test } from './fixtures'
+import { expect, OWNER, signedIn, sql, test } from './fixtures'
 
 /** WCAG 2.1 A and AA, the level the panel promises. */
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
@@ -74,3 +74,43 @@ for (const path of SCREENS) {
     expect(await violations(page)).toEqual([])
   })
 }
+
+test('an App Store Connect account, its vendor numbers and their dialog have no WCAG A or AA violations', async ({
+  browser,
+  baseURL,
+}) => {
+  const id = '00000000-0000-4000-8000-00000000a5c0'
+  await sql(
+    `insert into connection (id, org_id, integration, name, secrets, key_hint, webhook_token, status, synced_at)
+     select $1, org_id, 'app-store-connect', 'App Store Connect', '{}', 'KEY1234567', 'e2e-store', 'ok', now()
+     from project limit 1`,
+    [id],
+  )
+  await sql(
+    `insert into store_app (connection_id, id, org_id, project_id, name, bundle_id, sku, iap_by)
+     select $1, '100000001', org_id, id, 'Kitebox', 'com.example.kitebox', 'KITEBOX', 'revenuecat'
+     from project where slug = 'kitebox'`,
+    [id],
+  )
+  // One number that reads and one Apple refused.
+  await sql(
+    `insert into store_sales (connection_id, vendor_number, read_at, error)
+     values ($1, '80000001', now(), null), ($1, '80000002', now(), 'Refused by the store')`,
+    [id],
+  )
+  try {
+    const page = await signedIn(browser, baseURL ?? '', OWNER.email)
+    await page.goto(`/settings/integrations/${id}`, { waitUntil: 'networkidle' })
+    await expect(page.getByText('80000001')).toBeVisible()
+    await expect(page.getByText('In-app purchases counted from RevenueCat')).toBeVisible()
+    expect(await violations(page)).toEqual([])
+    await page.getByRole('button', { name: 'Add vendor number' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add a vendor number' })
+    await dialog.getByLabel('Vendor number').fill('not a number')
+    await dialog.getByRole('button', { name: 'Check and add' }).click()
+    await expect(dialog.getByText('A vendor number has only digits')).toBeVisible()
+    expect(await violations(page)).toEqual([])
+  } finally {
+    await sql('delete from connection where id = $1', [id])
+  }
+})

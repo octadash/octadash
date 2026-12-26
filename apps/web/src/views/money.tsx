@@ -29,7 +29,13 @@ import { loadMoney, type MoneyMovements } from '@/server/money'
 import { loadMoneyBreakdown } from '@/server/money-breakdown'
 import { loadMoneyCredits } from '@/server/money-credits'
 
-const GATEWAYS = { stripe: 'Stripe', asaas: 'Asaas', paddle: 'Paddle', revenuecat: 'RevenueCat' }
+const GATEWAYS = {
+  stripe: 'Stripe',
+  asaas: 'Asaas',
+  paddle: 'Paddle',
+  revenuecat: 'RevenueCat',
+  'app-store-connect': 'App Store',
+}
 
 import { AreaProductsPage } from './area-start'
 import { AccountProducts, MoneyStartView } from './area-start-accounts'

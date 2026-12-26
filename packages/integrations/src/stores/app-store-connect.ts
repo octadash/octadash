@@ -33,6 +33,15 @@ export const STORE_METRICS = new Set([
   'total session duration',
   'unique devices',
   'crashes',
+  // App Store Purchases (Analytics Reports).
+  'purchases',
+  'proceeds in usd',
+  'sales in usd',
+  'paying users',
+  // Summary Sales Report (salesReports).
+  'units',
+  'customer price',
+  'developer proceeds',
 ])
 
 const b64url = (data: Buffer | string) =>
@@ -209,11 +218,11 @@ function dayOf(value: string): string | null {
  * apart, and every other column kept as it came (by name: Apple may move
  * columns). Rows without a date are not report rows.
  */
-export function readReport(text: string): StoreRow[] {
+export function readReport(text: string, dateColumn = 'date'): StoreRow[] {
   const [header, ...lines] = parseTable(text.replace(/^﻿/, ''))
   if (!header) return []
   const names = header.map((h) => h.trim())
-  const dateAt = names.findIndex((n) => n.toLowerCase() === 'date')
+  const dateAt = names.findIndex((n) => n.toLowerCase() === dateColumn)
   if (dateAt < 0) return []
   const out: StoreRow[] = []
   for (const line of lines) {
@@ -232,6 +241,66 @@ export function readReport(text: string): StoreRow[] {
     out.push({ date, dims, metrics })
   }
   return out
+}
+
+/**
+ * A Summary Sales Report's rows. Same shape as `readReport`; its day is the
+ * Begin Date column (a daily report covers one day).
+ */
+export function readSalesReport(text: string): StoreRow[] {
+  return readReport(text, 'begin date')
+}
+
+/** A vendor number as App Store Connect shows it: digits only. */
+export const isVendorNumber = (value: string) => /^\d{6,12}$/.test(value)
+
+/**
+ * One day of the Summary Sales Report, for every app of the vendor. Apple
+ * answers 404 both for a day with no sales (an answer: no rows) and for a day
+ * whose report is not made yet (null: ask again later), told apart by its
+ * words. Any other refusal is an error.
+ * https://developer.apple.com/documentation/appstoreconnectapi/get-v1-salesreports
+ */
+async function salesDay(
+  config: StoreConfig,
+  ctx: IntegrationContext,
+  vendorNumber: string,
+  day: string,
+): Promise<StoreRow[] | null> {
+  const ask = (version: string) => {
+    const query = new URLSearchParams({
+      'filter[frequency]': 'DAILY',
+      'filter[reportDate]': day,
+      'filter[reportSubType]': 'SUMMARY',
+      'filter[reportType]': 'SALES',
+      'filter[vendorNumber]': vendorNumber,
+      'filter[version]': version,
+    })
+    return ctx.fetch(`${API}/v1/salesReports?${query}`, {
+      headers: {
+        authorization: `Bearer ${tokenFor(config)}`,
+        accept: 'application/a-gzip, application/json',
+      },
+      signal: ctx.signal,
+    })
+  }
+  let response = await ask('1_0')
+  let refused = response.ok ? '' : await response.text()
+  // Apple has moved the version before and then names the new one: ask again with it.
+  const moved = /latest version for this report is (\d+_\d+)/i.exec(refused)?.[1]
+  if (moved && moved !== '1_0') {
+    response = await ask(moved)
+    refused = response.ok ? '' : await response.text()
+  }
+  if (!response.ok) {
+    const message = errorText(response.status, refused)
+    if (response.status === 404 && /no sales/i.test(message)) return []
+    if (response.status === 404 && /not (yet )?available|not ready/i.test(message)) return null
+    throw new StoreApiError(message, response.status)
+  }
+  const bytes = Buffer.from(await response.arrayBuffer())
+  const gzipped = bytes[0] === 0x1f && bytes[1] === 0x8b
+  return readSalesReport((gzipped ? gunzipSync(bytes) : bytes).toString('utf8'))
 }
 
 export const appStoreConnect: StorePlatform = {
@@ -372,6 +441,8 @@ export const appStoreConnect: StorePlatform = {
         : [],
     )
   },
+
+  salesDay,
 
   async download(segment, ctx) {
     // A signed address on Apple's storage: no Authorization header.

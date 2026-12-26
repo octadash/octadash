@@ -1,8 +1,10 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import { decryptSecret, encryptSecret } from '@octadash/core'
 import {
+  addStoreVendor,
   createConnection,
   deleteConnection,
+  deleteConnectionData,
   deleteStoreRows,
   getConnection,
   getOrganizationSettings,
@@ -10,8 +12,10 @@ import {
   listConnections,
   listProductApps,
   listProjects,
+  listStoreVendors,
   markConnection,
   markStoreRequests,
+  removeStoreVendor,
   type StoreAppRow,
   type StoreBreakdownRow,
   type StoreDay,
@@ -26,6 +30,7 @@ import {
 import {
   ensureRequests,
   isStoreIntegration,
+  isVendorNumber,
   readsAsKey,
   type StoreConfig,
   type StorePlatform,
@@ -42,7 +47,16 @@ import { services } from './context'
  */
 
 export type StoreError =
-  'platform' | 'issuer' | 'keyId' | 'file' | 'key' | 'notFound' | 'product' | 'request'
+  | 'platform'
+  | 'issuer'
+  | 'keyId'
+  | 'file'
+  | 'key'
+  | 'notFound'
+  | 'product'
+  | 'request'
+  | 'vendor'
+  | 'vendorRefused'
 
 export type StoreResult<T = object> =
   ({ ok: true } & T) | { ok: false; error: StoreError; message?: string }
@@ -58,6 +72,10 @@ export const STORE_ERRORS: Record<StoreError, string> = {
   product: 'No such product.',
   request:
     'Apple refused to start the reports. The key must be a Team key with the Admin role; the product is saved and Octadash tries again every few hours.',
+  vendor:
+    'A vendor number has only digits, such as 80000001. It is in App Store Connect, Payments and Financial Reports, at the top left.',
+  vendorRefused:
+    'Apple refused the vendor number: check it in App Store Connect, Payments and Financial Reports, and that the key has the Admin, Finance or Sales role.',
 }
 
 const ISSUER = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -244,6 +262,48 @@ export async function removeStore(orgId: string, id: string): Promise<StoreResul
     return { ok: false, error: 'notFound' }
   await deleteConnection(db, orgId, id)
   await deleteStoreRows(clickhouse, orgId, id)
+  // The sales it brought to Money.
+  await deleteConnectionData(clickhouse, orgId, id)
+  return { ok: true }
+}
+
+/**
+ * "Add vendor number": Octadash reads the sales reports of this number too,
+ * checked first by asking Apple for a day. An account has one per legal
+ * entity that sells, so it can have several. The worker reads the past year
+ * in the next minutes and the sales appear in Money.
+ */
+export async function addVendorNumber(
+  orgId: string,
+  id: string,
+  value: string,
+): Promise<StoreResult<{ number: string }>> {
+  const connection = await storeConnection(orgId, id)
+  const platform = connection ? storePlatform(connection.integration) : undefined
+  if (!connection || !platform) return { ok: false, error: 'notFound' }
+  const number = value.replace(/[\s#]/g, '')
+  if (!isVendorNumber(number)) return { ok: false, error: 'vendor' }
+  const day = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10)
+  try {
+    await platform.salesDay(storeConfigOf(connection), ctx(), number, day)
+  } catch (err) {
+    return { ok: false, error: 'vendorRefused', message: (err as Error).message.slice(0, 300) }
+  }
+  await addStoreVendor(services().db, id, number)
+  return { ok: true, number }
+}
+
+/** Stops reading a vendor number: its sales leave Money in the next minutes. */
+export async function removeVendorNumber(
+  orgId: string,
+  id: string,
+  number: string,
+): Promise<StoreResult> {
+  const { db } = services()
+  const connection = await storeConnection(orgId, id)
+  const known = connection ? await listStoreVendors(db, id) : []
+  if (!known.some((v) => v.number === number)) return { ok: false, error: 'notFound' }
+  await removeStoreVendor(db, id, number)
   return { ok: true }
 }
 

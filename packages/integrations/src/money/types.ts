@@ -100,6 +100,8 @@ export interface MoneySubscription {
 export interface GatewayProduct {
   id: string
   name: string
+  /** An app sold on Apple's stores (RevenueCat): its bundle id, to match App Store Connect's. */
+  appleBundleId?: string
 }
 
 /** What a webhook brought, already in Money's shape. */

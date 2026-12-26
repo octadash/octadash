@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   appStoreConnect,
   appStoreToken,
+  isVendorNumber,
   parseTable,
   pemOf,
   readReport,
@@ -158,5 +159,64 @@ describe('App Store Connect', () => {
     await expect(
       appStoreConnect.download({ ...segment, checksum: 'beef' }, { fetch }),
     ).rejects.toThrow('checksum')
+  })
+
+  describe('sales reports', () => {
+    const header =
+      'Provider\tSKU\tTitle\tProduct Type Identifier\tUnits\tDeveloper Proceeds\tBegin Date\tEnd Date\tCustomer Currency\tCountry Code\tCurrency of Proceeds\tApple Identifier\tCustomer Price\tParent Identifier'
+    const file = gzipSync(
+      `${header}\nAPPLE\tPAID1\tPaid App\t1\t1\t4.2\t12/21/2026\t12/21/2026\tUSD\tUS\tUSD\t123\t5.99\t \n`,
+    )
+    const refused = (status: number, detail: string) =>
+      json({ errors: [{ title: 'Refused', detail }] }, status)
+    const ask = (answer: (query: URLSearchParams) => Response) =>
+      appStoreConnect.salesDay(
+        config,
+        { fetch: (async (url: string) => answer(new URL(url).searchParams)) as typeof fetch },
+        '80000001',
+        '2026-12-21',
+      )
+
+    it('reads a day with its prices as numbers', async () => {
+      const asked: string[] = []
+      const rows = await ask((q) => {
+        asked.push(`${q.get('filter[vendorNumber]')} ${q.get('filter[reportDate]')}`)
+        return new Response(file)
+      })
+      expect(asked).toEqual(['80000001 2026-12-21'])
+      expect(rows).toHaveLength(1)
+      expect(rows?.[0]).toMatchObject({
+        date: '2026-12-21',
+        dims: { 'Apple Identifier': '123', 'Customer Currency': 'USD', 'Country Code': 'US' },
+        metrics: { Units: 1, 'Customer Price': 5.99, 'Developer Proceeds': 4.2 },
+      })
+    })
+
+    it('tells a day without sales from one not made yet and from a refusal', async () => {
+      expect(await ask(() => refused(404, 'There were no sales for the date specified.'))).toEqual(
+        [],
+      )
+      expect(await ask(() => refused(404, 'Report is not available yet.'))).toBeNull()
+      await expect(ask(() => refused(404, 'Unknown vendor'))).rejects.toThrow('Unknown vendor')
+      await expect(ask(() => refused(403, 'Not allowed'))).rejects.toThrow('Not allowed')
+    })
+
+    it('follows Apple when the report moves to a new version', async () => {
+      const rows = await ask((q) =>
+        q.get('filter[version]') === '1_1'
+          ? new Response(file)
+          : refused(
+              400,
+              'The version parameter you have specified is invalid. The latest version for this report is 1_1.',
+            ),
+      )
+      expect(rows).toHaveLength(1)
+    })
+
+    it('knows a vendor number', () => {
+      expect(isVendorNumber('80000001')).toBe(true)
+      expect(isVendorNumber('8000-0001')).toBe(false)
+      expect(isVendorNumber('')).toBe(false)
+    })
   })
 })

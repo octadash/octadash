@@ -11,8 +11,8 @@ import { FAILED_BEFORE_END_DAYS, type MoneyScope, PRICED, priceAt } from './mone
  * - Plan: the gateway's plan or product (Asaas: the subscription's
  *   description); a payment without one takes its subscription's.
  * - Country: the payment's, else the last one known for the same customer.
- * - Channel: where it was sold: the store for RevenueCat (app_store,
- *   play_store...), else the gateway (stripe, asaas, paddle).
+ * - Channel: where it was sold: the store for RevenueCat and App Store Connect
+ *   (app_store, play_store...), else the gateway (stripe, asaas, paddle).
  */
 
 export type BreakdownDimension = 'plan' | 'country' | 'channel'
@@ -37,7 +37,7 @@ const PAID = `
     p.refunded AS refunded,
     if(p.plan != '', p.plan, s.plan) AS plan,
     if(p.country != '', p.country, c.last_country) AS country,
-    if(p.gateway = 'revenuecat' AND p.method != '', p.method, p.gateway) AS channel
+    if(p.gateway IN ('revenuecat', 'app-store-connect') AND p.method != '', p.method, p.gateway) AS channel
   FROM (
     SELECT * FROM payments FINAL
     WHERE ${IN_SCOPE} AND status IN ('paid', 'refunded')

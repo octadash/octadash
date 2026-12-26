@@ -1,14 +1,23 @@
-import { listConnectionApps, listConnections, listOrgApps, listProjects } from '@octadash/db'
+import {
+  appsInSales,
+  listConnectionApps,
+  listConnections,
+  listOrgApps,
+  listProjects,
+  listStoreVendors,
+} from '@octadash/db'
 import { isStoreIntegration } from '@octadash/integrations'
 import { z } from 'zod'
 import { isDay, type PeriodChoice, type Preset } from '@/lib/period'
 import { services } from './context'
 import { oneProduct, panelUrl, slugOf, type Tool } from './mcp-shared'
 import {
+  addVendorNumber,
   appState,
   loadStore,
   rate,
   removeStore,
+  removeVendorNumber,
   STORE_ERRORS,
   setAppsProduct,
   storeConnections,
@@ -57,7 +66,7 @@ export const STORE_TOOLS: Tool[] = [
     needs: [['traffic', 'read']],
     title: 'App Store',
     description:
-      "The App Store of a product's iOS apps, from Apple's Analytics Reports: the store funnel by day (impressions, product page views, first-time downloads and redownloads) with the rate of each step and the conversion from impression to download, against the period before; downloads by country and by source (App Store search, browse, web or app referrer); sessions, devices and crashes by app version; installs and deletions. Apple makes each day one or two days late, so dataThrough says the last day there is. Without a product, every product's apps together. Also lists every app of every App Store Connect account with its product and state (noProduct: not read; waiting: Apple is making the first reports, one or two days; failing: Apple refused them, the key must be a Team key with the Admin role; reading; gone), so set_store_app_product can give an app its product.",
+      "The App Store of a product's iOS apps, from Apple's Analytics Reports: the store funnel by day (impressions, product page views, first-time downloads and redownloads) with the rate of each step and the conversion from impression to download, against the period before; downloads by country and by source (App Store search, browse, web or app referrer); sessions, devices and crashes by app version; installs and deletions. Apple makes each day one or two days late, so dataThrough says the last day there is. Without a product, every product's apps together. Also lists every app of every App Store Connect account with its product and state (noProduct: not read; waiting: Apple is making the first reports, one or two days; failing: Apple refused them, the key must be a Team key with the Admin role; reading; gone), so set_store_app_product can give an app its product. What the apps sold is in money and result: each account says its vendor numbers and how reading their sales reports goes, and each app who counts its in-app purchases (inAppPurchasesFrom: apple, revenuecat when a RevenueCat account already brings them, unknown while RevenueCat has not answered) and whether those reports list it (inSalesReports false: it sells under another vendor number, add it with set_store_vendor_numbers).",
     input: z.object({
       product: z.string().optional().describe('Product slug or name. Leave out for every product.'),
       period: z
@@ -68,7 +77,7 @@ export const STORE_TOOLS: Tool[] = [
       to: day.optional().describe('Last day of a range, YYYY-MM-DD, included.'),
     }),
     async run(input, { orgId }) {
-      const { db } = services()
+      const { db, clickhouse } = services()
       const [connections, all, orgApps] = await Promise.all([
         storeConnections(orgId),
         listProjects(db, orgId),
@@ -79,6 +88,20 @@ export const STORE_TOOLS: Tool[] = [
         orgId,
         chosen ? [chosen.id] : all.map((p) => p.id),
         choiceOf(input),
+      )
+      const sales = new Map(
+        await Promise.all(
+          connections.map(
+            async (c) =>
+              [
+                c.id,
+                {
+                  vendors: await listStoreVendors(db, c.id),
+                  apps: await appsInSales(clickhouse, orgId, c.id).catch(() => null),
+                },
+              ] as const,
+          ),
+        ),
       )
       const t = data.totals
       const p = data.previous
@@ -142,6 +165,10 @@ export const STORE_TOOLS: Tool[] = [
             state: appState(a),
             dataThrough: a.dataThrough,
             askedAppleAt: a.requestedAt?.toISOString() ?? null,
+            inAppPurchasesFrom: a.iapBy,
+            ...(sales.get(a.connectionId)?.vendors.length
+              ? { inSalesReports: sales.get(a.connectionId)?.apps?.has(a.id) ?? null }
+              : {}),
             ...(a.requestError ? { error: a.requestError } : {}),
           })),
         accounts: connections.map((c) => ({
@@ -150,6 +177,11 @@ export const STORE_TOOLS: Tool[] = [
           state: c.status,
           lastRead: c.synced_at?.toISOString() ?? null,
           error: c.last_error,
+          vendorNumbers: (sales.get(c.id)?.vendors ?? []).map((v) => ({
+            number: v.number,
+            lastRead: v.readAt?.toISOString() ?? null,
+            error: v.error,
+          })),
           page: page(`/settings/integrations/${c.id}`),
         })),
         ...(connections.length === 0
@@ -218,6 +250,52 @@ export const STORE_TOOLS: Tool[] = [
     },
   },
   {
+    name: 'set_store_vendor_numbers',
+    needs: [
+      ['traffic', 'write'],
+      ['money', 'write'],
+    ],
+    writes: true,
+    title: 'Vendor numbers of an App Store Connect account',
+    description:
+      "Sets the vendor numbers of an App Store Connect account, as Sales on the account page does: the whole list, so one left out is removed and its sales leave Money. Octadash checks each new one with Apple, then reads its daily sales reports (the past year in a few minutes, then every day): paid apps and in-app purchases bought on any device, Apple Watch included, into money and result of each app's product. An account has one number per legal entity that sells: add them all. A vendor number is not a secret; the person finds it in App Store Connect, Payments and Financial Reports, at the top left. Without any, sales come from Apple's Analytics Reports, which leave out Apple Watch.",
+    input: z.object({
+      account: z
+        .string()
+        .optional()
+        .describe('The App Store Connect account (id or name); optional when there is only one.'),
+      vendorNumbers: z
+        .array(z.string().min(1))
+        .max(20)
+        .describe('Every vendor number of the account, digits only; [] for none.'),
+    }),
+    async run(input, { orgId }) {
+      const { db } = services()
+      const connection = await oneConnection(orgId, input.account)
+      const wanted = [
+        ...new Set((input.vendorNumbers as string[]).map((n) => n.replace(/[\s#]/g, ''))),
+      ]
+      const known = (await listStoreVendors(db, connection.id)).map((v) => v.number)
+      const refused: { number: string; error: string }[] = []
+      for (const number of wanted.filter((n) => !known.includes(n))) {
+        const result = await addVendorNumber(orgId, connection.id, number)
+        if (!result.ok)
+          refused.push({
+            number,
+            error: [result.message, STORE_ERRORS[result.error]].filter(Boolean).join('. '),
+          })
+      }
+      for (const number of known.filter((n) => !wanted.includes(n)))
+        await removeVendorNumber(orgId, connection.id, number)
+      return {
+        account: connection.name,
+        vendorNumbers: (await listStoreVendors(db, connection.id)).map((v) => v.number),
+        ...(refused.length > 0 ? { refused } : {}),
+        note: 'Sales appear in money and result within a few minutes; app_store says how each number reads.',
+      }
+    },
+  },
+  {
     name: 'remove_store_connection',
     needs: [
       ['settings', 'write'],
@@ -226,7 +304,7 @@ export const STORE_TOOLS: Tool[] = [
     deletes: true,
     title: 'Remove an App Store Connect, Google Play or Search Console account',
     description:
-      'Removes an App Store Connect, Google Play or Search Console account as "Remove account" on its page does: its apps or sites and every row read from it (downloads, ratings, sales, searches) go. The key stays valid at Apple, the service account at Google; remove them there too. Cannot be undone: confirm with the person first.',
+      'Removes an App Store Connect, Google Play or Search Console account as "Remove account" on its page does: its apps or sites and every row read from it (downloads, ratings, sales, searches) go, with the App Store sales it brought to money. The key stays valid at Apple, the service account at Google; remove them there too. Cannot be undone: confirm with the person first.',
     input: z.object({
       connection: z
         .string()

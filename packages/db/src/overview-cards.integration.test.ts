@@ -5,7 +5,7 @@ import { getOverviewCards, setOverviewCards } from './overview-cards'
 
 const url = process.env.DATABASE_URL
 const org = '00000000-0000-4000-8000-0000000000c4'
-const ana = '00000000-0000-4000-8000-0000000000a1'
+const ana = '00000000-0000-4000-8000-000000009f01'
 const bia = '00000000-0000-4000-8000-0000000000b2'
 
 describe.skipIf(!url)('overview cards (needs DATABASE_URL)', () => {

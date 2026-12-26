@@ -1,6 +1,6 @@
 ---
 title: App Store (apps iOS)
-description: Conecte o App Store Connect com uma chave de API e veja o funil da loja de cada app iOS (impressões, visitas à página, downloads, conversão), downloads por país e origem, e sessões e falhas por versão.
+description: Conecte o App Store Connect com uma chave de API e veja o funil da loja de cada app iOS (impressões, visitas à página, downloads, conversão), downloads por país e origem, sessões e falhas por versão, e o que ele vendeu em Dinheiro e Resultado.
 ---
 
 O Octadash lê os **Analytics Reports** da Apple dos apps iOS do seu time no
@@ -29,11 +29,6 @@ lê com ela.
 `.p8`. O Octadash confere os três com a Apple antes de guardar, cifrados; a
 chave nunca volta ao navegador e nunca é pedida em um chat.
 
-<Callout title="Vendas e o vendor number">
-  Este primeiro passo lê só os Analytics Reports. Vendas e receita (Sales and
-  Trends, com o vendor number) vêm em um passo seguinte.
-</Callout>
-
 ## Dar a cada app o seu produto
 
 A página da conta lista os apps dela. Escolha o produto de cada um. Aí o
@@ -45,6 +40,45 @@ e o Octadash tenta de novo a cada poucas horas.
 
 Apps sem produto não são lidos. Tirar o produto para as leituras; o que já foi
 lido fica.
+
+## Vendas em Dinheiro e Resultado
+
+O que cada app vendeu entra em **Dinheiro** e **Resultado** do produto dele: o
+preço de um app pago e as compras dentro do app.
+
+Na página da conta, em **Vendas**, clique em **Adicionar Vendor Number**. Ele
+fica no App Store Connect, em **Pagamentos e relatórios financeiros**, no alto à
+esquerda (só números). Um time que vende por mais de uma empresa ou pessoa tem
+um número para cada: adicione todos. O Octadash confere com a Apple, lê o último
+ano em alguns minutos e depois pede os dias novos a cada três horas.
+
+| | Com o Vendor Number | Sem ele |
+| --- | --- | --- |
+| Relatório da Apple | Resumo de vendas, todo dia | Compras na App Store, dos Analytics Reports |
+| Compra no Apple Watch | Conta | Fica de fora: a Apple não lista o watchOS nesse relatório |
+| Moeda | A que o comprador pagou | Dólar |
+| Dias | O último ano, depois com um dia de atraso | O que a Apple guarda, com um ou dois dias de atraso |
+
+- **Nada conta duas vezes.** Cada dia vem de um dos dois relatórios. Quando uma
+  conta do [RevenueCat](/pt/use/money#revenuecat) já traz o app (o mesmo bundle
+  ID), as compras dentro do app vêm do RevenueCat, e da Apple vem só o preço do
+  próprio app. O app avisa isso na página da conta.
+- **Taxas** são o preço menos o que a Apple repassa: a comissão dela e o imposto
+  que ela retém, que o relatório não separa.
+- **Reembolsos** saem do dia da venda que devolvem.
+- **Um pagamento por unidade**, ao meio-dia do dia dela: a Apple dá o dia, não a
+  hora. Ela nunca diz quem comprou, então essas vendas não têm cliente.
+  Assinaturas dentro do app contam como pagamentos, não no MRR: para o MRR,
+  conecte o RevenueCat.
+- Um app **fora dos relatórios de vendas destes números** avisa: ele pode vender
+  por outro Vendor Number.
+
+<Callout title="A Apple vai aposentar os relatórios de vendas">
+  A Apple diz que o Sales and Trends sai do ar ao longo de 2027. Quando os
+  relatórios pararem, o Octadash segue sozinho com os Analytics Reports, a partir
+  do primeiro dia que faltar. As compras no Apple Watch deixam de aparecer aí,
+  até a Apple incluir.
+</Callout>
 
 ## O que cada produto mostra
 
@@ -75,11 +109,13 @@ leitura, então um histórico longo chega em algumas leituras. Toda linha de tod
 arquivo é guardada, com o arquivo de onde veio. Quando a Apple entrega um
 arquivo mais novo de um dia que já tinha mandado, a página conta o mais novo,
 como a Apple orienta. Remover a conta remove o que foi lido dela; os pedidos de
-relatório continuam no App Store Connect.
+relatório continuam no App Store Connect, e as vendas que ela trouxe saem de
+Dinheiro.
 
 ## Perguntar a um assistente
 
 O [servidor MCP](/pt/use/mcp) tem `app_store` (o funil, países, origens, versões e
-o estado de cada app) e `set_store_app_product` (a mesma escolha de produto da
-página da conta). Conectar fica no painel, porque pede a chave: `panel_page`
+o estado de cada app), `set_store_app_product` (a mesma escolha de produto da
+página da conta) e `set_store_vendor_numbers` (os números em Vendas). `money` e
+`result` têm o que foi vendido. Conectar fica no painel, porque pede a chave: `panel_page`
 com `app_store_keys` dá o link.

@@ -7,8 +7,10 @@ import type { FormState } from '@/components/action-form'
 import { audit } from '@/server/audit-panel'
 import { requireManager } from '@/server/session'
 import {
+  addVendorNumber,
   connectStore,
   removeStore,
+  removeVendorNumber,
   type StoreError,
   setAppsProduct,
   updateStoreKey,
@@ -28,6 +30,7 @@ async function errorText(error: StoreError, message?: string) {
   const t = await getTranslations('stores.errors')
   if (message && error === 'key') return t('keyWith', { message })
   if (message && error === 'request') return t('requestWith', { message })
+  if (message && error === 'vendorRefused') return t('vendorRefusedWith', { message })
   return t(error)
 }
 
@@ -83,6 +86,32 @@ export async function setStoreAppProductAction(
   revalidatePath(`/settings/integrations/${id}`)
   revalidatePath('/', 'layout')
   if (result.requestError) return { error: await errorText('request', result.requestError) }
+  return { done: true }
+}
+
+/** "Add vendor number": checked with Apple, then its sales go to Money. */
+export async function addStoreVendorAction(_: FormState, formData: FormData): Promise<FormState> {
+  const { org } = await requireManager()
+  const id = text(formData.get('connection'))
+  const result = await addVendorNumber(org.id, id, text(formData.get('vendor')))
+  if (!result.ok) return { error: await errorText(result.error, result.message) }
+  await audit('set_store_vendor_numbers', { id }, { added: result.number })
+  revalidatePath(`/settings/integrations/${id}`)
+  return { done: true }
+}
+
+/** "Remove" beside a vendor number. */
+export async function removeStoreVendorAction(
+  _: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { org } = await requireManager()
+  const id = text(formData.get('connection'))
+  const number = text(formData.get('vendor'))
+  const result = await removeVendorNumber(org.id, id, number)
+  if (!result.ok) return { error: await errorText(result.error) }
+  await audit('set_store_vendor_numbers', { id }, { removed: number })
+  revalidatePath(`/settings/integrations/${id}`)
   return { done: true }
 }
 

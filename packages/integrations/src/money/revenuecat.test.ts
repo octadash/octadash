@@ -272,7 +272,11 @@ describe('revenuecat', () => {
       return Response.json({ message: 'not found' }, { status: 404 })
     }) as never
     expect(await revenuecat.apps?.({ key: 'sk_apps' }, { fetch })).toEqual([
-      { id: 'app_ios', name: 'Example (App Store, com.example.app)' },
+      {
+        id: 'app_ios',
+        name: 'Example (App Store, com.example.app)',
+        appleBundleId: 'com.example.app',
+      },
       { id: 'app_android', name: 'Example (Google Play, com.example.app)' },
       { id: 'app_test', name: 'Test Store (Test Store)' },
     ])

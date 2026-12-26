@@ -230,6 +230,7 @@ export const AUDIT_ACTIONS = {
   connect_store: ['costs', 'connect'],
   update_store_key: ['costs', 'change'],
   set_store_app_product: ['costs', 'change'],
+  set_store_vendor_numbers: ['costs', 'change'],
   set_play_app_product: ['costs', 'change'],
   set_search_site_product: ['costs', 'change'],
   remove_store: ['costs', 'remove'],

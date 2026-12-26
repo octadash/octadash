@@ -48,6 +48,8 @@ export async function chargeTraffic(
       FROM payments FINAL
       WHERE at >= {from:DateTime64(3, 'UTC')} AND at <= {at:DateTime64(3, 'UTC')}
         AND status IN ('paid', 'refunded', 'failed')
+        -- The App Store tells its sales a day later and with no hour.
+        AND gateway != 'app-store-connect'
       GROUP BY org_id, project_id
       HAVING before > 0`,
     query_params,

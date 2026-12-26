@@ -25,7 +25,7 @@ import {
 } from './status-subscribers'
 
 const url = process.env.DATABASE_URL
-const org = '00000000-0000-4000-8000-0000000000e1'
+const org = '00000000-0000-4000-8000-000000009f05'
 const channelId = '00000000-0000-4000-8000-0000000000e9'
 
 const site = (name: string) => ({

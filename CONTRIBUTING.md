@@ -44,6 +44,9 @@ pnpm lint && pnpm typecheck && pnpm test
 Keep pull requests focused on one change and include tests for new behavior.
 CI must pass before review.
 
+Packages run their tests at the same time on one database: a test file that uses
+it takes an organization id no other file has, or one deletes the other's rows.
+
 ### End to end
 
 `tools/e2e` drives the built install in a browser with Playwright: first run,

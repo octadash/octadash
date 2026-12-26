@@ -354,7 +354,7 @@
     },
     "trace": {
       "p95Ms": 500,
-      "rows": 198000,
+      "rows": 322000,
       "queries": 4
     },
     "metrics product": {

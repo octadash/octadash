@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import { decryptSecret } from '@octadash/core'
 import {
+  APP_STORE_GATEWAY,
   allows,
   type ConnectionRow,
   type ConnectionRule,
@@ -209,7 +210,7 @@ const PANEL_PAGES = {
   on_call:
     "On call: schedules, overrides and escalation policies (also through on_call and the save_ tools), and each person's private calendar link of their turns, which only they make (shown once).",
   app_store_keys:
-    'App Store Connect: Connect App Store Connect with the Issuer ID, the Key ID and the .p8 file of a Team key with the Admin role (Users and Access, Integrations, App Store Connect API). Then app_store lists the apps and set_store_app_product gives each one its product.',
+    'App Store Connect: Connect App Store Connect with the Issuer ID, the Key ID and the .p8 file of a Team key with the Admin role (Users and Access, Integrations, App Store Connect API). Then app_store lists the apps, set_store_app_product gives each one its product and set_store_vendor_numbers brings their sales to Money.',
   google_play_keys:
     'Google Play: Connect Google Play with the JSON key file of a read-only service account (invited in Play Console › Users and permissions with "View app information and download bulk reports") and the Cloud Storage URI of the reports bucket (Play Console › Download reports › Statistics). Then google_play lists the apps and set_play_app_product gives each one its product.',
   search_console_keys:
@@ -747,7 +748,7 @@ export const ACCOUNT_TOOLS: Tool[] = [
     needs: [['money', 'read']],
     title: 'Money connections',
     description:
-      "The payment accounts of the organization (Stripe, Asaas, Paddle, RevenueCat): name, gateway, the last 4 characters of the key, status (no_product: no product uses it, so nothing is read), the account's page in the panel, and which products take payments from each and by which rule.",
+      "The payment accounts of the organization (Stripe, Asaas, Paddle, RevenueCat): name, gateway, the last 4 characters of the key, status (no_product: no product uses it, so nothing is read), the account's page in the panel, and which products take payments from each and by which rule. App Store sales come from the App Store Connect account, listed apart in appStore with the products it brings money to; app_store has its vendor numbers.",
     input: z.object({}),
     async run(_input, { orgId }) {
       const { db } = services()
@@ -769,6 +770,16 @@ export const ACCOUNT_TOOLS: Tool[] = [
             .filter((l) => l.connectionId === c.id)
             .map((l) => ({ product: slugOf(projects, l.projectId), rule: l.rule })),
         })),
+        appStore: all
+          .filter((c) => c.integration === APP_STORE_GATEWAY)
+          .map((c) => ({
+            id: c.id,
+            name: c.name,
+            page: page(`/settings/integrations/${c.id}`),
+            products: links
+              .filter((l) => l.connectionId === c.id)
+              .map((l) => ({ product: slugOf(projects, l.projectId), rule: l.rule })),
+          })),
       }
     },
   },

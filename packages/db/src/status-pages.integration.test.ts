@@ -27,8 +27,8 @@ import {
 } from './status-pages'
 
 const url = process.env.DATABASE_URL
-const org = '00000000-0000-4000-8000-0000000000f1'
-const other = '00000000-0000-4000-8000-0000000000f2'
+const org = '00000000-0000-4000-8000-000000009f0c'
+const other = '00000000-0000-4000-8000-000000009f0d'
 
 const site = (name: string) => ({
   name,

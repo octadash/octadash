@@ -13,9 +13,9 @@ import { migrateToLatest } from './migrate'
 import { createProject, deleteProject, listProjects } from './projects'
 
 const url = process.env.DATABASE_URL
-const org = '00000000-0000-4000-8000-0000000000f1'
-const user = '00000000-0000-4000-8000-0000000000f2'
-const invitation = '00000000-0000-4000-8000-0000000000f3'
+const org = '00000000-0000-4000-8000-000000009f09'
+const user = '00000000-0000-4000-8000-000000009f0a'
+const invitation = '00000000-0000-4000-8000-000000009f0b'
 
 describe.skipIf(!url)('member access (needs DATABASE_URL)', () => {
   const { db, pool } = createDb(url ?? '', { max: 2 })

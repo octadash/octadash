@@ -10,8 +10,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { migrateAll } from './migrate'
 
 const url = process.env.DATABASE_URL
-const org = '00000000-0000-4000-8000-0000000000f1'
-const other = '00000000-0000-4000-8000-0000000000f2'
+const org = '00000000-0000-4000-8000-000000009f06'
+const other = '00000000-0000-4000-8000-000000009f07'
 
 describe.skipIf(!url)('members (needs DATABASE_URL)', () => {
   const { db, pool } = createDb(url ?? '', { max: 2 })
@@ -79,7 +79,7 @@ describe.skipIf(!url)('members (needs DATABASE_URL)', () => {
       [org, users[1]],
     )
     const id = rows[0]?.id as string
-    const channel = '00000000-0000-4000-8000-0000000000f3'
+    const channel = '00000000-0000-4000-8000-000000009f08'
     expect((await listPendingInvitations(db, org))[0]).toMatchObject({
       email: 'carla@members.test',
       emailSentAt: null,
