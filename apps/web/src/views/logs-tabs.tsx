@@ -1,5 +1,5 @@
-import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
+import { PeriodLink } from '@/components/period-link'
 import { cn } from '@/lib/utils'
 
 /** "Lines", "Metrics" and "Traces" on top of a product's Logs: all come over OpenTelemetry with the same key. */
@@ -19,7 +19,7 @@ export async function LogsTabs({
   return (
     <nav aria-label={t('label')} className="flex gap-1 border-b border-border">
       {tabs.map((tab) => (
-        <Link
+        <PeriodLink
           key={tab.id}
           href={tab.href}
           aria-current={tab.id === current ? 'page' : undefined}
@@ -29,7 +29,7 @@ export async function LogsTabs({
           )}
         >
           {t(tab.id)}
-        </Link>
+        </PeriodLink>
       ))}
     </nav>
   )

@@ -17,7 +17,7 @@ describe('usage event address', () => {
       { property: 'outcome', op: 'is', value: 'failed' },
       { property: 'duration', op: 'gt', value: '30' },
     ])
-    expect(state.period).toEqual({ id: '24h' })
+    expect(state.period).toEqual({ id: '24h', chosen: true })
   })
 
   it('takes one filter as plain values and an unknown op as is', () => {

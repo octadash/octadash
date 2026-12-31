@@ -6,6 +6,7 @@ import { CopyButton } from '@/components/copy-button'
 import { InfoTip } from '@/components/info-tip'
 import { IgnoreDialog, IssueButton } from '@/components/issue-actions'
 import { DeleteCommentButton, IssueCommentForm } from '@/components/issue-comments'
+import { PeriodLink } from '@/components/period-link'
 import { StackTrace } from '@/components/stack-trace'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
@@ -88,9 +89,9 @@ export async function ErrorIssueView({
   return (
     <div className="flex flex-col gap-6">
       <nav aria-label={t('issue.breadcrumb')} className="text-sm">
-        <Link href={base} className="text-brand underline underline-offset-4">
+        <PeriodLink href={base} className="text-brand underline underline-offset-4">
           {t('title')}
-        </Link>
+        </PeriodLink>
         <span aria-hidden className="text-muted-foreground">
           {' '}
           / {product.name}

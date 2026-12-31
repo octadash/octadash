@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { adoptSourceAction } from '@/actions/area-sources'
 import { dismissAreaAction, restoreAreaAction } from '@/actions/areas'
 import { AreaStartForm } from '@/components/area-start-form'
+import { PeriodLink } from '@/components/period-link'
 import { SourceTag } from '@/components/source-tag'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -542,9 +543,9 @@ export async function ProductsTable({
         {rows.map((row) => (
           <TableRow key={row.id} className={row.muted ? 'text-muted-foreground' : undefined}>
             <TableHead scope="row" className="font-semibold">
-              <Link href={row.href} className="hover:underline">
+              <PeriodLink href={row.href} className="hover:underline">
                 {row.name}
-              </Link>
+              </PeriodLink>
             </TableHead>
             <TableCell className="whitespace-normal text-muted-foreground">
               {row.status}

@@ -6,7 +6,7 @@ describe('usage page state', () => {
   it('reads the address and keeps defaults out of links', () => {
     const state = parseUsageState({ period: '30d', metric: 'nope', q: '  pay ', show: '999' })
     expect(state).toEqual({
-      period: { id: '30d' },
+      period: { id: '30d', chosen: true },
       metric: 'active',
       q: 'pay',
       show: 200,

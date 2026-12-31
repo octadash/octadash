@@ -3771,3 +3771,16 @@ the month. The row budgets now come from the 31st, the most a month can hold, fo
 every case that reads more then; the number of queries stays the same. Rows
 also move between seeds (one product's Costs read 1.3 to 1.8 million with the
 same queries on the same day), which the half above each measure covers.
+
+## The period and the filters go along (2026-12-31)
+
+- **A period a person picked stays in the address even when it is the page's
+  default.** It used to be left out, so 30 days in Traffic (its default) became
+  24 hours in Errors. A page nobody touched still opens on its own default.
+- **Switching products keeps the area, the period and the filters that mean the
+  same everywhere** (tab, order, search, country, device...). A source, a
+  release, a segment, a page or a log pattern belongs to one product: in the
+  next one it would only show an empty screen, so it is left behind
+  (`apps/web/src/lib/carry.ts`).
+- **The address, not a cookie.** A shared link shows the same thing to
+  everyone, and two tabs can look at two periods.

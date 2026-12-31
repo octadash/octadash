@@ -6,7 +6,7 @@ const SP = 'America/Sao_Paulo'
 
 describe('parseChoice', () => {
   it('reads a preset the page offers, or falls back to its default', () => {
-    expect(parseChoice({ period: '7d' }, '24h')).toEqual({ id: '7d' })
+    expect(parseChoice({ period: '7d' }, '24h')).toEqual({ id: '7d', chosen: true })
     expect(parseChoice({ period: '1y' }, '24h')).toEqual({ id: '24h' })
     expect(parseChoice({}, '30d')).toEqual({ id: '30d' })
     expect(parseChoice({ period: 'month' }, '24h')).toEqual({ id: '24h' })
@@ -26,6 +26,13 @@ describe('parseChoice', () => {
     })
     expect(parseChoice({ from: '2026-02-30', to: '2026-03-01' }, '24h')).toEqual({ id: '24h' })
     expect(parseChoice({ from: '2026-11-01' }, '24h')).toEqual({ id: '24h' })
+  })
+
+  it('keeps a preset a person picked, even when it is the default of the page', () => {
+    const picked = parseChoice({ period: '30d' }, '30d')
+    expect(choiceEntries(picked, '30d')).toEqual([['period', '30d']])
+    expect(choiceEntries(parseChoice({}, '30d'), '30d')).toEqual([])
+    expect(sameChoice(picked, { id: '30d' })).toBe(true)
   })
 
   it('writes only what differs from the default', () => {

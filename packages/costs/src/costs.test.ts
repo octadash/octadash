@@ -14,7 +14,7 @@ import {
 describe('costs state', () => {
   it('defaults to this month', () => {
     expect(parseCostsState({})).toEqual({ period: { id: 'month' } })
-    expect(parseCostsState({ period: '7d' })).toEqual({ period: { id: '7d' } })
+    expect(parseCostsState({ period: '7d' })).toEqual({ period: { id: '7d', chosen: true } })
     // Costs come by the day: no 24 hours.
     expect(parseCostsState({ period: '24h' })).toEqual({ period: { id: 'month' } })
     expect(costsHref('/all/costs', { period: { id: 'month' } })).toBe('/all/costs')

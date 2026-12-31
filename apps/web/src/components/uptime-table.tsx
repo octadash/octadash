@@ -16,6 +16,7 @@ import { Fragment, type ReactNode, useState } from 'react'
 import { pauseMonitorAction } from '@/actions/monitors'
 import type { BarState, StateName } from '@/lib/uptime-board'
 import { cn } from '@/lib/utils'
+import { PeriodLink } from './period-link'
 import { Button } from './ui/button'
 import {
   DropdownMenu,
@@ -254,16 +255,16 @@ export function UptimeTable({
                       </Button>
                     </TableCell>
                     <TableCell>
-                      <Link href={product.href} className="font-medium hover:text-brand">
+                      <PeriodLink href={product.href} className="font-medium hover:text-brand">
                         {product.name}
-                      </Link>{' '}
+                      </PeriodLink>{' '}
                       <span className="text-xs text-muted-foreground">{product.count}</span>
                     </TableCell>
                     <Row cells={product} />
                     <TableCell className="pr-3 text-right">
                       <Menu label={`${labels.actions}: ${product.name}`}>
                         <DropdownMenuItem asChild>
-                          <Link href={product.href}>{labels.open}</Link>
+                          <PeriodLink href={product.href}>{labels.open}</PeriodLink>
                         </DropdownMenuItem>
                         {product.addHref && (
                           <DropdownMenuItem asChild>

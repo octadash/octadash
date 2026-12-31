@@ -1,7 +1,7 @@
 import { listConnections, listProductApps } from '@octadash/db'
 import { googlePlay, storePlatform } from '@octadash/integrations'
-import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
+import { PeriodLink } from '@/components/period-link'
 import { cn } from '@/lib/utils'
 import { services } from '@/server/context'
 
@@ -51,7 +51,7 @@ export async function TrafficTabs({
   return (
     <nav aria-label={t('label')} className="flex gap-1 border-b border-border">
       {tabs.map((tab) => (
-        <Link
+        <PeriodLink
           key={tab.id}
           href={tab.href}
           aria-current={tab.id === current ? 'page' : undefined}
@@ -61,7 +61,7 @@ export async function TrafficTabs({
           )}
         >
           {t(tab.id)}
-        </Link>
+        </PeriodLink>
       ))}
     </nav>
   )

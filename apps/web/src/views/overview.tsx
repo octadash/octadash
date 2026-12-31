@@ -1,8 +1,8 @@
-import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { Fragment, type ReactNode } from 'react'
 import { MetricChart } from '@/components/metric-chart'
 import { OverviewCardsDialog } from '@/components/overview-cards-dialog'
+import { PeriodLink } from '@/components/period-link'
 import { StatusDot } from '@/components/status-dot'
 import { Card } from '@/components/ui/card'
 import {
@@ -744,12 +744,12 @@ function ProductRow({
           <StatusDot status={row.status} />
           <div className="flex flex-col">
             {/* The link covers the row, so a click anywhere opens the product. */}
-            <Link
+            <PeriodLink
               href={`/p/${row.slug}`}
               className="font-medium after:absolute after:inset-0 hover:text-brand"
             >
               {row.name}
-            </Link>
+            </PeriodLink>
             {(labels.down || labels.takenBy) && (
               <span className="text-xs text-error">
                 {[labels.down, labels.takenBy].filter(Boolean).join(' · ')}
