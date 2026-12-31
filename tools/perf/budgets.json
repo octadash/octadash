@@ -279,7 +279,7 @@
   "ci": {
     "overview all": {
       "p95Ms": 2300,
-      "rows": 11566000,
+      "rows": 17942000,
       "queries": 48
     },
     "overview product": {
@@ -324,7 +324,7 @@
     },
     "errors all": {
       "p95Ms": 1300,
-      "rows": 1317000,
+      "rows": 2259000,
       "queries": 12
     },
     "errors product": {
@@ -384,7 +384,7 @@
     },
     "costs all": {
       "p95Ms": 2200,
-      "rows": 2033000,
+      "rows": 3301000,
       "queries": 22
     },
     "costs product": {
@@ -399,7 +399,7 @@
     },
     "mcp overview": {
       "p95Ms": 1300,
-      "rows": 11551000,
+      "rows": 18243000,
       "queries": 48
     },
     "mcp traffic": {
@@ -454,7 +454,7 @@
     },
     "mcp costs": {
       "p95Ms": 1100,
-      "rows": 2035000,
+      "rows": 3298000,
       "queries": 22
     },
     "traffic product 1 year": {
@@ -504,7 +504,7 @@
     },
     "email all": {
       "p95Ms": 800,
-      "rows": 322000,
+      "rows": 505000,
       "queries": 5
     },
     "mcp clicks": {
@@ -544,7 +544,7 @@
     },
     "mcp email": {
       "p95Ms": 500,
-      "rows": 322000,
+      "rows": 505000,
       "queries": 5
     },
     "mcp servers": {

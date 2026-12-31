@@ -3758,3 +3758,11 @@ Item 70 of the 16 Dec push: the screens and tools built that day join
   sender.
 - **A fee said once stays.** A read that does not say a payment's fee keeps the
   one a webhook said, for every gateway.
+
+## Performance budgets measured at the end of a month (2026-12-31)
+
+The Performance job went over on seven cases with no change to their queries:
+the same commit that passed on the 26th fails on the 31st. Tables partitioned
+by month are fullest on the last day, and the budgets came from the middle of
+the month. The row budgets of those seven now come from the 31st, the most a
+month can hold; the number of queries stays the same.
