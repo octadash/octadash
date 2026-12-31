@@ -146,6 +146,7 @@ export function cancellationRows(rows: { reason: string; count: number; mrr: num
 export const CHANNEL_NAMES: Record<string, string> = {
   stripe: 'Stripe',
   asaas: 'Asaas',
+  abacatepay: 'AbacatePay',
   paddle: 'Paddle',
   revenuecat: 'RevenueCat',
   app_store: 'App Store',

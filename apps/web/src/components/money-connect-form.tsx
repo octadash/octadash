@@ -15,7 +15,7 @@ import { Button } from './ui/button'
 import { Input } from './ui/input'
 
 export interface GatewayChoice {
-  id: 'stripe' | 'asaas' | 'paddle' | 'revenuecat'
+  id: 'stripe' | 'asaas' | 'abacatepay' | 'paddle' | 'revenuecat'
   name: string
   keyPlaceholder: string
   /** In the viewer's language. */
@@ -24,7 +24,7 @@ export interface GatewayChoice {
   keyGuide: { url: string; steps: string[] }
   /** Where the webhook is added by hand and how. */
   webhookGuide: { url: string; steps: string[] }
-  /** Octadash adds the webhook itself with the key (Asaas). */
+  /** Octadash adds the webhook itself with the key (Asaas, AbacatePay). */
   autoWebhook: boolean
   hasProducts: boolean
   /** One key serves several apps (RevenueCat): By app is the first rule. */
@@ -94,7 +94,7 @@ export function MoneyConnectForm({
   gateways: GatewayChoice[]
   /** The webhook URL's token, made on the page so the URL can be added before saving. */
   token: string
-  /** The token Asaas (access token) or RevenueCat (authorization header) sends with each webhook. */
+  /** The token Asaas (access token), AbacatePay (secret) or RevenueCat (authorization header) sends with each webhook. */
   hookToken: string
   /** `${OCTADASH_URL}/hooks`. */
   hooksUrl: string

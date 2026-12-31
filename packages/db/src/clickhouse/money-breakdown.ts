@@ -12,7 +12,7 @@ import { FAILED_BEFORE_END_DAYS, type MoneyScope, PRICED, priceAt } from './mone
  *   description); a payment without one takes its subscription's.
  * - Country: the payment's, else the last one known for the same customer.
  * - Channel: where it was sold: the store for RevenueCat and App Store Connect
- *   (app_store, play_store...), else the gateway (stripe, asaas, paddle).
+ *   (app_store, play_store...), else the gateway (stripe, asaas, abacatepay...).
  */
 
 export type BreakdownDimension = 'plan' | 'country' | 'channel'

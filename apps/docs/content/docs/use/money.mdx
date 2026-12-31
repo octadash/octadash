@@ -1,6 +1,6 @@
 ---
 title: Money
-description: Revenue, MRR, churn and failed payments of every product, read from Stripe, Paddle, Asaas, RevenueCat and the App Store with a read-only key.
+description: Revenue, MRR, churn and failed payments of every product, read from Stripe, Paddle, Asaas, AbacatePay, RevenueCat and the App Store with a read-only key.
 ---
 
 Money reads payments and subscriptions from your payment gateways. It never
@@ -23,11 +23,12 @@ account** > Money. Its page comes next, where each product gets its rule
    | Stripe  | A restricted key (`rk_…`) with Read on Charges, Disputes, Invoices, Subscriptions, Products and Balance. A secret key (`sk_…`) is refused, since it can charge and refund. |
    | Paddle  | A key with Read on transactions, subscriptions and products, and nothing else.                              |
    | Asaas   | Asaas has no read-only keys. Create one just for Octadash and delete it in Asaas to cut access at once.     |
+   | AbacatePay | An API v2 key with only `CHECKOUT:READ`, `TRANSPARENT:READ`, `SUBSCRIPTION:READ`, `PRODUCT:READ`, `BANK_STATEMENT:READ`, `STORE:READ`, `WEBHOOK:CREATE`, `WEBHOOK:READ` and `WEBHOOK:DELETE`. None of them can charge, refund or withdraw. |
    | RevenueCat | A secret key (v2) with Read only on Customer information and Project configuration, No access on the rest. |
 
 2. **Which payments are this product's.** All of the account, by RevenueCat
    app, only some of the gateway's products, or by metadata (`product` in Stripe and Paddle, the
-   external reference in Asaas, the customer attribute `product` in
+   external reference in Asaas, `product` or else the `externalId` in AbacatePay, the customer attribute `product` in
    RevenueCat), or by the customers the product names. One
    account can serve several products without counting anything twice.
 
@@ -38,9 +39,9 @@ account** > Money. Its page comes next, where each product gets its rule
    or any event), and takes that customer's payments. A customer named later
    counts from its next payment; saving the rule again reads the 12 months
    again.
-3. **Live updates.** In Asaas, Octadash creates the webhook itself with the
+3. **Live updates.** In Asaas and AbacatePay, Octadash creates the webhook itself with the
    key, when you connect; nothing to do. If it fails, the page says why and
-   **Add the webhook in Asaas again** tries once more (on the account's
+   **Add the webhook in Asaas again** (or in AbacatePay) tries once more (on the account's
    page too). In Stripe (`charge.*` and `customer.subscription.*`) and Paddle
    (`transaction.*` and `subscription.*`), a read-only key cannot create it:
    the step lists where to click, with a button that opens the gateway, and
@@ -49,6 +50,28 @@ account** > Money. Its page comes next, where each product gets its rule
    authorization header value the step shows, for production purchases.
 4. **History.** The last 12 months are imported in the background, so MRR and
    churn start with history.
+
+### AbacatePay
+
+[AbacatePay](https://www.abacatepay.com) brings Pix, card and boleto sales made
+by checkout, payment link, subscription or through its API (transparent
+checkout). One sale shows in several places there: the checkout, the charge
+behind it and the account's statement. Octadash gives it one id, so it counts
+once.
+
+- **Paid sales only.** A checkout left open or a Pix that expired is not a
+  payment, so it does not show as pending.
+- **Subscriptions** are read with their cycle, trial and end. A payment that
+  ran out of retries or was disputed ends one as **Payment failed**; a customer
+  who canceled counts as voluntary.
+- **A card you charge again yourself** every month, with a saved card, is a
+  sale and not a subscription for AbacatePay: it counts in revenue, not in MRR.
+- **One account, several products.** Sales made by checkout or subscription can
+  be split by AbacatePay's products. Charges made through the API have no
+  product: send `metadata: { product: 'acme-shop' }` when you create them and
+  pick **By metadata**.
+- **Left out**: withdrawals, transfers, and a Pix sent straight to the
+  account's key, which has no charge behind it.
 
 ### RevenueCat
 
@@ -143,7 +166,7 @@ says it:
   Checkout payment with no invoice counts whole.
 - **RevenueCat**: the store's share of the price (`tax_percentage`), out of
   the payment and of MRR.
-- **Asaas** says no tax: its payments count whole.
+- **Asaas** and **AbacatePay** say no tax: their payments count whole.
 - **App Store Connect** gives the price and what Apple pays you, not the tax
   between them: the tax Apple keeps is part of the fees.
 
@@ -168,7 +191,7 @@ charge; the refused one stays in the count.
 By when the charge was made, since not every gateway says when the money went
 back. **Refunds**: money given back, in full or in part, and their share of the
 money paid. **Chargebacks**: a customer disputed the charge with the bank, from
-Stripe and Asaas. **Open** (the bank is deciding and holds the money), **lost**
+Stripe, Asaas and AbacatePay. **Open** (the bank is deciding and holds the money), **lost**
 (it went back to the customer) and **won** (it came back), and how many
 chargebacks per charge paid. Open and lost chargebacks are taken out of
 revenue, as refunds are. In Stripe, the key needs Read on Disputes to tell
@@ -180,8 +203,8 @@ Trials whose end fell in the period and how many became paying: the
 subscription had a paid charge from a day before the trial ended onwards
 (stores charge up to a day early). One canceled during the trial, or whose
 first charge never went through, did not convert. Also the trials started in
-the period and the subscriptions in a trial now. From Stripe, Paddle and
-RevenueCat; Asaas has no trials. Subscriptions read before December 16, 2026
+the period and the subscriptions in a trial now. From Stripe, Paddle,
+RevenueCat and AbacatePay; Asaas has no trials. Subscriptions read before December 16, 2026
 show their trial once the gateway sends them again or the account is read
 again.
 
@@ -206,9 +229,9 @@ and the MRR and subscriptions at the end of the period (trials left out). The
 
 | Tab     | Read from                                                                                                                                                                                        |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Plan    | the gateway's plan or product, by name when the gateway lists it (Stripe, Paddle, RevenueCat); in Asaas, the subscription's description. A renewal counts under its subscription's plan.     |
-| Country | the billing address or the card (Stripe), the address (Paddle), the store account (RevenueCat); Asaas charges in Brazil. A payment that does not say takes the last country of the same customer. |
-| Channel | where it was sold: the store for apps sold through RevenueCat or App Store Connect (App Store, Google Play...), else the gateway (Stripe, Asaas, Paddle).                                                           |
+| Plan    | the gateway's plan or product, by name when the gateway lists it (Stripe, Paddle, RevenueCat, AbacatePay); in Asaas, the subscription's description. A renewal counts under its subscription's plan.     |
+| Country | the billing address or the card (Stripe), the address (Paddle), the store account (RevenueCat); Asaas and AbacatePay charge in Brazil. A payment that does not say takes the last country of the same customer. |
+| Channel | where it was sold: the store for apps sold through RevenueCat or App Store Connect (App Store, Google Play...), else the gateway (Stripe, Asaas, AbacatePay, Paddle).                                                           |
 
 Payments and subscriptions read before December 16, 2026 show as **No plan**
 and **Not known** until the gateway sends them again or the account is read
@@ -224,7 +247,7 @@ canceling (in the Customer portal settings, **Cancellation survey**, turn on
 reason. A payment that failed shows as **Payment failed**, also when Octadash
 infers it as in [How MRR moved](#how-mrr-moved). A customer who canceled
 without saying why shows as **Canceled, no reason given**. Asaas and Paddle do
-not say why.
+not say why; AbacatePay says it when the charges failed or were disputed.
 
 ### Credits
 
@@ -273,7 +296,7 @@ Asaas) is an expansion or a contraction, not churn plus new.
 Churn is split into **voluntary** (the customer canceled) and **payment
 failed** (involuntary). The gateway says it when it can: Stripe's cancellation
 reason (`payment_failed` or `payment_disputed`), RevenueCat's expiration reason
-(`BILLING_ERROR`). When it does not say (Paddle, Asaas, or a reason left
+(`BILLING_ERROR`), AbacatePay's `cancelledDueTo`. When it does not say (Paddle, Asaas, or a reason left
 empty), a subscription that ended within 30 days of a failed charge, with no
 charge paid after it, counts as payment failed; the rest is voluntary.
 
@@ -308,7 +331,7 @@ With one-off sales only, the retention row is left out: nothing recurs.
 
 **Fees per payment method**: charges paid, what they paid and the fees per
 method (card, Pix, boleto, PayPal, App Store...). The fee share counts only
-charges whose fee the gateway reported (Stripe, Asaas and Paddle per charge,
+charges whose fee the gateway reported (Stripe, Asaas, AbacatePay and Paddle per charge,
 RevenueCat the store's commission, the App Store its commission and the tax it
 keeps); the rest are noted under their method.
 
@@ -330,10 +353,10 @@ late boleto), still open (failed less than 30 days ago) and lost. Octadash
 never charges or writes to your customers; this shows how the gateway's
 retries are doing.
 
-**Balance at the gateways**: what each Stripe or Asaas account serving these
+**Balance at the gateways**: what each Stripe, Asaas or AbacatePay account serving these
 products holds now, read live with its key: available to pay out, and on its
 way (Stripe's pending balance; Asaas's card charges confirmed and waiting to be
-credited, net of its fee). An account serving several products has one balance
+credited, net of its fee; AbacatePay's pending balance). An account serving several products has one balance
 for all of them. Paddle and RevenueCat do not say it.
 
 CAC and payback wait for what acquiring a customer costs, which Octadash does

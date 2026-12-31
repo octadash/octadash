@@ -31,7 +31,7 @@ host yourself, and tells you what each product is missing.
 - **Uptime that never wakes your database.** Checks hit a `/health` endpoint
   that answers without a query, and alerts fire after 3 failures in a row.
 - **Plug in what you use.** Alert channels (email, Telegram, Slack, Discord,
-  webhook) and data sources (Stripe, Asaas, Paddle, OpenAI, Anthropic) are
+  webhook) and data sources (Stripe, Asaas, AbacatePay, Paddle, OpenAI, Anthropic) are
   integrations you enable per product.
 - **Everything in the box.** One image plus Postgres, Valkey, ClickHouse and Garage,
   installed and managed by Octadash on a small VPS. You never touch ClickHouse.

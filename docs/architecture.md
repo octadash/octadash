@@ -463,8 +463,8 @@ package covers JavaScript errors, with debug ids read from
 
 ### Money
 
-- Gateways (`packages/integrations/src/money`): Stripe, Asaas and Paddle,
-  each turning its charges and subscriptions into one shape (`MoneyPayment`,
+- Gateways (`packages/integrations/src/money`): Stripe, Asaas,
+  AbacatePay, Paddle and RevenueCat, each turning its charges and subscriptions into one shape (`MoneyPayment`,
   `MoneySubscription`, amounts in minor units, no conversion). Read-only by
   contract: only GET requests. Stripe is pinned to API version `2024-06-20`
   and refuses a secret key (`sk_`); a restricted key is asked for.
@@ -472,13 +472,13 @@ package covers JavaScript errors, with debug ids read from
   key and webhook secret are encrypted with `OCTADASH_SECRET`. Each product it
   serves (`connection_project`) picks its payments by a rule: the whole
   account, some gateway products, or a `product` metadata value (Asaas: the
-  external reference). The most specific rule wins, so a shared account
+  external reference; AbacatePay: `product`, else the `externalId`). The most specific rule wins, so a shared account
   counts nothing twice; payments no rule picks are not stored.
 - The worker (`money-sync`, every minute) imports 12 months for a new
   connection, then reads the last 3 days of payments every 5 minutes (so a
   late refund is seen) and lists subscriptions every hour. Webhooks reach the
   panel at `/hooks/<gateway>/<token>`, are checked (Stripe and Paddle
-  signatures, Asaas access token) and stored at once; a failure answers 500 so
+  signatures, Asaas and AbacatePay tokens) and stored at once; a failure answers 500 so
   the gateway sends it again.
 - ClickHouse `payments` and `subscriptions` are ReplacingMergeTree by
   connection and id, read with FINAL: a payment sent again (paid, then

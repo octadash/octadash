@@ -18,7 +18,7 @@ export function costSnippet(tab: CostTab, o: CostSnippetOptions): string {
   const key = o.publicKey
   switch (tab) {
     case 'node':
-      return `// npm install @octadash/node\nimport { Octadash } from '@octadash/node'\n\nconst octadash = new Octadash({ key: '${key}', host: '${base}' })\n\n// After each use the app pays for:\noctadash.cost({\n  provider: 'Google Maps',\n  item: 'Dynamic Maps',\n  quantity: 1,\n  unit: 'map load',\n  amount: 0.007, // or unitPrice, times quantity\n  currency: 'USD',\n  customer: account.gatewayCustomerId, // the Stripe or Asaas customer id\n})`
+      return `// npm install @octadash/node\nimport { Octadash } from '@octadash/node'\n\nconst octadash = new Octadash({ key: '${key}', host: '${base}' })\n\n// After each use the app pays for:\noctadash.cost({\n  provider: 'Google Maps',\n  item: 'Dynamic Maps',\n  quantity: 1,\n  unit: 'map load',\n  amount: 0.007, // or unitPrice, times quantity\n  currency: 'USD',\n  customer: account.gatewayCustomerId, // the Stripe, Asaas or AbacatePay customer id\n})`
     case 'python':
       return `import requests\n\nrequests.post(\n    "${base}/o/v1/events",\n    headers={"x-octadash-key": "${key}"},\n    json={"events": [{"event": "$cost", "properties": {\n        "$cost_provider": "Twilio",\n        "$cost_item": "Voice",\n        "$cost_quantity": 3.5,\n        "$cost_unit": "minute",\n        "$cost_unit_price": 0.014,\n        "$cost_currency": "USD",\n        "$customer": account.gateway_customer_id,\n    }}]},\n    timeout=5,\n)`
     case 'dotnet':
