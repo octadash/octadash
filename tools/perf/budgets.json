@@ -279,12 +279,12 @@
   "ci": {
     "overview all": {
       "p95Ms": 2300,
-      "rows": 17942000,
+      "rows": 18316000,
       "queries": 48
     },
     "overview product": {
       "p95Ms": 1700,
-      "rows": 7101000,
+      "rows": 9381000,
       "queries": 61
     },
     "traffic all": {
@@ -299,7 +299,7 @@
     },
     "traffic all 90 days": {
       "p95Ms": 21100,
-      "rows": 98882000,
+      "rows": 101045000,
       "queries": 58
     },
     "traffic product": {
@@ -309,7 +309,7 @@
     },
     "usage all": {
       "p95Ms": 1600,
-      "rows": 13351000,
+      "rows": 16227000,
       "queries": 10
     },
     "usage all 30 days": {
@@ -319,17 +319,17 @@
     },
     "usage product": {
       "p95Ms": 1000,
-      "rows": 4774000,
+      "rows": 5782000,
       "queries": 10
     },
     "errors all": {
       "p95Ms": 1300,
-      "rows": 2259000,
+      "rows": 2262000,
       "queries": 12
     },
     "errors product": {
       "p95Ms": 800,
-      "rows": 753000,
+      "rows": 1048000,
       "queries": 12
     },
     "error issue": {
@@ -339,12 +339,12 @@
     },
     "logs all": {
       "p95Ms": 600,
-      "rows": 2689000,
+      "rows": 3188000,
       "queries": 8
     },
     "logs product": {
       "p95Ms": 500,
-      "rows": 1541000,
+      "rows": 1818000,
       "queries": 8
     },
     "traces product": {
@@ -389,7 +389,7 @@
     },
     "costs product": {
       "p95Ms": 1000,
-      "rows": 1683000,
+      "rows": 2642000,
       "queries": 22
     },
     "audit log": {
@@ -459,7 +459,7 @@
     },
     "traffic product 1 year": {
       "p95Ms": 8300,
-      "rows": 34541000,
+      "rows": 34976000,
       "queries": 58
     },
     "clicks product": {
@@ -504,7 +504,7 @@
     },
     "email all": {
       "p95Ms": 800,
-      "rows": 505000,
+      "rows": 506000,
       "queries": 5
     },
     "mcp clicks": {
@@ -544,7 +544,7 @@
     },
     "mcp email": {
       "p95Ms": 500,
-      "rows": 505000,
+      "rows": 506000,
       "queries": 5
     },
     "mcp servers": {
