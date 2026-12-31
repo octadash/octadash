@@ -223,7 +223,9 @@ describe.skipIf(!url)('security findings (needs DATABASE_URL)', () => {
     expect(found).toHaveLength(1)
     expect(found[0]).toMatchObject({ check: 'hsts', severity: 'high', firstSeenAt: day(20) })
     expect(found[0]?.checkedSince).toBeInstanceOf(Date)
-    expect(await newSevereFindings(db, day(21))).toEqual([])
+    // Other tests share the database: only this product's.
+    const later = await newSevereFindings(db, day(21))
+    expect(later.filter((f) => f.projectId === shop)).toEqual([])
     const ids = found.map((f) => f.id)
     expect(await countOpenFindings(db, ids)).toBe(1)
     await setFindingAccepted(db, org, ids[0] as string, {
