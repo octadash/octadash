@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 import { InfoTip } from '@/components/info-tip'
 import { LatestPayments } from '@/components/latest-payments'
 import { MetricChart } from '@/components/metric-chart'
+import { PeriodLink } from '@/components/period-link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -442,9 +443,12 @@ export async function MoneyView({
                   {data.byProduct.map((row) => (
                     <TableRow key={row.project.id}>
                       <TableCell className="font-medium">
-                        <Link href={`/p/${row.project.slug}/money`} className="hover:underline">
+                        <PeriodLink
+                          href={`/p/${row.project.slug}/money`}
+                          className="hover:underline"
+                        >
                           {row.project.name}
-                        </Link>
+                        </PeriodLink>
                       </TableCell>
                       {row.connected ? (
                         <>

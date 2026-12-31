@@ -74,13 +74,13 @@ export async function ResultView({
   }
   const current = data.today.slice(0, 7)
   const query: Record<string, string> = basis === DEFAULT_BASIS ? {} : { basis }
-  const withMonth = (extra: Record<string, string>) => {
+  const withMonth = (extra: Record<string, string>, to = path) => {
     const params = new URLSearchParams({
       ...(data.month !== current ? { month: data.month } : {}),
       ...extra,
     })
     const q = params.toString()
-    return q ? `${path}?${q}` : path
+    return q ? `${to}?${q}` : to
   }
   const expensesPath = path.replace(/\/result$/, '/costs/expenses')
   const intro = product
@@ -343,7 +343,7 @@ export async function ResultView({
                     <TableCell className="font-medium">
                       {row.project ? (
                         <Link
-                          href={`/p/${row.project.slug}/result${data.month !== current ? `?month=${data.month}` : ''}`}
+                          href={withMonth(query, `/p/${row.project.slug}/result`)}
                           className="hover:underline"
                         >
                           {row.project.name}

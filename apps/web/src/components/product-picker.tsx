@@ -9,9 +9,10 @@ import {
   SearchIcon,
 } from 'lucide-react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
-import { areaOf, scopeOf } from '@/lib/areas'
+import { scopeOf } from '@/lib/areas'
+import { switchHref } from '@/lib/carry'
 import type { ProductStatus } from '@/lib/monitors'
 import { cn } from '@/lib/utils'
 import type { GroupFormLabels } from './group-form'
@@ -49,8 +50,8 @@ interface PickerGroup {
 
 /**
  * Chooses what the menu areas apply to: every product, a group of products or
- * one product. Switching keeps the open area: Errors of one product leads to
- * Errors of the next.
+ * one product. Switching keeps the open area, the period and the filters:
+ * Errors of one product in 30 days leads to Errors of the next in 30 days.
  */
 export function ProductPicker({
   products,
@@ -71,7 +72,7 @@ export function ProductPicker({
 }) {
   const pathname = usePathname()
   const scope = scopeOf(pathname)
-  const area = areaOf(pathname)
+  const search = useSearchParams()
   const [open, setOpen] = useState(false)
   const [creating, setCreating] = useState<'product' | 'group' | null>(null)
   const [query, setQuery] = useState('')
@@ -85,7 +86,7 @@ export function ProductPicker({
   const matches = (name: string) => !needle || name.toLocaleLowerCase().includes(needle)
   const shown = products.filter((p) => matches(p.name))
   const shownGroups = groups.filter((g) => matches(g.name))
-  const hrefFor = (base: string) => (area ? `${base}/${area}` : base)
+  const hrefFor = (base: string) => switchHref(base, pathname, search)
 
   return (
     <>

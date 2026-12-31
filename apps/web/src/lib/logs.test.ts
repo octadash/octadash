@@ -23,7 +23,7 @@ describe('logs state', () => {
       patterns: false,
     })
     expect(parseLogsState({ period: '7d', q: ' level:error ', live: '0' })).toEqual({
-      period: { id: '7d' },
+      period: { id: '7d', chosen: true },
       q: 'level:error',
       live: false,
       source: null,

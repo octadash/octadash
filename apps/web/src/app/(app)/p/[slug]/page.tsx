@@ -7,6 +7,7 @@ import { dismissAreaAction, restoreAreaAction } from '@/actions/areas'
 import { GetStarted } from '@/components/get-started'
 import { MetricChart } from '@/components/metric-chart'
 import { OverviewCardsDialog } from '@/components/overview-cards-dialog'
+import { PeriodLink } from '@/components/period-link'
 import { StatusDot } from '@/components/status-dot'
 import { TvButton } from '@/components/tv-button'
 import { Badge } from '@/components/ui/badge'
@@ -496,13 +497,13 @@ function UptimeCard({
       {cert !== undefined && cert <= 14 && (
         <p className="text-sm text-warn">{t('productPage.certSoon', { count: cert })}</p>
       )}
-      <Link
+      <PeriodLink
         href={`${base}/uptime`}
         className="mt-auto self-start text-sm text-brand hover:underline"
       >
         {t('productPage.open', { area: t('areas.uptime.name') })}
         <ArrowRightIcon aria-hidden className="ml-1 inline size-3.5" />
-      </Link>
+      </PeriodLink>
     </section>
   )
 }
@@ -578,13 +579,13 @@ function TrafficCard({
           )
         })}
       </Tabs>
-      <Link
+      <PeriodLink
         href={`${base}/traffic`}
         className="mt-auto self-start text-sm text-brand hover:underline"
       >
         {t('productPage.open', { area: t('areas.traffic.name') })}
         <ArrowRightIcon aria-hidden className="ml-1 inline size-3.5" />
-      </Link>
+      </PeriodLink>
     </section>
   )
 }
@@ -629,12 +630,12 @@ function ErrorsCard({
           {data.issues.map((issue) => (
             <li key={issue.id} className="flex flex-col gap-0.5">
               <span className="flex flex-wrap items-center gap-2">
-                <Link
+                <PeriodLink
                   href={`${base}/errors/${issue.id}`}
                   className="text-sm font-medium break-words hover:text-brand hover:underline"
                 >
                   {issueTitle(issue)}
-                </Link>
+                </PeriodLink>
                 {issue.isNew && <Badge variant="brand">{t('errorsArea.badges.new')}</Badge>}
               </span>
               <span className="text-xs text-muted-foreground">
@@ -663,10 +664,10 @@ function ErrorsCard({
           {t('productPage.errorDays', { total: number.format(total) })}
         </p>
       </div>
-      <Link href={`${base}/errors`} className="self-start text-sm text-brand hover:underline">
+      <PeriodLink href={`${base}/errors`} className="self-start text-sm text-brand hover:underline">
         {t('productPage.open', { area: t('areas.errors.name') })}
         <ArrowRightIcon aria-hidden className="ml-1 inline size-3.5" />
-      </Link>
+      </PeriodLink>
     </section>
   )
 }
@@ -739,10 +740,10 @@ function LogsCard({
         </div>
         <p className="text-xs text-muted-foreground">{t('productPage.logs.bars', { period })}</p>
       </div>
-      <Link href={`${base}/logs`} className="self-start text-sm text-brand hover:underline">
+      <PeriodLink href={`${base}/logs`} className="self-start text-sm text-brand hover:underline">
         {t('productPage.open', { area: t('areas.logs.name') })}
         <ArrowRightIcon aria-hidden className="ml-1 inline size-3.5" />
-      </Link>
+      </PeriodLink>
     </section>
   )
 }
@@ -786,10 +787,10 @@ function NumbersCard({
           </div>
         ))}
       </dl>
-      <Link href={href} className="mt-auto self-start text-sm text-brand hover:underline">
+      <PeriodLink href={href} className="mt-auto self-start text-sm text-brand hover:underline">
         {t('productPage.open', { area: t(`areas.${area.id}.name`) })}
         <ArrowRightIcon aria-hidden className="ml-1 inline size-3.5" />
-      </Link>
+      </PeriodLink>
     </section>
   )
 }

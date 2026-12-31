@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { InfoTip } from '@/components/info-tip'
 import { MetricChart } from '@/components/metric-chart'
+import { PeriodLink } from '@/components/period-link'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -377,9 +378,9 @@ export async function CostsView({
                 {data.byProduct.map((row) => (
                   <TableRow key={row.project.id}>
                     <TableCell className="font-medium">
-                      <Link href={`/p/${row.project.slug}/costs`} className="hover:underline">
+                      <PeriodLink href={`/p/${row.project.slug}/costs`} className="hover:underline">
                         {row.project.name}
-                      </Link>
+                      </PeriodLink>
                     </TableCell>
                     {row.connected ? (
                       <>
@@ -642,12 +643,12 @@ export async function CostsView({
                   <TableRow key={`${row.projectId}:${row.provider}:${row.model}`}>
                     {several && (
                       <TableCell>
-                        <Link
+                        <PeriodLink
                           href={`/p/${row.product.slug}/costs`}
                           className="font-medium hover:underline"
                         >
                           {row.product.name}
-                        </Link>
+                        </PeriodLink>
                       </TableCell>
                     )}
                     <TableCell>
@@ -727,12 +728,12 @@ export async function CostsView({
                   <TableRow key={`${row.projectId}:${row.provider}:${row.item}`}>
                     {several && (
                       <TableCell>
-                        <Link
+                        <PeriodLink
                           href={`/p/${row.product.slug}/costs`}
                           className="font-medium hover:underline"
                         >
                           {row.product.name}
-                        </Link>
+                        </PeriodLink>
                       </TableCell>
                     )}
                     <TableCell>
@@ -915,12 +916,12 @@ export async function CostsView({
                   <TableRow key={`${row.product.id}:${row.id}`}>
                     {several && (
                       <TableCell>
-                        <Link
+                        <PeriodLink
                           href={`/p/${row.product.slug}/costs`}
                           className="font-medium hover:underline"
                         >
                           {row.product.name}
-                        </Link>
+                        </PeriodLink>
                       </TableCell>
                     )}
                     <TableCell>

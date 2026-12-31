@@ -15,6 +15,7 @@ import { ChartNotesDialog } from '@/components/chart-notes-dialog'
 import { FunnelDialog } from '@/components/funnel-dialog'
 import { InfoTip } from '@/components/info-tip'
 import { MetricChart } from '@/components/metric-chart'
+import { PeriodLink } from '@/components/period-link'
 import { SourceFilter } from '@/components/source-filter'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -640,12 +641,12 @@ export async function UsageView({
                     </TableCell>
                     {several && (
                       <TableCell>
-                        <Link
+                        <PeriodLink
                           href={`/p/${e.product.slug}/usage`}
                           className="text-sm hover:underline"
                         >
                           {e.product.name}
-                        </Link>
+                        </PeriodLink>
                       </TableCell>
                     )}
                     <TableCell className="text-sm text-muted-foreground">

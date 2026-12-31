@@ -18,7 +18,7 @@ describe('money state', () => {
       metric: 'revenue',
     })
     expect(parseMoneyState({ period: '7d', metric: 'mrr' })).toEqual({
-      period: { id: '7d' },
+      period: { id: '7d', chosen: true },
       metric: 'mrr',
     })
   })

@@ -100,7 +100,7 @@ export async function PeriodNav({
       presets={(PERIOD_LISTS[periods] as readonly Preset[]).map((id) => ({
         id,
         label: t(`presets.${id}`),
-        href: href({ id }),
+        href: href({ id, chosen: true }),
         current: sameChoice(choice, { id }),
       }))}
       custom={{

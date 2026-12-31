@@ -7,15 +7,21 @@ import type { Bucket } from '@octadash/db'
  * Costs adds This month, because a budget is monthly, and leaves out 24 hours,
  * because costs come by the day; the store pages (App Store, Google Play) also
  * leave out Today, because the stores send their days 1 to 7 days late. The choice lives in the address (`?period=7d`, or
- * `?from=2026-11-01&to=2026-11-15` for a range), so a link keeps it and the
- * menu carries it from one page to the next.
+ * `?from=2026-11-01&to=2026-11-15` for a range), so a link keeps it, and the
+ * menu, the product picker and the links between areas carry it along.
  */
 
 export const PRESETS = ['today', '24h', '7d', '30d'] as const
 export type Preset = (typeof PRESETS)[number] | 'month'
 
-/** A range is a first and last day in the organisation's time zone, both included. */
-export type PeriodChoice = { id: Preset } | { id: 'custom'; from: string; to: string }
+/**
+ * A range is a first and last day in the organisation's time zone, both
+ * included. `chosen` is a preset a person picked, not the page's default: it
+ * stays in the address even when it is the default here, because it is not the
+ * default of the next page (30 days in Traffic, 24 hours in Errors).
+ */
+export type PeriodChoice =
+  { id: Preset; chosen?: true } | { id: 'custom'; from: string; to: string }
 
 /** The Overview and the product page open on the last 24 hours. */
 export const OVERVIEW_DEFAULT: Preset = '24h'
@@ -60,20 +66,21 @@ export function parseChoice(
     return from <= to ? { id: 'custom', from, to } : { id: 'custom', from: to, to: from }
   }
   const period = one(search.period)
-  return { id: (PERIOD_LISTS[list] as readonly Preset[]).find((p) => p === period) ?? fallback }
+  const picked = (PERIOD_LISTS[list] as readonly Preset[]).find((p) => p === period)
+  return picked ? { id: picked, chosen: true } : { id: fallback }
 }
 
-/** Puts a choice in an address; the page's default stays out of it. */
+/** Puts a choice in an address; the page's default stays out of it, unless a person picked it. */
 export function setChoice(params: URLSearchParams, choice: PeriodChoice, fallback: Preset): void {
   if (choice.id === 'custom') {
     params.set('from', choice.from)
     params.set('to', choice.to)
-  } else if (choice.id !== fallback) {
+  } else if (choice.chosen || choice.id !== fallback) {
     params.set('period', choice.id)
   }
 }
 
-/** The address parameters of a choice: `[['period', '7d']]`, `[['from', …], ['to', …]]`, or none for the default. */
+/** The address parameters of a choice: `[['period', '7d']]`, `[['from', …], ['to', …]]`, or none for a default nobody picked. */
 export function choiceEntries(choice: PeriodChoice, fallback: Preset): [string, string][] {
   const params = new URLSearchParams()
   setChoice(params, choice, fallback)

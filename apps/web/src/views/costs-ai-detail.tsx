@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { InfoTip } from '@/components/info-tip'
+import { PeriodLink } from '@/components/period-link'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Table,
@@ -42,9 +43,9 @@ export async function AiDetailCard({
   const productCell = (product: { name: string; slug: string }) =>
     several ? (
       <TableCell>
-        <Link href={`/p/${product.slug}/costs`} className="font-medium hover:underline">
+        <PeriodLink href={`/p/${product.slug}/costs`} className="font-medium hover:underline">
           {product.name}
-        </Link>
+        </PeriodLink>
       </TableCell>
     ) : null
   const productHead = several ? <TableHead>{t('product')}</TableHead> : null

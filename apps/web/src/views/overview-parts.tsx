@@ -1,5 +1,5 @@
-import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { PeriodLink } from '@/components/period-link'
 import { Card, CardContent } from '@/components/ui/card'
 import { duration } from '@/lib/duration'
 import { percentChange } from '@/lib/period'
@@ -114,7 +114,7 @@ export function Tile({
   alert?: boolean
 }) {
   return (
-    <Link
+    <PeriodLink
       href={href}
       className={cn(
         'flex flex-col gap-2 rounded-xl border bg-card p-4 hover:border-brand focus-visible:border-brand',
@@ -141,7 +141,7 @@ export function Tile({
       </span>
       <span className="text-xs text-muted-foreground">{sub}</span>
       <Sparkline values={spark} className={alert ? 'text-error' : 'text-brand'} />
-    </Link>
+    </PeriodLink>
   )
 }
 
@@ -246,9 +246,9 @@ export function Timeline({
           <CardContent className="flex flex-col gap-4">
             {rows.map(({ key, name, href, items }) => (
               <div key={key} className="grid gap-2 md:grid-cols-[12rem_1fr] md:items-start">
-                <Link href={href} className="font-medium hover:text-brand">
+                <PeriodLink href={href} className="font-medium hover:text-brand">
                   {name}
-                </Link>
+                </PeriodLink>
                 <div className="flex flex-col gap-1">
                   <div aria-hidden className="relative h-4 rounded bg-secondary">
                     {items.map((item) => {
@@ -311,9 +311,9 @@ export function Timeline({
                     )}
                   </ul>
                   {items.length > TIMELINE_ITEMS && (
-                    <Link href={href} className="text-sm text-brand hover:underline">
+                    <PeriodLink href={href} className="text-sm text-brand hover:underline">
                       {t('timeline.more', { count: items.length - TIMELINE_ITEMS })}
-                    </Link>
+                    </PeriodLink>
                   )}
                 </div>
               </div>

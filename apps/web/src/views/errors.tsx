@@ -6,6 +6,7 @@ import { AddSourceAction } from '@/components/add-source-action'
 import { InfoTip } from '@/components/info-tip'
 import { IssueButton, IssueMenu } from '@/components/issue-actions'
 import { MetricChart } from '@/components/metric-chart'
+import { PeriodLink } from '@/components/period-link'
 import { SourceFilter } from '@/components/source-filter'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -468,13 +469,13 @@ export async function ErrorsView({
                       </TableCell>
                       <TableCell className="max-w-0 min-w-64 whitespace-normal">
                         <div className="flex flex-wrap items-center gap-2">
-                          <Link
+                          <PeriodLink
                             href={href}
                             className="truncate font-medium hover:underline"
                             title={title}
                           >
                             {title}
-                          </Link>
+                          </PeriodLink>
                           {isNew && <Badge variant="brand">{t('badges.new')}</Badge>}
                           {regressed && <Badge variant="warn">{t('badges.regressed')}</Badge>}
                           {issue.spike && <Badge variant="destructive">{t('spike')}</Badge>}
