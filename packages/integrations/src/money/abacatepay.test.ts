@@ -5,6 +5,7 @@ import {
   type AbacateStatementItem,
   type AbacateSubscription,
   abacateCharges,
+  abacateSale,
   abacateSubscription,
 } from './abacatepay'
 import { abacatepay, type MoneyPayment, WebhookSignatureError } from './index'
@@ -332,6 +333,32 @@ describe('abacatepay payments', () => {
     expect(rows).toHaveLength(60)
     expect(new Set(rows.map((r) => r.subscriptionId)).size).toBe(60)
     expect(calls.length).toBeLessThan(15)
+  })
+
+  it('takes the fee from what left the balance, not from the checkout', () => {
+    const charges = abacateCharges([
+      {
+        id: 'tran_small',
+        movements: [
+          {
+            amount: 100,
+            kind: 'DEPOSIT',
+            method: 'PIX',
+            category: 'transaction',
+            balanceEffect: 'credit',
+          },
+          { amount: 80, kind: 'WITHDRAW', category: 'fee', balanceEffect: 'debit' },
+          { amount: 20, kind: 'INTERNAL', category: 'fee', balanceEffect: 'none' },
+        ],
+        createdAt: '2026-11-20T12:00:00.000Z',
+        checkoutId: 'bill_small',
+        paymentIntentId: 'char_small',
+      },
+    ])
+    const small = checkout({ id: 'bill_small', amount: 100, paidAmount: 100, platformFee: 100 })
+    expect(abacateSale(small, [...charges.values()])?.fee).toBe(80)
+    // Until the statement has the line, the checkout's number is what there is.
+    expect(abacateSale(small)?.fee).toBe(100)
   })
 
   it('adds up the lines of one charge, and takes back an undone refund', () => {

@@ -232,7 +232,12 @@ export function abacateCharges(
       (m) => m.category === 'transaction' && (m.kind === 'DEPOSIT' || m.kind === 'CARD_APPROVED'),
     )
     const back = item.movements.filter((m) => m.category === 'refund' || m.category === 'reversal')
-    const fees = item.movements.filter((m) => m.category === 'fee')
+    // A line that does not touch the balance is not a fee charged, except on a
+    // card sale, whose money has not reached the balance yet either.
+    const credited = paid.some((m) => m.balanceEffect === 'credit')
+    const fees = item.movements.filter(
+      (m) => m.category === 'fee' && (m.balanceEffect !== 'none' || !credited),
+    )
     if (paid.length === 0 && back.length === 0) continue
     const id = abacateChargeId(item.paymentIntentId || item.id)
     const charge = into.get(id) ?? {
@@ -249,7 +254,10 @@ export function abacateCharges(
       const at = new Date(item.createdAt)
       charge.amount += paid.reduce((s, m) => s + m.amount, 0)
       if (!charge.at || at < charge.at) charge.at = at
-      if (fees.length > 0) charge.fee = (charge.fee ?? 0) + fees.reduce((s, m) => s + m.amount, 0)
+      if (fees.length > 0)
+        charge.fee =
+          (charge.fee ?? 0) +
+          fees.reduce((s, m) => s + (m.balanceEffect === 'credit' ? -m.amount : m.amount), 0)
       charge.method ||= paid.some((m) => m.kind === 'CARD_APPROVED')
         ? 'card'
         : methodOf(paid[0]?.method)
@@ -325,15 +333,21 @@ export function abacateSale(
   const refunded = disputed ? amount : c.status === 'REFUNDED' ? back || amount : back
   const dispute: PaymentDispute | undefined = disputed ? 'open' : seen.dispute
   const methods = c.methods ?? []
+  // What left the balance, by the statement. The checkout's own `platformFee`
+  // can say another number, so it counts only until the statement has the line.
   // The fee of an upsell's event is the upsell's alone, and the amount is both.
-  const fee = c.isUpSell ? null : (c.platformFee ?? null)
   const fees = charges.filter((x) => x.fee !== null)
+  const fee = fees.length
+    ? fees.reduce((s, x) => s + (x.fee ?? 0), 0)
+    : c.isUpSell
+      ? null
+      : (c.platformFee ?? null)
   return {
     id: abacateChargeId(c.id),
     status: failed ? 'failed' : refunded >= amount ? 'refunded' : 'paid',
     amount,
     refunded: failed ? 0 : refunded,
-    fee: failed ? null : (fee ?? (fees.length ? fees.reduce((s, x) => s + (x.fee ?? 0), 0) : null)),
+    fee: failed ? null : fee,
     currency: 'BRL',
     method:
       methodOf(seen.method) ||

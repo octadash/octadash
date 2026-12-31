@@ -3756,6 +3756,9 @@ Item 70 of the 16 Dec push: the screens and tools built that day join
   Standard Webhooks signatures. The body signature AbacatePay sends today uses
   a key it publishes, the same for every account, so it is not what proves the
   sender.
+- **The fee is what left the balance**, by the statement. The checkout's own
+  `platformFee` counts only until the statement has the line: on a real
+  account, small Pix sales came with a fee that did not match the balance.
 - **A fee said once stays.** A read that does not say a payment's fee keeps the
   one a webhook said, for every gateway.
 
@@ -3764,5 +3767,7 @@ Item 70 of the 16 Dec push: the screens and tools built that day join
 The Performance job went over on seven cases with no change to their queries:
 the same commit that passed on the 26th fails on the 31st. Tables partitioned
 by month are fullest on the last day, and the budgets came from the middle of
-the month. The row budgets of those seven now come from the 31st, the most a
-month can hold; the number of queries stays the same.
+the month. The row budgets now come from the 31st, the most a month can hold, for
+every case that reads more then; the number of queries stays the same. Rows
+also move between seeds (one product's Costs read 1.3 to 1.8 million with the
+same queries on the same day), which the half above each measure covers.
