@@ -3756,6 +3756,9 @@ Item 70 of the 16 Dec push: the screens and tools built that day join
   Standard Webhooks signatures. The body signature AbacatePay sends today uses
   a key it publishes, the same for every account, so it is not what proves the
   sender.
+- **The fee is what left the balance**, by the statement. The checkout's own
+  `platformFee` counts only until the statement has the line: on a real
+  account, small Pix sales came with a fee that did not match the balance.
 - **A fee said once stays.** A read that does not say a payment's fee keeps the
   one a webhook said, for every gateway.
 
