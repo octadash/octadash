@@ -39,7 +39,7 @@ export interface MoneyPayment {
   failure: string
   /** Gateway product ids in it, for "Only these products". */
   products: string[]
-  /** The `product` metadata (Stripe), custom data (Paddle) or external reference (Asaas). */
+  /** The `product` metadata (Stripe), custom data (Paddle) or external reference (Asaas, AbacatePay without the metadata). */
   tag: string
   /** The gateway's app the payment came from (RevenueCat's app id), for "By app". */
   app?: string
@@ -125,7 +125,7 @@ export interface GatewayBalance {
 export interface MoneyConfig {
   /** The read-only key. */
   key: string
-  /** Webhook signing secret (Stripe, Paddle) or the token sent with it (Asaas, RevenueCat). */
+  /** Webhook signing secret (Stripe, Paddle) or the token sent with it (Asaas, AbacatePay, RevenueCat). */
   webhookSecret?: string
 }
 
@@ -143,7 +143,7 @@ export interface WebhookInput {
  */
 export interface MoneyGateway {
   /** Stored in the database; never renamed. */
-  id: 'stripe' | 'asaas' | 'paddle' | 'revenuecat'
+  id: 'stripe' | 'asaas' | 'abacatepay' | 'paddle' | 'revenuecat'
   name: string
   /** What the key looks like, for the form. */
   keyPlaceholder: string
@@ -155,7 +155,8 @@ export interface MoneyGateway {
   webhookGuide: SetupGuide
   /**
    * Adds the webhook in the gateway with the key itself, when the key can
-   * (an Asaas key can do everything): nothing to do by hand. A webhook with
+   * (an Asaas key can do everything, an AbacatePay key may have the webhook
+   * permission): nothing to do by hand. A webhook with
    * the same URL is updated instead of added twice.
    */
   createWebhook?(
@@ -181,7 +182,8 @@ export interface MoneyGateway {
   apps?(config: MoneyConfig, ctx: IntegrationContext): Promise<GatewayProduct[]>
   /**
    * The account's balance now: available and on its way. Only gateways whose
-   * read-only key can see it (Stripe's Balance read, Asaas's finance read).
+   * read-only key can see it (Stripe's Balance read, Asaas's finance read,
+   * AbacatePay's STORE:READ).
    */
   balance?(config: MoneyConfig, ctx: IntegrationContext): Promise<GatewayBalance>
   /** Payments created since `since`, a page at a time. */

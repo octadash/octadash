@@ -959,26 +959,37 @@ export const customerHash = (connectionId: string, customer: string) =>
 /** The plan an item is counted under: the one the gateway names, else its first product. */
 const planOf = (item: { plan?: string; products: string[] }) => item.plan || item.products[0] || ''
 
-/** The country already kept for these payments, for those that have one. */
-async function knownCountries(
+/** The country and fee already kept for these payments, for those that have one. */
+async function knownDetails(
   client: ClickHouseClient,
   orgId: string,
   connectionId: string,
   ids: string[],
-): Promise<Map<string, string>> {
+): Promise<Map<string, { country: string; fee: number | null }>> {
   if (ids.length === 0) return new Map()
   const result = await client.query({
     query: `
-      SELECT id, argMax(country, updated_at) AS known
+      SELECT id,
+        argMaxIf(country, updated_at, country != '') AS known_country,
+        argMaxIf(fee, updated_at, fee IS NOT NULL) AS known_fee
       FROM payments
       WHERE org_id = {org:UUID} AND connection_id = {connection:UUID}
-        AND id IN {ids:Array(String)} AND country != ''
+        AND id IN {ids:Array(String)} AND (country != '' OR fee IS NOT NULL)
       GROUP BY id`,
     query_params: { org: orgId, connection: connectionId, ids },
     format: 'JSONEachRow',
   })
-  const rows = await result.json<{ id: string; known: string }>()
-  return new Map(rows.map((r) => [r.id, r.known]))
+  const rows = await result.json<{
+    id: string
+    known_country: string
+    known_fee: string | number | null
+  }>()
+  return new Map(
+    rows.map((r) => [
+      r.id,
+      { country: r.known_country, fee: r.known_fee === null ? null : Number(r.known_fee) },
+    ]),
+  )
 }
 
 /**
@@ -1005,12 +1016,13 @@ export async function storeMoney(
     gateway: connection.gateway,
     updated_at: toClickHouseTime(now),
   }
-  // A webhook may not say the country a read said before (Paddle's): keep it.
-  const countries = await knownCountries(
+  // A webhook may not say the country a read said before (Paddle's), nor a
+  // read the fee a webhook said (AbacatePay's): keep them.
+  const details = await knownDetails(
     client,
     connection.orgId,
     connection.connectionId,
-    items.payments.filter((p) => !p.country).map((p) => p.id),
+    items.payments.filter((p) => !p.country || p.fee === null).map((p) => p.id),
   )
   const payments: PaymentRow[] = []
   for (const p of items.payments) {
@@ -1023,7 +1035,7 @@ export async function storeMoney(
       status: p.status,
       amount: p.amount,
       refunded: p.refunded,
-      fee: p.fee,
+      fee: p.fee ?? details.get(p.id)?.fee ?? null,
       tax: p.tax ?? null,
       currency: p.currency,
       method: p.method,
@@ -1033,7 +1045,7 @@ export async function storeMoney(
       failure: p.failure,
       dispute: p.dispute ?? '',
       plan: planOf(p),
-      country: (p.country || countries.get(p.id) || '').toUpperCase(),
+      country: (p.country || details.get(p.id)?.country || '').toUpperCase(),
     })
   }
   const known = await knownSubscriptions(

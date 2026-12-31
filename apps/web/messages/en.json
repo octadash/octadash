@@ -213,7 +213,7 @@
     "money": {
       "name": "Money",
       "body": "Revenue, MRR, churn and refunds for this product, with contracted, paid and net kept apart.",
-      "how": "Connects to Stripe, Asaas, Paddle or RevenueCat. Nothing to install in the product."
+      "how": "Connects to Stripe, Asaas, AbacatePay, Paddle or RevenueCat. Nothing to install in the product."
     },
     "costs": {
       "name": "Costs",
@@ -746,7 +746,7 @@
         "body": "Every account is the organization’s: connect it once, then say on its page which project, key or sales are each product’s.",
         "area": "What it reads",
         "costsHint": "AI providers (OpenAI, Anthropic, OpenRouter) or a fixed bill, such as a server.",
-        "moneyHint": "Payment gateways and app stores (Stripe, Asaas, Paddle, RevenueCat): sales, refunds and subscriptions.",
+        "moneyHint": "Payment gateways and app stores (Stripe, Asaas, AbacatePay, Paddle, RevenueCat): sales, refunds and subscriptions.",
         "go": "Continue"
       },
       "groups": {
@@ -767,7 +767,7 @@
       "unassignedInfo": "This month's spend of projects or keys that no product takes, when nobody shares the rest. It counts for no product. Open the account to give it one."
     },
     "integrations": "Integrations",
-    "integrationsKeywords": "accounts, keys, OpenAI, Anthropic, OpenRouter, Stripe, Asaas, Paddle, RevenueCat, costs, money",
+    "integrationsKeywords": "accounts, keys, OpenAI, Anthropic, OpenRouter, Stripe, Asaas, AbacatePay, Paddle, RevenueCat, costs, money",
     "locations": "Check locations",
     "locationsKeywords": "uptime probe region places agree",
     "maintenance": "Maintenance",
@@ -4582,7 +4582,7 @@
       "trials": {
         "title": "Trial conversion",
         "infoLabel": "How trial conversion is counted",
-        "info": "Trials that ended in the period and became paying: the subscription had a paid charge from a day before the trial ended onwards. One canceled during the trial, or whose first charge never went through, did not convert. From Stripe, Paddle and RevenueCat; Asaas has no trials.",
+        "info": "Trials that ended in the period and became paying: the subscription had a paid charge from a day before the trial ended onwards. One canceled during the trial, or whose first charge never went through, did not convert. From Stripe, Paddle, RevenueCat and AbacatePay; Asaas has no trials.",
         "converted": "{converted} of {ended} trials that ended became paying",
         "noneEnded": "No trial ended in this period.",
         "started": "Trials started in the period",
@@ -4605,7 +4605,7 @@
       "label": "Where the money comes from and why it leaves",
       "title": "Revenue by plan, country and channel",
       "infoLabel": "How revenue is split",
-      "info": "Revenue: paid less refunded in the period, each payment at its day’s exchange rate. Customers: who paid in the period. MRR and subscriptions: at the end of the period, trials left out. Plan: the gateway’s plan or product (Asaas: the subscription’s description); a renewal counts under its subscription’s plan. Country: where the buyer is, from the billing address or the card (Stripe), the address (Paddle), the store account (RevenueCat); Asaas charges in Brazil. A payment that does not say takes the last country known for the same customer. Channel: where it was sold, the store for apps sold through RevenueCat, else the gateway.",
+      "info": "Revenue: paid less refunded in the period, each payment at its day’s exchange rate. Customers: who paid in the period. MRR and subscriptions: at the end of the period, trials left out. Plan: the gateway’s plan or product (Asaas: the subscription’s description); a renewal counts under its subscription’s plan. Country: where the buyer is, from the billing address or the card (Stripe), the address (Paddle), the store account (RevenueCat); Asaas and AbacatePay charge in Brazil. A payment that does not say takes the last country known for the same customer. Channel: where it was sold, the store for apps sold through RevenueCat, else the gateway.",
       "tabs": {
         "plan": "Plan",
         "country": "Country",
@@ -4633,7 +4633,7 @@
       "cancellations": {
         "title": "Why they canceled",
         "infoLabel": "Where the reasons come from",
-        "info": "Subscriptions that ended in the period, trials that never paid left out, with the price per month they had. The reason is what the gateway says: in Stripe, what the customer picked when canceling (in the Customer portal settings, Cancellation survey, turn on \"Ask customers why they’re canceling\"); in RevenueCat, the store’s reason. A payment that failed counts as \"Payment failed\", also when Octadash infers it from a refused charge in the 30 days before the end. Asaas and Paddle do not say why.",
+        "info": "Subscriptions that ended in the period, trials that never paid left out, with the price per month they had. The reason is what the gateway says: in Stripe, what the customer picked when canceling (in the Customer portal settings, Cancellation survey, turn on \"Ask customers why they’re canceling\"); in RevenueCat, the store’s reason; in AbacatePay, only when the charges failed or were disputed. A payment that failed counts as \"Payment failed\", also when Octadash infers it from a refused charge in the 30 days before the end. Asaas and Paddle do not say why.",
         "empty": "No subscription ended in this period.",
         "summary": "{count, plural, one {# subscription ended} other {{n} subscriptions ended}}, {mrr} of MRR.",
         "reason": "Reason",
@@ -4720,16 +4720,16 @@
     },
     "balance": {
       "title": "Balance at the gateways",
-      "info": "What each payment account holds now, read live from the gateway: available to pay out, and paid but still on its way (card charges waiting to be credited). An account serving several products has one balance for all of them. Stripe and Asaas say it; Paddle and RevenueCat do not.",
+      "info": "What each payment account holds now, read live from the gateway: available to pay out, and paid but still on its way (card charges waiting to be credited). An account serving several products has one balance for all of them. Stripe, Asaas and AbacatePay say it; Paddle and RevenueCat do not.",
       "available": "Available",
       "incoming": "On its way",
       "incomingCount": "{count, plural, one {On its way (# charge)} other {On its way (# charges)}}",
       "unread": "The gateway did not answer, or the key cannot read the balance. For Stripe, give the key Read on Balance.",
-      "none": "No account here can show its balance. Stripe and Asaas can; Paddle and RevenueCat do not say it."
+      "none": "No account here can show its balance. Stripe, Asaas and AbacatePay can; Paddle and RevenueCat do not say it."
     },
     "methods": {
       "title": "Fees per payment method",
-      "info": "What was paid with each method in the period and the fee the gateway kept. The fee share is over the charges whose fee the gateway reported (Stripe, Asaas and Paddle per charge, RevenueCat the store's commission); a charge without it is left out of the share and noted under its method.",
+      "info": "What was paid with each method in the period and the fee the gateway kept. The fee share is over the charges whose fee the gateway reported (Stripe, Asaas, AbacatePay and Paddle per charge, RevenueCat the store's commission); a charge without it is left out of the share and noted under its method.",
       "method": "Method",
       "charges": "Charges",
       "paid": "Paid",
@@ -4802,6 +4802,10 @@
         "title": "Give the key Read only",
         "body": "Paddle keys have only the permissions you pick. With Read on transactions, subscriptions and products and nothing else, nobody can charge or change anything with it."
       },
+      "abacatepay": {
+        "title": "Give the key only what Octadash reads",
+        "body": "An AbacatePay key has only the permissions you tick. With the READ ones and the webhook’s, nobody can charge, refund or withdraw with it. Leave every other permission unticked."
+      },
       "asaas": {
         "title": "An Asaas key can also charge",
         "body": "Asaas has no read-only keys: any key can create charges and do everything the Asaas API allows. Octadash only reads with it (GET requests), but anyone who gets the key could charge. Create a key just for Octadash and delete it in Asaas › Integrations to cut access at once."
@@ -4852,6 +4856,7 @@
     "webhook": {
       "stripe": "Add this webhook in Stripe › Developers › Webhooks, with the charge.* and customer.subscription.* events, so payments show in seconds. Without it, Octadash reads every 5 min.",
       "paddle": "Add this notification destination in Paddle › Developer tools › Notifications, with the transaction.* and subscription.* events, so payments show in seconds. Without it, Octadash reads every 5 min.",
+      "abacatepay": "Add this webhook in AbacatePay › Integração › Webhooks, with the checkout.*, transparent.* and subscription.* events, and paste the token below as its secret, so payments show in seconds. Without it, Octadash reads every 5 min.",
       "asaas": "Add this webhook in Asaas › Integrations › Webhooks, with the payment and subscription events, and paste the access token below in it, so payments show in seconds. Without it, Octadash reads every 5 min.",
       "revenuecat": "RevenueCat’s API has no list of payments, so they arrive only through this webhook: add it for production purchases, with the value below as its authorization header."
     },
@@ -4918,7 +4923,7 @@
       "emergencyTitle": "Emergency that starts here",
       "emergencyBody": "Payments failing: 20% of charges fail in 15 min, with at least 10 charges. Changeable in the product’s alert rules.",
       "keyTitle": "What the key can do",
-      "keyBody": "Octadash only reads payments, subscriptions and products, and never charges, refunds or changes anything. Stripe, Paddle and RevenueCat keys can be limited to reading; Asaas keys cannot, as step 2 says. The key is stored encrypted and never comes back to the browser."
+      "keyBody": "Octadash only reads payments, subscriptions and products, and never charges, refunds or changes anything. Stripe, Paddle and RevenueCat keys can be limited to reading; an AbacatePay key takes only the permissions you tick; Asaas keys cannot, as step 2 says. The key is stored encrypted and never comes back to the browser."
     },
     "errors": {
       "notFound": "This product or connection no longer exists. Reload the page.",
@@ -5162,7 +5167,7 @@
     "customers": {
       "title": "Cost and margin by customer",
       "infoLabel": "About cost by customer",
-      "info": "Customers your apps name with $customer on $cost events and AI calls. The cost is only what the apps reported for that customer: bills and fixed costs are not split by customer. The revenue comes from Money, for the customer with the same id at the gateway, so send the gateway’s customer id (Stripe cus_…, Asaas cus_…) to see both. Least profitable first.",
+      "info": "Customers your apps name with $customer on $cost events and AI calls. The cost is only what the apps reported for that customer: bills and fixed costs are not split by customer. The revenue comes from Money, for the customer with the same id at the gateway, so send the gateway’s customer id (Stripe cus_…, Asaas cus_…, AbacatePay cust_…) to see both. Least profitable first.",
       "more": "The {shown} least profitable of {count} customers.",
       "product": "Product",
       "customer": "Customer",
@@ -10120,7 +10125,7 @@
     "backToList": "Customers",
     "title": "Customers",
     "infoLabel": "About customers",
-    "info": "Each customer (an account, a company, a workspace) your app names with $customer on its events, or with PostHog groups. Send the gateway’s customer id (Stripe cus_…, Asaas cus_…) to see revenue, cost and margin too, the same numbers as Costs. A customer seen in the last {window} days and quiet for the last {days} is inactive.",
+    "info": "Each customer (an account, a company, a workspace) your app names with $customer on its events, or with PostHog groups. Send the gateway’s customer id (Stripe cus_…, Asaas cus_…, AbacatePay cust_…) to see revenue, cost and margin too, the same numbers as Costs. A customer seen in the last {window} days and quiet for the last {days} is inactive.",
     "intro": "The customers {product} names: what each did, what broke for it and what it paid and cost, in {currency}.",
     "show": "Which customers",
     "all": "All ({count})",

@@ -19,7 +19,7 @@ export interface SetupGuide {
 /**
  * What an integration does:
  * - `notification`: a channel that receives alerts (email, Telegram, Slack, webhook...).
- * - `source`: a service Octadash reads data from (Stripe, Asaas, Paddle, OpenAI...).
+ * - `source`: a service Octadash reads data from (Stripe, Asaas, AbacatePay, Paddle, OpenAI...).
  */
 export type IntegrationKind = 'notification' | 'source'
 

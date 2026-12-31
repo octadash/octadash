@@ -3733,3 +3733,36 @@ Item 70 of the 16 Dec push: the screens and tools built that day join
   keeps, which the report does not tell apart.
 - **No hour, a day late**, so these payments are left out of "Visits but no
   charges" and "Sales stopped", which compare the last hours.
+
+## AbacatePay in Money (2026-12-31)
+
+- **One id per sale, wherever it is read.** The same money shows as a checkout
+  (`bill_`), a charge (`char_`, `card_`) and a statement line (`tran_`). A
+  one-time checkout keeps the checkout's id, a charge made through the API the
+  charge's, and a subscription or payment link, which repeat the checkout at
+  every payment, the charge's id in the statement. `pix_char_x` and `char_x`
+  are the same charge.
+- **A repeated payment's id comes from the statement alone**, also on a
+  webhook: production events do not always carry `payment`, and an id made up
+  from the event would count the sale again at the next read. When the
+  statement does not have it yet, the 5-minute read brings it.
+- **Only money that moved.** Open and expired checkouts are not kept as
+  pending payments: most are abandoned carts, and one that expires after the
+  3-day window would stay pending. A late boleto, or a refund of an old sale,
+  is found from its line in the statement.
+- **The key can be limited**, so the form asks for the READ permissions and the
+  webhook's, and the check names the ones that are missing.
+- **Both webhook proofs are accepted**: the secret in the header, as today, and
+  Standard Webhooks signatures. The body signature AbacatePay sends today uses
+  a key it publishes, the same for every account, so it is not what proves the
+  sender.
+- **A fee said once stays.** A read that does not say a payment's fee keeps the
+  one a webhook said, for every gateway.
+
+## Performance budgets measured at the end of a month (2026-12-31)
+
+The Performance job went over on seven cases with no change to their queries:
+the same commit that passed on the 26th fails on the 31st. Tables partitioned
+by month are fullest on the last day, and the budgets came from the middle of
+the month. The row budgets of those seven now come from the 31st, the most a
+month can hold; the number of queries stays the same.

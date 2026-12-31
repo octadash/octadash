@@ -115,7 +115,8 @@ describe.skipIf(!url)('accounts (needs CLICKHOUSE_URL)', () => {
         encoding: 'json',
         bytes: 100,
         masked: 0,
-        retention_days: 30,
+        // The dates here are fixed: kept long enough for the rows to outlive them.
+        retention_days: 3650,
       },
     ])
     const scope = { orgId: org, projectIds: [project], from, to, timeZone: 'UTC' }

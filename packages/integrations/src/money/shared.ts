@@ -46,12 +46,13 @@ export async function requestJson<T>(
     try {
       const body = JSON.parse(text) as {
         message?: string
-        error?: { message?: string; detail?: string }
+        error?: string | { message?: string; detail?: string }
         errors?: { description?: string }[]
       }
       message =
-        body.error?.message ??
-        body.error?.detail ??
+        (typeof body.error === 'string'
+          ? body.error
+          : (body.error?.message ?? body.error?.detail)) ??
         body.errors?.[0]?.description ??
         body.message ??
         message

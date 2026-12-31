@@ -32,6 +32,7 @@ import { loadMoneyCredits } from '@/server/money-credits'
 const GATEWAYS = {
   stripe: 'Stripe',
   asaas: 'Asaas',
+  abacatepay: 'AbacatePay',
   paddle: 'Paddle',
   revenuecat: 'RevenueCat',
   'app-store-connect': 'App Store',

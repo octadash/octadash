@@ -251,7 +251,7 @@ export function MoneyKeysForm({
         />
       </Field>
       {gateway.id === 'revenuecat' && <NewHeaderToken />}
-      {gateway.id !== 'asaas' && gateway.id !== 'revenuecat' && (
+      {gateway.id !== 'asaas' && gateway.id !== 'abacatepay' && gateway.id !== 'revenuecat' && (
         <Field label={t('signingSecret')} hint={t('keysKeep')}>
           <Input
             type="password"
@@ -376,7 +376,7 @@ export function MoneyAddProductForm({
   )
 }
 
-/** "Add the webhook in Asaas": Octadash adds or fixes it with the account's key. */
+/** "Add the webhook in Asaas" (or AbacatePay): Octadash adds or fixes it with the account's key. */
 export function MoneyWebhookButton({
   connectionId,
   gateway,

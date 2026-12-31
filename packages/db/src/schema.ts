@@ -385,7 +385,7 @@ export interface MetricAlertTable {
 export interface ConnectionTable {
   id: string
   org_id: string
-  /** stripe, asaas, paddle. */
+  /** stripe, asaas, abacatepay, paddle, revenuecat. */
   integration: string
   name: string
   /** JSON of { key, webhookSecret? }, each value encrypted with OCTADASH_SECRET. */

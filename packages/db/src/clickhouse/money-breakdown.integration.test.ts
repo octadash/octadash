@@ -212,4 +212,17 @@ describe.skipIf(!chUrl)('money breakdown (needs CLICKHOUSE_URL)', () => {
     })
     expect(await rows.json()).toEqual([{ country: 'PT' }])
   })
+
+  it('keeps a known fee when a later read does not say it', async () => {
+    const sale = { id: 'ch_fee', customer: 'cus_fee', amount: 500, at: new Date('2025-01-10') }
+    await store(stripe, { payments: [payment({ ...sale, fee: 80 })] })
+    await store(stripe, { payments: [payment({ ...sale, fee: null, refunded: 500 })] })
+    const rows = await client.query({
+      query: `SELECT toInt32(fee) AS fee, toInt32(refunded) AS refunded FROM payments FINAL
+        WHERE org_id = {org:UUID} AND id = 'ch_fee'`,
+      query_params: { org },
+      format: 'JSONEachRow',
+    })
+    expect(await rows.json()).toEqual([{ fee: 80, refunded: 500 }])
+  })
 })

@@ -237,7 +237,8 @@ describe.skipIf(!url)('clickhouse (needs CLICKHOUSE_URL)', () => {
       extra: '',
       flags: 0,
       masked: 0,
-      retention_days: 30,
+      // The dates here are fixed: kept long enough for the rows to outlive them.
+      retention_days: 3650,
     }
     await insertMetrics(client, [
       { ...base, name: 'cpu', type: 'gauge', value: 0.5 },

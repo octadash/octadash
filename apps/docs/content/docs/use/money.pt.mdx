@@ -1,6 +1,6 @@
 ---
 title: Dinheiro
-description: Receita, MRR, churn e pagamentos falhos de cada produto, lidos do Stripe, do Paddle, do Asaas, do RevenueCat e da App Store com uma chave só de leitura.
+description: Receita, MRR, churn e pagamentos falhos de cada produto, lidos do Stripe, do Paddle, do Asaas, da AbacatePay, do RevenueCat e da App Store com uma chave só de leitura.
 ---
 
 Dinheiro lê pagamentos e assinaturas dos seus gateways de pagamento. Ele nunca
@@ -22,11 +22,12 @@ produto recebe a regra dele (passo 2); nada é lido até o primeiro produto usar
    | Stripe  | Uma chave restrita (`rk_…`) com Leitura em Charges, Disputes, Invoices, Subscriptions, Products e Balance. Uma chave secreta (`sk_…`) é recusada, porque ela cobra e estorna. |
    | Paddle  | Uma chave com Leitura em transações, assinaturas e produtos, e nada mais.                                             |
    | Asaas   | O Asaas não tem chave só de leitura. Crie uma só para o Octadash e apague no Asaas para cortar o acesso na hora.       |
+   | AbacatePay | Uma chave da API v2 só com `CHECKOUT:READ`, `TRANSPARENT:READ`, `SUBSCRIPTION:READ`, `PRODUCT:READ`, `BANK_STATEMENT:READ`, `STORE:READ`, `WEBHOOK:CREATE`, `WEBHOOK:READ` e `WEBHOOK:DELETE`. Nenhuma delas cobra, estorna ou saca. |
    | RevenueCat | Uma chave secreta (v2) com Read only em Customer information e Project configuration, No access no resto.         |
 
 2. **Quais pagamentos são deste produto.** A conta inteira, por app do
    RevenueCat, só alguns produtos do gateway, ou por metadado (`product` no Stripe e no Paddle, a referência
-   externa no Asaas, o atributo de cliente `product` no RevenueCat), ou pelos
+   externa no Asaas, `product` ou então o `externalId` na AbacatePay, o atributo de cliente `product` no RevenueCat), ou pelos
    clientes que o produto nomeia. Uma conta pode
    servir vários produtos sem contar nada duas vezes.
 
@@ -38,9 +39,9 @@ produto recebe a regra dele (passo 2); nada é lido até o primeiro produto usar
    fica com os pagamentos desse cliente. Um cliente nomeado depois conta a
    partir do próximo pagamento; salvar a regra de novo lê os 12 meses outra
    vez.
-3. **Atualização ao vivo.** No Asaas, o Octadash cria o webhook sozinho com a
+3. **Atualização ao vivo.** No Asaas e na AbacatePay, o Octadash cria o webhook sozinho com a
    chave, ao conectar; nada a fazer. Se falhar, a página diz o motivo e
-   **Criar o webhook no Asaas de novo** tenta outra vez (também na página da
+   **Criar o webhook no Asaas de novo** (ou na AbacatePay) tenta outra vez (também na página da
    conta). No Stripe (`charge.*` e `customer.subscription.*`) e no Paddle
    (`transaction.*` e `subscription.*`), uma chave só de leitura não cria
    webhook: o passo diz onde clicar, com um botão que abre o gateway, e a URL
@@ -49,6 +50,28 @@ produto recebe a regra dele (passo 2); nada é lido até o primeiro produto usar
    autorização que o passo mostra, para compras de produção.
 4. **Histórico.** Os últimos 12 meses são importados em segundo plano, para MRR e
    churn já começarem com histórico.
+
+### AbacatePay
+
+A [AbacatePay](https://www.abacatepay.com) traz as vendas por Pix, cartão e
+boleto feitas por checkout, link de pagamento, assinatura ou pela API (checkout
+transparente). Lá, uma venda aparece em vários lugares: o checkout, a cobrança
+por trás dele e o extrato da conta. O Octadash dá um id só para ela, então ela
+conta uma vez.
+
+- **Só vendas pagas.** Um checkout abandonado ou um Pix que expirou não é
+  pagamento, então não aparece como pendente.
+- **Assinaturas** vêm com o ciclo, o trial e o fim. A que acabou porque as
+  tentativas de cobrança se esgotaram ou houve contestação conta como
+  **Pagamento falhou**; a que o cliente cancelou conta como voluntária.
+- **Um cartão que você mesmo cobra de novo** todo mês, com o cartão salvo, é
+  venda e não assinatura para a AbacatePay: entra na receita, não no MRR.
+- **Uma conta, vários produtos.** Vendas por checkout ou assinatura podem ser
+  separadas pelos produtos da AbacatePay. Cobranças feitas pela API não têm
+  produto: mande `metadata: { product: 'acme-shop' }` ao criar e escolha **Por
+  metadata**.
+- **Ficam de fora**: saques, transferências e um Pix enviado direto para a chave
+  da conta, que não tem cobrança por trás.
 
 ### RevenueCat
 
@@ -147,7 +170,7 @@ gateway informa:
   pagamento do Checkout sem fatura conta inteiro.
 - **RevenueCat**: a parte do preço da loja que foi para o imposto
   (`tax_percentage`), fora do pagamento e do MRR.
-- **Asaas** não informa imposto: os pagamentos contam inteiros.
+- **Asaas** e **AbacatePay** não informam imposto: os pagamentos contam inteiros.
 - **App Store Connect** dá o preço e o que a Apple repassa, não o imposto entre
   os dois: o imposto que a Apple retém fica nas taxas.
 
@@ -173,7 +196,7 @@ nova cobrança paga; a recusada continua na conta.
 Pela data da cobrança, porque nem todo gateway diz quando o dinheiro voltou.
 **Reembolsos**: dinheiro devolvido, todo ou em parte, e quanto isso é do
 dinheiro pago. **Chargebacks**: o cliente contestou a cobrança no banco, no
-Stripe e no Asaas. **Abertos** (o banco está decidindo e segura o dinheiro),
+Stripe, no Asaas e na AbacatePay. **Abertos** (o banco está decidindo e segura o dinheiro),
 **perdidos** (voltou para o cliente) e **ganhos** (voltou para você), e quantos
 chargebacks por cobrança paga. Chargebacks abertos e perdidos saem da receita,
 como os reembolsos. No Stripe, a chave precisa de Leitura em Disputes para
@@ -186,7 +209,7 @@ Trials que terminaram no período e quantos viraram pagantes: a assinatura teve
 uma cobrança paga a partir de um dia antes do fim do trial (as lojas cobram até
 um dia antes). Quem cancelou durante o trial, ou cuja primeira cobrança nunca
 passou, não converteu. Também os trials iniciados no período e as assinaturas
-em trial agora. Vem do Stripe, Paddle e RevenueCat; o Asaas não tem trial.
+em trial agora. Vem do Stripe, Paddle, RevenueCat e AbacatePay; o Asaas não tem trial.
 Assinaturas lidas antes de 16 de dezembro de 2026 mostram o trial quando o
 gateway mandar de novo ou a conta for lida de novo.
 
@@ -211,9 +234,9 @@ aparecem; o resto soma em **Outros**.
 
 | Aba   | Vem de                                                                                                                                                                                                       |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Plano | o plano ou produto do gateway, pelo nome quando o gateway lista (Stripe, Paddle, RevenueCat); no Asaas, a descrição da assinatura. Uma renovação conta no plano da assinatura dela.                          |
-| País  | o endereço de cobrança ou o cartão (Stripe), o endereço (Paddle), a conta da loja (RevenueCat); o Asaas cobra no Brasil. Um pagamento que não diz usa o último país do mesmo cliente.                          |
-| Canal | onde foi vendido: a loja, para apps vendidos pelo RevenueCat ou pelo App Store Connect (App Store, Google Play...), senão o gateway (Stripe, Asaas, Paddle).                                                                          |
+| Plano | o plano ou produto do gateway, pelo nome quando o gateway lista (Stripe, Paddle, RevenueCat, AbacatePay); no Asaas, a descrição da assinatura. Uma renovação conta no plano da assinatura dela.                          |
+| País  | o endereço de cobrança ou o cartão (Stripe), o endereço (Paddle), a conta da loja (RevenueCat); o Asaas e a AbacatePay cobram no Brasil. Um pagamento que não diz usa o último país do mesmo cliente.                          |
+| Canal | onde foi vendido: a loja, para apps vendidos pelo RevenueCat ou pelo App Store Connect (App Store, Google Play...), senão o gateway (Stripe, Asaas, AbacatePay, Paddle).                                                                          |
 
 Pagamentos e assinaturas lidos antes de 16 de dezembro de 2026 aparecem como
 **Sem plano** e **Não informado** até o gateway mandar de novo ou a conta ser
@@ -229,7 +252,8 @@ motivo é o que o gateway diz: no Stripe, o que o cliente escolheu ao cancelar
 da loja. Pagamento que falhou aparece como **Pagamento falhou**, também quando
 o Octadash deduz como em [Como o MRR mudou](#como-o-mrr-mudou). Quem cancelou
 sem dizer o motivo aparece como **Cancelou sem dizer o motivo**. Asaas e Paddle
-não dizem o motivo.
+não dizem o motivo; a AbacatePay diz quando as cobranças falharam ou foram
+contestadas.
 
 ### Créditos
 
@@ -278,7 +302,7 @@ Asaas) entra em expansão ou contração, não em cancelamento mais novo.
 Os cancelamentos se dividem em **voluntários** (o cliente cancelou) e
 **pagamento recusado** (involuntários). O gateway diz quando pode: o motivo de
 cancelamento do Stripe (`payment_failed` ou `payment_disputed`), o motivo de
-expiração do RevenueCat (`BILLING_ERROR`). Quando não diz (Paddle, Asaas, ou
+expiração do RevenueCat (`BILLING_ERROR`), o `cancelledDueTo` da AbacatePay. Quando não diz (Paddle, Asaas, ou
 motivo vazio), uma assinatura que acabou até 30 dias depois de uma cobrança
 recusada, sem nenhuma cobrança paga depois dela, conta como pagamento recusado;
 o resto é voluntário.
@@ -316,7 +340,7 @@ Só com vendas avulsas, a linha de retenção não aparece: nada se repete.
 
 **Taxas por meio de pagamento**: cobranças pagas, quanto pagaram e as taxas por
 meio (cartão, Pix, boleto, PayPal, App Store...). A fatia da taxa conta só as
-cobranças cuja taxa o gateway informou (Stripe, Asaas e Paddle por cobrança,
+cobranças cuja taxa o gateway informou (Stripe, Asaas, AbacatePay e Paddle por cobrança,
 RevenueCat a comissão da loja, App Store a comissão e o imposto que ela retém);
 as outras aparecem anotadas no seu meio.
 
@@ -338,10 +362,10 @@ novo, boleto pago atrasado), ainda em aberto (falhou há menos de 30 dias) e
 perdidas. O Octadash nunca cobra nem escreve para os seus clientes; isto mostra
 como as novas tentativas do gateway estão indo.
 
-**Saldo nos gateways**: quanto cada conta Stripe ou Asaas que atende estes
+**Saldo nos gateways**: quanto cada conta Stripe, Asaas ou AbacatePay que atende estes
 produtos tem agora, lido direto com a chave dela: disponível para saque, e a
 caminho (o saldo pendente do Stripe; as cobranças de cartão do Asaas
-confirmadas e esperando o crédito, já sem a taxa). Uma conta que atende vários
+confirmadas e esperando o crédito, já sem a taxa; o saldo pendente da AbacatePay). Uma conta que atende vários
 produtos tem um saldo só para todos. Paddle e RevenueCat não informam.
 
 CAC e payback esperam o custo de trazer um cliente, que o Octadash ainda não lê.

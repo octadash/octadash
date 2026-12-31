@@ -62,7 +62,7 @@ export interface AccountBalance {
 
 /**
  * What each payment account holds at the gateway now, read live with its key,
- * for the gateways that can say (Stripe, Asaas). An account serving several
+ * for the gateways that can say (Stripe, Asaas, AbacatePay). An account serving several
  * products has one balance for all of them.
  */
 export async function moneyBalances(rows: ConnectionRow[]): Promise<AccountBalance[]> {
